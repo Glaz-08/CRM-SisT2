@@ -5,6 +5,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { Public } from '../auth/public.decorator';
 
 /** Expone una verificación liviana de la conexión con PostgreSQL. */
 @Controller('health')
@@ -13,6 +14,7 @@ export class HealthDbController {
 
   constructor(private readonly dataSource: DataSource) {}
 
+  @Public()
   @Get('db')
   async check(): Promise<{ status: string; db: string }> {
     try {

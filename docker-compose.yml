@@ -8,7 +8,14 @@ services:
       - ./backend/.env
     environment:
       NODE_ENV: production
-      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+      # Desde el contenedor, localhost es el propio contenedor.
+      # host.docker.internal apunta al PC donde corre Lesgo-RRHH (:3001).
+      RRHH_AUTH_URL: ${RRHH_AUTH_URL:-http://host.docker.internal:3001}
+      FACTURACION_WEBHOOK_URL: ${FACTURACION_WEBHOOK_URL:-http://api:3000/api/mock/facturacion/seguimientos}
+      INVENTARIO_WEBHOOK_URL: ${INVENTARIO_WEBHOOK_URL:-http://api:3000/api/mock/inventario/clientes}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "3000:3000"
 
@@ -21,26 +28,3 @@ services:
       - api
     ports:
       - "5173:5173"
-
-  # postgres:
-  #   image: postgres:16-alpine
-  #   container_name: crm-postgres
-  #   profiles: ["local-db"]
-  #   restart: unless-stopped
-  #   environment:
-  #     POSTGRES_USER: ${POSTGRES_USER:-crm}
-  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-crm}
-  #     POSTGRES_DB: ${POSTGRES_DB:-crm_lego}
-  #   ports:
-  #     - "${POSTGRES_PORT:-5432}:5432"
-  #   volumes:
-  #     - postgres_data:/var/lib/postgresql/data
-  #     - ./database/init:/docker-entrypoint-initdb.d:ro
-  #   healthcheck:
-  #     test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-crm} -d ${POSTGRES_DB:-crm_lego}"]
-  #     interval: 5s
-  #     timeout: 5s
-  #     retries: 10
-
-# volumes:
-  # postgres_data:

@@ -1,3 +1,4 @@
+import { getAccessToken, clearSession } from '../auth/session'
 import type { ApiErrorBody } from './types'
 
 /**
@@ -100,9 +101,16 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
   try {
     const hasBody = options.body !== undefined
+    const token = getAccessToken()
+    const headers: Record<string, string> = {}
+    if (hasBody) headers['Content-Type'] = 'application/json'
+    if (token && path !== '/auth/login') {
+      headers.Authorization = `Bearer ${token}`
+    }
+
     const response = await fetch(`${apiBaseUrl}${path}`, {
       method,
-      headers: hasBody ? { 'Content-Type': 'application/json' } : undefined,
+      headers: Object.keys(headers).length > 0 ? headers : undefined,
       body: hasBody ? JSON.stringify(options.body) : undefined,
       cache: method === 'GET' ? 'no-store' : undefined,
       signal: controller.signal,
@@ -120,6 +128,9 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     }
 
     if (!response.ok) {
+      if (response.status === 401 && path !== '/auth/login') {
+        clearSession()
+      }
       throw readError(response.status, body)
     }
 

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { endpoints } from '../api/endpoints'
 import { todayInSantiago, formatDate } from '../api/date'
 import type {
@@ -6,6 +6,7 @@ import type {
   Interaccion,
   ListInteraccionesFilters,
 } from '../api/types'
+import { useAuth } from '../auth/AuthContext'
 import { ApiErrorMessage, LoadingState } from '../components/ui/AsyncState'
 import { DataTable, type Column } from '../components/ui/DataTable'
 import { Field } from '../components/ui/Field'
@@ -46,10 +47,10 @@ function optionalId(value: string): number | undefined {
   return Number.isInteger(number) && number > 0 ? number : undefined
 }
 
-function makeCreateDraft(): CreateDraft {
+function makeCreateDraft(employeeId = 1): CreateDraft {
   return {
     idCliente: '',
-    idEmpleado: '1',
+    idEmpleado: String(employeeId),
     fecha: todayInSantiago(),
     canal: '',
     detalle: '',
@@ -90,11 +91,17 @@ const columns = (onView: (row: Interaccion) => void): Column<Interaccion>[] => [
 
 /** Interacciones: filtros, detalle con seguimientos y creación. */
 export function InteraccionesPage() {
+  const auth = useAuth()
+  const employeeId = auth.user?.employeeId ?? 1
   const [draft, setDraft] = useState<FilterDraft>(emptyFilters)
   const [filters, setFilters] = useState<ListInteraccionesFilters>({})
-  const [createDraft, setCreateDraft] = useState<CreateDraft>(makeCreateDraft)
+  const [createDraft, setCreateDraft] = useState<CreateDraft>(() => makeCreateDraft(employeeId))
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
+
+  useEffect(() => {
+    setCreateDraft((current) => ({ ...current, idEmpleado: String(employeeId) }))
+  }, [employeeId])
 
   const list = useApiResource(
     () => endpoints.interacciones.list(filters),
@@ -139,10 +146,17 @@ export function InteraccionesPage() {
       return
     }
 
-    const result = await create.run({ idCliente, idEmpleado, fecha: createDraft.fecha, canal, detalle })
+    const result = await create.run({
+      idCliente,
+      fecha: createDraft.fecha,
+      canal,
+      detalle,
+    })
     if (result) {
-      setCreateDraft({ ...makeCreateDraft(), idCliente: createDraft.idCliente, idEmpleado: createDraft.idEmpleado })
-      setSuccessMessage(`Interacción #${result.idInteraccion} creada. El historial se actualizó automáticamente.`)
+      setCreateDraft({ ...makeCreateDraft(employeeId), idCliente: createDraft.idCliente })
+      setSuccessMessage(
+        `Interacción #${result.idInteraccion} creada con empleado #${result.idEmpleado} (JWT).`,
+      )
       list.reload()
     }
   }
@@ -249,6 +263,12 @@ export function InteraccionesPage() {
       )}
 
       <Panel title="Nueva interacción" description="POST /api/interacciones">
+        {!auth.canWrite ? (
+          <p className={feedback.info}>
+            Tu perfil ({auth.user?.role}) es de consulta: puedes listar, pero no crear
+            interacciones.
+          </p>
+        ) : null}
         <form onSubmit={submitCreate} className={form.grid}>
           <Field label="ID cliente" htmlFor="create-interaccion-cliente" hint="Debe existir en el maestro si VALIDAR_CLIENTE está activo.">
             <input
@@ -261,15 +281,19 @@ export function InteraccionesPage() {
               className={form.input}
             />
           </Field>
-          <Field label="ID empleado" htmlFor="create-interaccion-empleado" hint="Debe existir en el maestro si VALIDAR_EMPLEADO está activo.">
+          <Field
+            label="ID empleado"
+            htmlFor="create-interaccion-empleado"
+            hint="Lo fija el JWT de RRHH (employeeId). No se edita a mano."
+          >
             <input
               id="create-interaccion-empleado"
               type="number"
               min={1}
               required
+              readOnly
               value={createDraft.idEmpleado}
-              onChange={(event) => setCreateDraft({ ...createDraft, idEmpleado: event.target.value })}
-              className={form.input}
+              className={cx(form.input, 'bg-panel-strong/40')}
             />
           </Field>
           <Field label="Fecha" htmlFor="create-interaccion-fecha" hint="Hoy o posterior, en America/Santiago.">
@@ -313,7 +337,11 @@ export function InteraccionesPage() {
             <p className={cx(feedback.success, 'sm:col-span-2')}>{successMessage}</p>
           )}
           <div className={cx(form.actions, 'sm:col-span-2')}>
-            <button type="submit" disabled={create.pending} className={button.primary}>
+            <button
+              type="submit"
+              disabled={create.pending || !auth.canWrite}
+              className={button.primary}
+            >
               {create.pending ? 'Guardando…' : 'Registrar interacción'}
             </button>
           </div>

@@ -1,6 +1,7 @@
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
 import { crmModules } from '../data/modules'
-import { header } from '../styles/ui'
+import { button, header } from '../styles/ui'
 import { cx } from '../styles/cx'
 import { ApiCheckDialog } from './ApiCheckDialog'
 
@@ -8,6 +9,9 @@ const STUD_COUNT = 40
 
 /** Navegación superior con `NavLink` para que la ruta activa se marque sola. */
 export function Header() {
+  const auth = useAuth()
+  const navigate = useNavigate()
+
   return (
     <header className={header.bar}>
       <div className={header.inner}>
@@ -28,6 +32,23 @@ export function Header() {
         </nav>
 
         <div className={header.actions}>
+          {auth.user ? (
+            <div className="hidden items-center gap-3 text-sm text-white sm:flex">
+              <span>
+                {auth.user.username} · emp #{auth.user.employeeId} · {auth.user.permission}
+              </span>
+              <button
+                type="button"
+                className={cx(button.secondary, 'px-3 py-1.5 text-sm')}
+                onClick={() => {
+                  auth.logout()
+                  navigate('/login', { replace: true })
+                }}
+              >
+                Salir
+              </button>
+            </div>
+          ) : null}
           <ApiCheckDialog />
         </div>
       </div>

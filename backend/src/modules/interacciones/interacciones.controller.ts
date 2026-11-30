@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -6,7 +7,11 @@ import {
   ParseIntPipe,
   Post,
   Query,
+  Req,
 } from '@nestjs/common';
+import type { Request } from 'express';
+import type { AuthenticatedUser } from '../../auth/auth.types';
+import { Roles } from '../../auth/roles.decorator';
 import { CreateInteraccionDto } from './dto/create-interaccion.dto';
 import { ListInteraccionesQueryDto } from './dto/list-interacciones-query.dto';
 import { Interaccion } from './entities/interaccion.entity';
@@ -17,9 +22,23 @@ import { InteraccionesService } from './interacciones.service';
 export class InteraccionesController {
   constructor(private readonly interaccionesService: InteraccionesService) {}
 
+  @Roles('agente')
   @Post()
-  create(@Body() dto: CreateInteraccionDto): Promise<Interaccion> {
-    return this.interaccionesService.create(dto);
+  create(
+    @Body() dto: CreateInteraccionDto,
+    @Req() request: Request & { user?: AuthenticatedUser },
+  ): Promise<Interaccion> {
+    const idEmpleado = request.user?.employeeId ?? dto.idEmpleado;
+    if (!idEmpleado) {
+      throw new BadRequestException(
+        'idEmpleado es obligatorio (JWT de RRHH o body si AUTH_ENABLED=false)',
+      );
+    }
+
+    return this.interaccionesService.create({
+      ...dto,
+      idEmpleado,
+    });
   }
 
   @Get()

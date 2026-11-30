@@ -85,7 +85,8 @@ export interface EmpleadoMaestro {
 /** Body de `POST /api/interacciones`; los IDs deben existir si la validación está activa. */
 export interface CreateInteraccionDto {
   idCliente: number
-  idEmpleado: number
+  /** Opcional: con AUTH_ENABLED el backend usa employeeId del JWT. */
+  idEmpleado?: number
   fecha: string
   canal: string
   detalle: string

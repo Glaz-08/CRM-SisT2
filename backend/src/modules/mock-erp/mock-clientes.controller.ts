@@ -6,11 +6,13 @@ import {
   ParseIntPipe,
   UseGuards,
 } from '@nestjs/common';
+import { Public } from '../../auth/public.decorator';
 import { MOCK_CLIENTES } from '../../common/adapters/mock-cliente-maestro.adapter';
 import type { ClienteMaestro } from '../../common/ports/maestro.port';
 import { MockEnabledGuard } from './mock-enabled.guard';
 
 /** Maestro mock de clientes para demos y entornos sin `master.cliente`. */
+@Public()
 @Controller('mock/clientes')
 @UseGuards(MockEnabledGuard)
 export class MockClientesController {

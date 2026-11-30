@@ -25,8 +25,11 @@ async function bootstrap() {
 
   const config = new DocumentBuilder()
     .setTitle('CRM Backend')
-    .setDescription('The CRM API description')
+    .setDescription(
+      'API del módulo CRM. Con AUTH_ENABLED=true las rutas de dominio exigen JWT de RRHH.',
+    )
     .setVersion('1.0')
+    .addBearerAuth()
     .addTag('CRM')
     .build();
   const documentFactory = () => SwaggerModule.createDocument(app, config);

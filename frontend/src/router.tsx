@@ -1,4 +1,5 @@
 import { createBrowserRouter, Link } from 'react-router-dom'
+import { RequireAuth } from './auth/RequireAuth'
 import { AppLayout } from './components/AppLayout'
 import { PageHeader } from './components/ui/PageHeader'
 import { button, feedback } from './styles/ui'
@@ -7,6 +8,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { HistorialPage } from './pages/HistorialPage'
 import { IntegracionPage } from './pages/IntegracionPage'
 import { InteraccionesPage } from './pages/InteraccionesPage'
+import { LoginPage } from './pages/LoginPage'
 import { MockErpPage } from './pages/MockErpPage'
 import { ReportesPage } from './pages/ReportesPage'
 import { SeguimientosPage } from './pages/SeguimientosPage'
@@ -27,19 +29,25 @@ function NotFoundPage() {
 
 /** Mapa de rutas; cada pantalla consume los endpoints de un módulo del CRM. */
 export const router = createBrowserRouter([
+  { path: '/login', element: <LoginPage /> },
   {
     path: '/',
-    element: <AppLayout />,
+    element: <RequireAuth />,
     children: [
-      { index: true, element: <DashboardPage /> },
-      { path: 'clientes', element: <ClientesPage /> },
-      { path: 'interacciones', element: <InteraccionesPage /> },
-      { path: 'seguimientos', element: <SeguimientosPage /> },
-      { path: 'historial', element: <HistorialPage /> },
-      { path: 'reportes', element: <ReportesPage /> },
-      { path: 'integracion', element: <IntegracionPage /> },
-      { path: 'mock-erp', element: <MockErpPage /> },
-      { path: '*', element: <NotFoundPage /> },
+      {
+        element: <AppLayout />,
+        children: [
+          { index: true, element: <DashboardPage /> },
+          { path: 'clientes', element: <ClientesPage /> },
+          { path: 'interacciones', element: <InteraccionesPage /> },
+          { path: 'seguimientos', element: <SeguimientosPage /> },
+          { path: 'historial', element: <HistorialPage /> },
+          { path: 'reportes', element: <ReportesPage /> },
+          { path: 'integracion', element: <IntegracionPage /> },
+          { path: 'mock-erp', element: <MockErpPage /> },
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
     ],
   },
 ])

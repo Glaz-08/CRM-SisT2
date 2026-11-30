@@ -1,4 +1,5 @@
 import { Controller, Delete, Get, UseGuards } from '@nestjs/common';
+import { Public } from '../../auth/public.decorator';
 import type { EventEnvelope } from '../../common/contracts/events/event-envelope.dto';
 import type { EventEnvelopeDto } from '../../common/contracts/events/event-envelope.dto';
 import { EventLogService } from '../integracion/event-log.service';
@@ -13,6 +14,7 @@ export interface MockEventsResponse {
 }
 
 /** Lista y limpia eventos inbound y de webhooks simulados. */
+@Public()
 @Controller('mock/events')
 @UseGuards(MockEnabledGuard)
 export class MockEventsController {

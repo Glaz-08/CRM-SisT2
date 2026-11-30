@@ -8,6 +8,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { Roles } from '../../auth/roles.decorator';
 import { CreateSeguimientoDto } from './dto/create-seguimiento.dto';
 import { ListSeguimientosQueryDto } from './dto/list-seguimientos-query.dto';
 import { UpdateSeguimientoEstadoDto } from './dto/update-seguimiento-estado.dto';
@@ -19,6 +20,7 @@ import { SeguimientosService } from './seguimientos.service';
 export class SeguimientosController {
   constructor(private readonly seguimientosService: SeguimientosService) {}
 
+  @Roles('agente')
   @Post()
   create(@Body() dto: CreateSeguimientoDto): Promise<Seguimiento> {
     return this.seguimientosService.create(dto);
@@ -34,6 +36,7 @@ export class SeguimientosController {
     return this.seguimientosService.findOne(id);
   }
 
+  @Roles('agente')
   @Patch(':id/estado')
   updateEstado(
     @Param('id', ParseIntPipe) id: number,

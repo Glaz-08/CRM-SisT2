@@ -39,12 +39,19 @@ export class InteraccionesService {
 
   /** Crea la interacción y su evento de historial de forma atómica. */
   async create(dto: CreateInteraccionDto): Promise<Interaccion> {
+    const idEmpleado = dto.idEmpleado;
+    if (!idEmpleado) {
+      throw new BadRequestException(
+        'idEmpleado es obligatorio (viene del JWT de RRHH cuando AUTH_ENABLED=true)',
+      );
+    }
+
     if (toBoolean(this.config.get<string>('VALIDAR_CLIENTE'), true)) {
       await this.maestrosService.assertClienteExists(dto.idCliente);
     }
 
     if (toBoolean(this.config.get<string>('VALIDAR_EMPLEADO'), true)) {
-      await this.maestrosService.assertEmpleadoExists(dto.idEmpleado);
+      await this.maestrosService.assertEmpleadoExists(idEmpleado);
     }
 
     return this.dataSource.transaction(async (manager) => {
@@ -52,7 +59,7 @@ export class InteraccionesService {
       const interaccion = await repository.save(
         repository.create({
           idCliente: dto.idCliente,
-          idEmpleado: dto.idEmpleado,
+          idEmpleado,
           fecha: dto.fecha,
           canal: dto.canal,
           detalle: dto.detalle,

@@ -61,8 +61,12 @@ Ese override usa `CLIENTE_MAESTRO_MODE=mock` y `EMPLEADO_MAESTRO_MODE=mock` para
 
 ## Desarrollo local
 
-1. En `backend/`: `npm run start:dev`
-2. En `frontend/`: `npm run dev` → http://localhost:5173
+1. Levantá RRHH en `../Lesgo-RRHH` (`npm run start:dev --workspace backend` → `:3001`)
+2. En `backend/`: `npm run start:dev` → `:3000`
+3. En `frontend/`: `npm run dev` → http://localhost:5173/login
+4. Demo: `admin` / `admin123` (JWT de RRHH). Detalle en `docs/auth-rrhh.md`.
+
+Con Docker del CRM, el compose apunta `RRHH_AUTH_URL` a `host.docker.internal:3001` para alcanzar RRHH en el host.
 
 ### Rutas del frontend
 
