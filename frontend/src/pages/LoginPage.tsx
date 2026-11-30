@@ -73,7 +73,9 @@ export function LoginPage() {
         </form>
 
         <p className="mt-4 text-xs text-muted">
-          Demo RRHH: usuario <code>admin</code> / clave <code>admin123</code>.
+          Demo RRHH — agente: <code>admin</code> / <code>admin123</code>.
+          Consulta (solo lectura): <code>benjamin.araya@lesgo.cl</code> /{' '}
+          <code>consulta123</code>.
         </p>
       </div>
     </div>

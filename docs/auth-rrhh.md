@@ -36,12 +36,31 @@ El CRM no emite tokens. Valida el JWT que emite RRHH con el mismo `JWT_SECRET`.
 
 El resto exige JWT. Sin token → `401`. Perfil `consulta` en `POST`/`PATCH` → `403`.
 
+## Usuarios de prueba (criterio Sprint · tarea 3)
+
+| Usuario | Clave | Rol RRHH | Permiso CRM | Qué puede hacer |
+|---|---|---|---|---|
+| `admin` | `admin123` | `Administrador` | `agente` | Leer y escribir (operar) |
+| `benjamin.araya@lesgo.cl` | `consulta123` | `Supervisor` | `consulta` | Solo leer; `POST`/`PATCH` → 403 |
+
+Sin sesión → `401` en rutas protegidas.
+
+Verificado en local:
+
+```text
+SIN SESIÓN  GET /api/clientes              → 401
+AGENTE      POST /api/interacciones        → 200 (id 17)
+CONSULTA    GET  /api/clientes             → 200
+CONSULTA    POST /api/interacciones        → 403
+```
+
 ## Demo
 
 ```bash
-# Terminal 1 — RRHH
+# Terminal 1 — RRHH (Docker o npm)
 cd ../Lesgo-RRHH
-npm run start:dev --workspace backend
+docker compose up -d
+# o: npm run start:dev --workspace backend
 
 # Terminal 2 — CRM
 cd ../CRM-SisT2/backend
@@ -49,15 +68,16 @@ npm run start:dev
 ```
 
 ```bash
-# Login
+# Agente
 curl -X POST http://localhost:3000/api/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"username":"admin","password":"admin123"}'
 
+# Consulta
+curl -X POST http://localhost:3000/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"benjamin.araya@lesgo.cl","password":"consulta123"}'
+
 # Sin token → 401
 curl -i http://localhost:3000/api/clientes
-
-# Con token → 200
-curl http://localhost:3000/api/clientes \
-  -H "Authorization: Bearer <accessToken>"
 ```
