@@ -14,6 +14,7 @@ import type {
   Interaccion,
   ListInteraccionesFilters,
   ListSeguimientosFilters,
+  LogisticaTrackingResponse,
   MockEventsResponse,
   MockReceiverResponse,
   ResumenReporte,
@@ -88,6 +89,25 @@ export const endpoints = {
     list: () => apiClient.get<Historial[]>('/historial'),
     byCliente: (clienteId: number) =>
       apiClient.get<Historial[]>(`/historial/cliente/${id(clienteId)}`),
+  },
+
+  logistica: {
+    tracking: (filters: {
+      idCliente?: number
+      busqueda?: string
+      estado?: string
+      transportista?: string
+      fecha?: string
+    } = {}) =>
+      apiClient.get<LogisticaTrackingResponse>(
+        `/logistica/tracking${buildQuery({
+          idCliente: filters.idCliente,
+          busqueda: filters.busqueda,
+          estado: filters.estado,
+          transportista: filters.transportista,
+          fecha: filters.fecha,
+        })}`,
+      ),
   },
 
   reportes: {

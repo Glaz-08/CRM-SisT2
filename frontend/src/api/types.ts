@@ -195,6 +195,32 @@ export interface ClearResponse {
   cleared: true
 }
 
+/** Hito de tracking de Logística (proxy CRM). */
+export interface LogisticaTrackingEvento {
+  estado: string
+  fechaHora: string
+  observacion: string | null
+}
+
+/** Guía de despacho normalizada por el CRM. */
+export interface LogisticaGuiaTracking {
+  idGuia: string
+  numSeguimiento: string | null
+  estadoActual: string
+  fechaEmision: string | null
+  transportista: string | null
+  clienteNombre: string | null
+  clienteRut: string | null
+  eventos: LogisticaTrackingEvento[]
+}
+
+/** Respuesta de GET /api/logistica/tracking. */
+export interface LogisticaTrackingResponse {
+  disponible: boolean
+  mensaje?: string
+  guias: LogisticaGuiaTracking[]
+}
+
 export interface ApiErrorBody {
   statusCode?: number
   message?: string | string[]

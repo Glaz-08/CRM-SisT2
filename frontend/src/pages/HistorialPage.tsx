@@ -9,7 +9,7 @@ import { useApiResource } from '../hooks/useApiResource'
 import { badge, button, feedback, form, timeline } from '../styles/ui'
 import { cx } from '../styles/cx'
 
-/** Historial 360°: global o filtrado por cliente. */
+/** Historial 360°: global o filtrado por cliente, con envíos de Logística. */
 export function HistorialPage() {
   const [draft, setDraft] = useState('')
   const [clientId, setClientId] = useState<number | null>(null)
@@ -17,6 +17,14 @@ export function HistorialPage() {
 
   const historial = useApiResource(
     () => (clientId ? endpoints.historial.byCliente(clientId) : endpoints.historial.list()),
+    [clientId],
+  )
+
+  const envios = useApiResource(
+    () =>
+      clientId
+        ? endpoints.logistica.tracking({ idCliente: clientId })
+        : Promise.resolve({ disponible: false, mensaje: 'Selecciona un cliente.', guias: [] }),
     [clientId],
   )
 
@@ -81,6 +89,66 @@ export function HistorialPage() {
           {clientId ? `Mostrando eventos del cliente ${clientId}.` : 'Mostrando el historial global.'}
         </p>
       </Panel>
+
+      {clientId != null && (
+        <Panel
+          title="Envíos (Logística)"
+          description="GET /api/logistica/tracking?idCliente=… → proxy a ERP-Logistica"
+        >
+          {envios.loading && <LoadingState />}
+          {!envios.loading && envios.error && (
+            <ErrorState error={envios.error} onRetry={envios.reload} />
+          )}
+          {!envios.loading && !envios.error && envios.data && !envios.data.disponible && (
+            <EmptyState
+              message={
+                envios.data.mensaje ??
+                'Logística no está disponible. Revisa LOGISTICA_API_URL.'
+              }
+            />
+          )}
+          {!envios.loading &&
+            !envios.error &&
+            envios.data?.disponible &&
+            (envios.data.guias.length ?? 0) === 0 && (
+              <EmptyState message="No hay guías de despacho para este cliente en Logística." />
+            )}
+          {!envios.loading &&
+            !envios.error &&
+            envios.data?.disponible &&
+            (envios.data.guias.length ?? 0) > 0 && (
+              <ol className={timeline.list}>
+                {envios.data.guias.map((guia) => (
+                  <li key={guia.idGuia} className={timeline.item}>
+                    <div className={timeline.meta}>
+                      <span className={cx(badge.base, badge.neutral)}>{guia.estadoActual}</span>
+                      {guia.fechaEmision && <span>{formatDate(guia.fechaEmision.slice(0, 10))}</span>}
+                      {guia.numSeguimiento && (
+                        <span className="font-mono">#{guia.numSeguimiento}</span>
+                      )}
+                      {guia.transportista && <span>{guia.transportista}</span>}
+                    </div>
+                    <p className={timeline.text}>
+                      Guía {guia.idGuia}
+                      {guia.clienteNombre ? ` · ${guia.clienteNombre}` : ''}
+                    </p>
+                    {guia.eventos.length > 0 && (
+                      <ul className="mt-2 space-y-1 text-sm text-muted">
+                        {guia.eventos.map((evento, index) => (
+                          <li key={`${guia.idGuia}-${index}`}>
+                            <span className="font-medium text-ink">{evento.estado}</span>
+                            {evento.fechaHora ? ` · ${evento.fechaHora}` : ''}
+                            {evento.observacion ? ` — ${evento.observacion}` : ''}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            )}
+        </Panel>
+      )}
 
       <Panel
         title="Eventos"
