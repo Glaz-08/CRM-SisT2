@@ -1,0 +1,16 @@
+# Usar junto con docker-compose.yml cuando AUTH_ENABLED=true y RRHH corre en Docker.
+# RRHH publica host :3001, pero el gateway del bridge no alcanza ese puerto:
+# los contenedores se hablan por la red de Compose, donde el backend es `backend:3000`.
+services:
+  api:
+    networks:
+      - rrhh
+
+  web:
+    networks:
+      - rrhh
+
+networks:
+  rrhh:
+    external: true
+    name: lesgo-rrhh_default

@@ -1,12 +1,14 @@
-/** Usuario autenticado extraído del JWT emitido por RRHH. */
-export type CrmPermission = 'agente' | 'consulta';
+/** Usuario autenticado: empleado (JWT de RRHH) o cliente (validador externo). */
+export type CrmPermission = 'agente' | 'consulta' | 'cliente';
 
 export interface AuthenticatedUser {
   id: number;
   username: string;
   role: string;
-  employeeId: number;
-  source: 'demo' | 'db' | string;
+  employeeId?: number;
+  idCliente?: number;
+  tipo: 'empleado' | 'cliente';
+  source: string;
   permission: CrmPermission;
 }
 

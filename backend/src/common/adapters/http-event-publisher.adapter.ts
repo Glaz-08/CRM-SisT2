@@ -48,7 +48,18 @@ export class HttpEventPublisher {
         });
 
         if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
+          const error = new Error(`HTTP ${response.status}`) as Error & {
+            permanent?: boolean;
+          };
+          // Un 4xx no cambia con reintentos: solo 5xx, timeout y red se reintentan.
+          if (
+            response.status < 500 &&
+            response.status !== 408 &&
+            response.status !== 429
+          ) {
+            error.permanent = true;
+          }
+          throw error;
         }
 
         this.logger.log(
@@ -63,6 +74,10 @@ export class HttpEventPublisher {
           }`,
         );
 
+        if (isPermanent(error)) {
+          throw error;
+        }
+
         if (attempt <= retries) {
           await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
         }
@@ -75,4 +90,11 @@ export class HttpEventPublisher {
       }`,
     );
   }
+}
+
+function isPermanent(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    (error as Error & { permanent?: boolean }).permanent === true
+  );
 }

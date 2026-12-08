@@ -30,7 +30,9 @@ export interface LogisticaTrackingFiltros {
  * Contrato documentado: GET /api/logistica/tracking
  */
 export interface LogisticaPort {
-  getTracking(filtros: LogisticaTrackingFiltros): Promise<LogisticaGuiaTracking[]>;
+  getTracking(
+    filtros: LogisticaTrackingFiltros,
+  ): Promise<LogisticaGuiaTracking[]>;
 }
 
 export const LOGISTICA_PORT = Symbol('LOGISTICA_PORT');

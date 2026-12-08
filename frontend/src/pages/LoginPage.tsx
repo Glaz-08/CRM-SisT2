@@ -39,7 +39,8 @@ export function LoginPage() {
       <div className={`${panel.base} w-full max-w-md`}>
         <h1 className={panel.title}>Iniciar sesión · LesGo CRM</h1>
         <p className="mt-2 text-sm text-muted">
-          Autenticación contra RRHH (`POST /api/auth/login` → `localhost:3001`).
+          Ingreso al CRM. Sin autenticación se usa una sesión demo; con
+          autenticación se valida contra RRHH.
         </p>
 
         <form onSubmit={onSubmit} className={`${form.grid} mt-6`}>

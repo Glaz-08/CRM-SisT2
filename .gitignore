@@ -9,3 +9,5 @@ Thumbs.db
 .idea
 .vscode
 *.tsbuildinfo
+# Stack local de Postgres/pgAdmin (repo independiente)
+postgres-pgAdmin/

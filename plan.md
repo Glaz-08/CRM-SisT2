@@ -375,3 +375,146 @@ Probe `GET /mock/events` on page load. A `404` renders the disabled message `ENA
 - Should future iterations add backend `@ApiProperty` annotations and regenerate `docs/api.json` so the client can be generated?
 - Should automated frontend tests be added in a later task? No test framework is currently configured.
 - Should the client master be used to enrich interaction/follow-up rows with client names, or is showing IDs sufficient for this iteration?
+
+---
+
+# Plan: CRM contracts, cross-service communication and client auth
+
+Branch: `plan/crm-contracts-client-auth`
+Created: 2026-12-07
+
+## Goal
+
+Make the CRM correct and safe on its own, and give it a real path to talk to
+other services. Add client (customer) authentication against an external
+credential validator, alongside the existing RRHH employee JWT — not replacing
+it. No changes in other modules are needed for this iteration.
+
+Load assumed: demo/small ERP, one pod per service, a handful of concurrent
+users. This is a planning step; no code was implemented on this branch.
+
+## Context
+
+- The CRM declares four event types, but no other module emits
+  `cliente.actualizado` or `reclamo.creado`, and the only receiver of
+  `seguimiento.creado` is a mock inside the CRM itself. Finanzas states
+  "Sin contrato financiero específico" for CRM
+  (`ERP/Modulo-finanzas/docs/endpoints.md:66-74`).
+- E-Commerce has a real outbound CRM adapter, disabled by default. It sends a
+  flat order payload and an `Idempotency-Key`, and refuses HTTP mode until CRM
+  confirms durable deduplication
+  (`ERP/LesGo-ECommerce/backend/services/crmService.js:8-10`).
+- `POST /api/events` is `@Public()`: `INTEGRATION_API_KEY` is only sent by CRM,
+  never checked on ingest. Deduplication is an in-memory `Set`.
+- RRHH's role catalogue (`rrhh.rol`) has names like `ANALISTA_VENTAS`; CRM's
+  `mapRoleToPermission` does not recognise them, so every real DB user falls
+  back to read-only. CRM-specific roles are seeded into `crm.rol`, which never
+  reaches a JWT.
+- RRHH signs tokens on port 3000 locally; only its Compose file publishes 3001.
+- Client login contract supplied for this iteration:
+
+  ```http
+  POST {AUTH_VALIDATOR_URL}/credenciales/validar   # base includes /api/v1
+  Authorization: Bearer <AUTH_VALIDATOR_TOKEN>
+  Content-Type: application/json
+  X-Request-Id: <uuid>
+  { "origen": "crm", "usuario": <email>, "password": <password> }
+  ```
+
+## Approach
+
+1. Fix role mapping in `auth/roles.ts`: strip the module suffix;
+   `JEFE_*`/`ANALISTA_*` → `agente`, `ASISTENTE_*`/`CONSULTA_*` → `consulta`.
+2. Add an API-key guard for `POST /api/events`, accepting `X-API-Key` or Bearer
+   and comparing with `INTEGRATION_API_KEY`; remove `@Public()`.
+3. Add durable idempotency: a `crm.evento_procesado` table, check/insert and
+   history write in one transaction, and remove the in-memory `Set`. Use raw
+   SQL through `DataSource` — no new TypeORM entity.
+4. Add `POST /api/integraciones/ecommerce/pedidos` with a DTO matching the flat
+   payload E-Commerce already builds, plus its `Idempotency-Key`. Keep the
+   existing `/api/events` envelope unchanged for other senders.
+5. Retry only network errors and `5xx` in `HttpEventPublisher`; fail fast on
+   `4xx`.
+6. Date inbound history from `event.occurredAt`, falling back to today.
+7. Config/docs corrections: `EVENT_DELIVERY_MODE=nest` as default, remove
+   self-webhook URLs from Compose, local `RRHH_AUTH_URL=http://localhost:3000`,
+   smoke test uses `TZ=America/Santiago`.
+8. Add two tests: `POST /api/events` (valid, duplicate, missing key) and the
+   outbound `seguimiento.creado` payload.
+9. Client auth:
+   - `AUTH_VALIDATOR_URL` and `AUTH_VALIDATOR_TOKEN` in `.env.example`; reuse
+     `JWT_SECRET` and `HTTP_TIMEOUT_MS`. Token stays backend-only.
+   - `AuthService.validateCliente(usuario, password)` posts the exact request
+     above with a fresh `randomUUID()` in `X-Request-Id`. `401/403` →
+     `UnauthorizedException`, network/other non-2xx → 503. Keep parsing in one
+     `mapValidatorResponse()` so only that function changes when the validator
+     response is confirmed; it must yield at least `idCliente`, then fetch the
+     rest with `MaestrosService.findClienteById`.
+   - New public `POST /api/auth/clientes/login` returning `{ accessToken,
+     user }`; sign with `tipo: 'cliente'`, `idCliente`, `source: 'validator'`.
+   - Extend `AuthenticatedUser` with `tipo` and optional `idCliente` /
+     `employeeId`. `JwtAuthGuard` skips the employeeId rule for client tokens.
+   - `RolesGuard` default-denies client tokens unless the handler has
+     `@Roles('cliente')`. Add that decorator and an id-equality check to
+     `GET /clientes/:id` and `GET /historial/cliente/:idCliente`. Lists and
+     reports stay employee-only.
+   - Frontend session type: make `employeeId` optional, add `idCliente`. No
+     client login UI in this iteration.
+   - New `docs/auth-clientes.md` with the request, allowed routes and errors.
+
+Order that matters: step 3 before 4 (idempotency must exist before E-Commerce
+is enabled), and step 1 before anyone logs in with a real account.
+
+## Files / Areas
+
+- `backend/src/auth/`: `roles.ts`, `roles.spec.ts`, `auth.service.ts`,
+  `auth.controller.ts`, `auth.types.ts`, `jwt-auth.guard.ts`, `roles.guard.ts`,
+  new `integration-api-key.guard.ts`.
+- `backend/src/modules/integracion/`: `integracion.controller.ts`,
+  `integracion.service.ts`, new `integracion.service.spec.ts`, new DTO in
+  `backend/src/common/contracts/events/`.
+- `backend/src/modules/clientes/clientes.listener.ts`,
+  `backend/src/modules/clientes/clientes.controller.ts`.
+- `backend/src/modules/historial/historial.controller.ts`.
+- `backend/src/common/adapters/http-event-publisher.adapter.ts`.
+- `database/init/01_schema.sql`.
+- `backend/.env.example`, `docker-compose.yml`, `scripts/smoke-test.sh`.
+- `docs/events.md`, `docs/auth-rrhh.md`, new `docs/auth-clientes.md`.
+- `frontend/src/auth/session.ts`.
+
+## Verification
+
+- `cd backend && npm test` (needs `npm ci` first — no `node_modules` present).
+- One e2e-style check of `POST /api/events`: valid event → 202, duplicate does
+  not add history, missing key → 401, unknown type → 400.
+- One live login with a real `ANALISTA_*` RRHH user: write operations allowed.
+- One client login against a reachable validator: confirm `origen: crm` and a
+  fresh `X-Request-Id` on the wire; client token → 403 on `GET /clientes` and
+  on another client's id, 200 on its own id.
+- Confirm `seguimiento.creado` is still emitted after a follow-up with
+  `EVENT_DELIVERY_MODE=nest`.
+
+## Deferred, other modules
+
+| Module | Change | Needed for |
+| --- | --- | --- |
+| LesGo-Ecommerce | Config only: `CRM_API_URL`, `CRM_ORDER_PATH`, `CRM_API_TOKEN`, `CRM_IDEMPOTENCY_SUPPORTED=true`. | Order sync after steps 3 and 4. |
+| Lesgo-RRHH | Align the three `JWT_SECRET` defaults. Skip extra CRM roles if step 1 normalizes names. | Auth across deployments. |
+| Modulo-finanzas | Webhook receiver for `seguimiento.creado`. | Real follow-up delivery. |
+| Postventa | Emitter for `reclamo.creado`. | Only if that event is used. |
+| Ventas/Ecommerce | Emitter for `cliente.actualizado`. | Real customer edits in 360° history. |
+| Proyecto-SI-2 | Decide who owns `master.cliente`. | Consistent customer IDs. |
+| ERP-Logistica | None; contract already matches. | — |
+| compras_SI2 | None; no CRM reference exists. | — |
+| ERP/k8s | ConfigMap + Service DNS for CRM URLs. | Cluster deploy. |
+
+## Open Questions
+
+- What does `POST /api/v1/credenciales/validar` return on success? Parsing is
+  isolated so only `mapValidatorResponse()` changes once confirmed.
+- The example uses `origen: "ecommerce"`. Confirm `"crm"` is an accepted origin,
+  otherwise every client login is rejected at the validator.
+- Should the frontend get a client login UI, or is backend validation enough for
+  this iteration?
+- Should the two producer-less events be removed from the inbound allowlist, or
+  kept as documented future contracts?

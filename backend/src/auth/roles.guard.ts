@@ -26,14 +26,24 @@ export class RolesGuard implements CanActivate {
       ROLES_KEY,
       [context.getHandler(), context.getClass()],
     );
-    if (!required || required.length === 0) {
-      return true;
-    }
 
     const request = context.switchToHttp().getRequest<{
       user?: AuthenticatedUser;
     }>();
     const user = request.user;
+
+    // Un cliente solo puede entrar a rutas explícitamente marcadas para él.
+    if (user?.tipo === 'cliente') {
+      if (!required?.includes('cliente')) {
+        throw new ForbiddenException('Acceso no permitido para clientes');
+      }
+      return true;
+    }
+
+    if (!required || required.length === 0) {
+      return true;
+    }
+
     if (!user) {
       throw new ForbiddenException('No hay usuario autenticado');
     }

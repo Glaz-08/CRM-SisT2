@@ -3,6 +3,7 @@ import { IntegracionModule } from '../integracion/integracion.module';
 import { MockClientesController } from './mock-clientes.controller';
 import { MockEmpleadosController } from './mock-empleados.controller';
 import { MockEnabledGuard } from './mock-enabled.guard';
+import { MockEventBusListener } from './mock-event-bus.listener';
 import { MockEventStoreService } from './mock-event-store.service';
 import { MockEventsController } from './mock-events.controller';
 import { MockFacturacionController } from './mock-facturacion.controller';
@@ -21,6 +22,6 @@ import { MockInventarioController } from './mock-inventario.controller';
     MockInventarioController,
     MockEventsController,
   ],
-  providers: [MockEnabledGuard, MockEventStoreService],
+  providers: [MockEnabledGuard, MockEventStoreService, MockEventBusListener],
 })
 export class MockErpModule {}

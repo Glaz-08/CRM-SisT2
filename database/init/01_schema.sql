@@ -25,3 +25,10 @@ CREATE TABLE IF NOT EXISTS crm.historial_cliente (
   tipo_evento  TEXT    NOT NULL CHECK (btrim(tipo_evento) <> ''),
   descripcion  TEXT    NOT NULL CHECK (btrim(descripcion) <> '')
 );
+
+-- Idempotencia durable de eventos entrantes; el id puede ser el sobre o Idempotency-Key.
+CREATE TABLE IF NOT EXISTS crm.evento_procesado (
+  id_evento   TEXT PRIMARY KEY,
+  tipo_evento TEXT NOT NULL,
+  procesado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

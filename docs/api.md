@@ -199,6 +199,14 @@ Recibe eventos de otros módulos. Responde `202`:
 
 Ver `docs/events.md` para el sobre, la allowlist y los payloads.
 
+### `POST /integraciones/ecommerce/pedidos`
+
+Recibe el contrato plano que E-Commerce ya genera (`version`, `id_pedido`,
+`cliente`, `envio`, `metodo_pago`, `monto_total`, `estado`, `items`, `productos`)
+y su `Idempotency-Key`, y lo publica internamente como `pedido.creado`. Responde
+`202` con el mismo cuerpo que `/events`. Ambas rutas exigen la clave de
+integración cuando `INTEGRATION_API_KEY` está configurada.
+
 ## Mock ERP (solo demo)
 
 Requiere `ENABLE_MOCKS=true`. Si está apagado, estas rutas responden `404`.

@@ -31,7 +31,8 @@ El CRM no emite tokens. Valida el JWT que emite RRHH con el mismo `JWT_SECRET`.
 
 - `GET /api/health`, `GET /api/health/db`
 - `POST /api/auth/login`
-- `POST /api/events` (otros módulos)
+- `POST /api/events` (otros módulos; exige clave si `INTEGRATION_API_KEY` está configurada)
+- `POST /api/auth/clientes/login` (clientes; ver [`auth-clientes.md`](auth-clientes.md))
 - `/api/mock/*` (si `ENABLE_MOCKS=true`)
 
 El resto exige JWT. Sin token → `401`. Perfil `consulta` en `POST`/`PATCH` → `403`.
@@ -80,4 +81,14 @@ curl -X POST http://localhost:3000/api/auth/login \
 
 # Sin token → 401
 curl -i http://localhost:3000/api/clientes
+
+## Sin RRHH (`AUTH_ENABLED=false`)
+
+Cuando `AUTH_ENABLED=false`, `POST /api/auth/login` no contacta a RRHH: devuelve
+una sesión demo con `role: Administrador` y permiso `agente` para cualquier
+usuario/clave. Los guards tampoco exigen token. Es el modo por defecto para
+demo/desarrollo; nunca lo uses en producción.
+
+Cambiar la variable requiere recrear el contenedor:
+`docker compose up -d --force-recreate api`.
 ```

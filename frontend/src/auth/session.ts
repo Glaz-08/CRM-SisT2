@@ -1,10 +1,12 @@
-export type CrmPermission = 'agente' | 'consulta'
+export type CrmPermission = 'agente' | 'consulta' | 'cliente'
 
 export type AuthUser = {
   id: number
   username: string
   role: string
-  employeeId: number
+  employeeId?: number
+  idCliente?: number
+  tipo?: 'empleado' | 'cliente'
   source: string
   permission: CrmPermission
 }
@@ -21,7 +23,8 @@ export function readSession(): AuthSession | null {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as AuthSession
-    if (!parsed?.accessToken || !parsed?.user?.employeeId) return null
+    if (!parsed?.accessToken) return null
+    if (!parsed.user?.employeeId && !parsed.user?.idCliente) return null
     return parsed
   } catch {
     return null

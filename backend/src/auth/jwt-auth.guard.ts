@@ -18,6 +18,8 @@ type JwtPayload = {
   username?: string;
   role?: string;
   employeeId?: number;
+  idCliente?: number;
+  tipo?: string;
   source?: string;
 };
 
@@ -42,9 +44,9 @@ export class JwtAuthGuard implements CanActivate {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest<
-      Request & { user?: AuthenticatedUser }
-    >();
+    const request = context
+      .switchToHttp()
+      .getRequest<Request & { user?: AuthenticatedUser }>();
     const token = this.extractBearer(request);
     if (!token) {
       throw new UnauthorizedException('Se requiere autenticación');
@@ -66,6 +68,23 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Sesión inválida o expirada');
     }
 
+    if (payload.tipo === 'cliente') {
+      const idCliente = Number(payload.idCliente ?? payload.sub);
+      if (!Number.isInteger(idCliente) || idCliente < 1) {
+        throw new UnauthorizedException('Token sin idCliente válido');
+      }
+      request.user = {
+        id: idCliente,
+        idCliente,
+        username: String(payload.username ?? ''),
+        role: String(payload.role ?? 'Cliente'),
+        tipo: 'cliente',
+        source: String(payload.source ?? 'validator'),
+        permission: 'cliente',
+      };
+      return true;
+    }
+
     const employeeId = Number(payload.employeeId ?? payload.sub);
     if (!Number.isInteger(employeeId) || employeeId < 1) {
       throw new UnauthorizedException('Token sin employeeId válido');
@@ -77,6 +96,7 @@ export class JwtAuthGuard implements CanActivate {
       username: String(payload.username ?? ''),
       role,
       employeeId,
+      tipo: 'empleado',
       source: String(payload.source ?? 'unknown'),
       permission: mapRoleToPermission(role),
     };

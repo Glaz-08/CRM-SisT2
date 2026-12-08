@@ -109,16 +109,20 @@ curl -X POST http://localhost:3000/api/events \
 - El fallo del webhook queda en el log; la transacción de negocio ya está confirmada.
 - No hay outbox transaccional. Si se exige entrega garantizada, se necesitaría una
   cuarta tabla `crm.evento_saliente` en la misma transacción y un dispatcher.
-- `INTEGRATION_API_KEY` se envía como `X-API-Key` si está configurada.
+- `INTEGRATION_API_KEY` se envía como `X-API-Key` en los webhooks salientes.
+- La misma clave protege la ingesta: si está configurada, `POST /api/events` y
+  `POST /api/integraciones/ecommerce/pedidos` exigen `X-API-Key` o `Authorization:
+  Bearer` con ese valor. Sin clave configurada la ingesta sigue abierta (modo demo).
 - El mock de facturación recibe el evento y lo guarda en memoria.
 
 ## Idempotencia
 
-- El sobre incluye `eventId` (`id`).
-- El mock y el listener de `cliente.actualizado` deduplican en memoria por `eventId`.
-- Esa deduplicación se pierde al reiniciar el proceso y no es compartida entre
-  réplicas.
-- Producción requiere un inbox persistente o una tabla de eventos procesados.
+- El sobre incluye `eventId` (`id`); la ingesta también acepta `Idempotency-Key`.
+- El id se guarda en `crm.evento_procesado` junto con el historial, en la misma
+  transacción. Los duplicados se descartan antes de publicar en el bus.
+- `E-Commerce` envía `Idempotency-Key: lesgo-order-<cliente>-<clave>` a
+  `POST /api/integraciones/ecommerce/pedidos`, que traduce su payload y usa la
+  misma tabla de idempotencia.
 - El receptor de facturación debe ignorar duplicados por `eventId`.
 
 ## Mock ERP
@@ -136,6 +140,10 @@ Requiere `ENABLE_MOCKS=true`. Los datos mock son independientes del modo del mae
 | `GET /api/mock/facturacion/seguimientos` | Eventos recibidos |
 | `POST /api/mock/inventario/clientes` | Receptor de `cliente.actualizado` |
 | `GET /api/mock/events` | Inbound + outbound en memoria |
+
+Con `EVENT_DELIVERY_MODE=nest`, `MockEventBusListener` refleja los eventos del bus
+en la bitácora del mock, así que la demo sigue funcionando sin que el CRM se llame
+por HTTP a sí mismo.
 
 El mock es solo un arnés de desarrollo/demo. No contiene reglas de negocio, no genera
 DTOs y no crea tablas en Neon.

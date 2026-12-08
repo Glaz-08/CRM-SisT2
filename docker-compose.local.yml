@@ -1,16 +1,29 @@
+# Override local: usa el Postgres del stack postgres-pgAdmin (servicio `db`).
+# Arrancar primero: docker compose -f postgres-pgAdmin/docker-compose.yml up -d db
+# y aplicar database/init/01_schema.sql (ver README).
 services:
   api:
     environment:
-      DB_HOST: postgres
+      DB_HOST: db
       DB_PORT: 5432
-      DB_NAME: ${POSTGRES_DB:-crm_lego}
-      DB_USER: ${POSTGRES_USER:-crm}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-crm}
+      DB_NAME: ${POSTGRES_DB:-db_name}
+      DB_USER: ${POSTGRES_USER:-postgres}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
       DB_SSL: "false"
       DB_SCHEMA: crm
       CLIENTE_MAESTRO_MODE: mock
       EMPLEADO_MAESTRO_MODE: mock
       ENABLE_MOCKS: "true"
-    depends_on:
-      postgres:
-        condition: service_healthy
+      # Demo local sin RRHH: el smoke test no envía JWT.
+      AUTH_ENABLED: "false"
+    networks:
+      - erp-db
+
+  web:
+    networks:
+      - erp-db
+
+networks:
+  erp-db:
+    external: true
+    name: postgres-pgadmin_default
