@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "packageManager": "npm",
+  "testRunner": "jest",
+  "reporters": ["progress", "clear-text", "html"],
+  "coverageAnalysis": "off",
+  "jest": {
+    "projectType": "custom",
+    "enableFindRelatedTests": false
+  },
+  "mutate": [
+    "src/auth/roles.ts",
+    "src/auth/integration-api-key.guard.ts",
+    "src/auth/auth.service.ts",
+    "src/modules/integracion/integracion.service.ts",
+    "src/common/adapters/http-event-publisher.adapter.ts",
+    "src/modules/seguimientos/seguimientos.service.ts"
+  ],
+  "thresholds": {
+    "high": 85,
+    "low": 70,
+    "break": 80
+  },
+  "timeoutMS": 10000
+}

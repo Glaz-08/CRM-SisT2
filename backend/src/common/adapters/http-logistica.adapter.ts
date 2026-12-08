@@ -34,7 +34,8 @@ export class HttpLogisticaAdapter implements LogisticaPort {
     }
 
     const params = new URLSearchParams();
-    if (filtros.busqueda?.trim()) params.set('busqueda', filtros.busqueda.trim());
+    if (filtros.busqueda?.trim())
+      params.set('busqueda', filtros.busqueda.trim());
     if (filtros.estado?.trim()) params.set('estado', filtros.estado.trim());
     if (filtros.transportista?.trim()) {
       params.set('transportista', filtros.transportista.trim());
@@ -95,10 +96,7 @@ export class HttpLogisticaAdapter implements LogisticaPort {
         : null;
 
     const clienteNombre = String(
-      ot?.cliente_nombre ??
-        direccion?.cliente_nombre ??
-        g.cliente_nombre ??
-        '',
+      ot?.cliente_nombre ?? direccion?.cliente_nombre ?? g.cliente_nombre ?? '',
     ).trim();
     const clienteRut = String(
       ot?.cliente_rut ?? direccion?.cliente_rut ?? g.cliente_rut ?? '',
@@ -127,14 +125,9 @@ export class HttpLogisticaAdapter implements LogisticaPort {
           ? null
           : String(g.num_seguimiento),
       estadoActual: String(g.estado_actual ?? g.estadoActual ?? ''),
-      fechaEmision:
-        g.fecha_emision == null
-          ? null
-          : String(g.fecha_emision),
+      fechaEmision: g.fecha_emision == null ? null : String(g.fecha_emision),
       transportista:
-        transportista?.nombre == null
-          ? null
-          : String(transportista.nombre),
+        transportista?.nombre == null ? null : String(transportista.nombre),
       clienteNombre: clienteNombre || null,
       clienteRut: clienteRut || null,
       eventos,

@@ -37,11 +37,12 @@ json_get() {
 }
 
 today() {
-  date +%F
+  TZ=America/Santiago date +%F
 }
 
 tomorrow() {
-  date -d '+1 day' +%F 2>/dev/null || date -v+1d +%F
+  TZ=America/Santiago date -d '+1 day' +%F 2>/dev/null ||
+    TZ=America/Santiago date -v+1d +%F
 }
 
 command -v curl >/dev/null 2>&1 || fail "curl es requerido"

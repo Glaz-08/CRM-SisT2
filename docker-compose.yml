@@ -5,15 +5,15 @@ services:
     container_name: crm-api
     restart: unless-stopped
     env_file:
+      # backend/.env es la base; .env (ignorado por git) gana para DB_*.
       - ./backend/.env
+      - ./.env
     environment:
       NODE_ENV: production
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
       # Desde el contenedor, localhost es el propio contenedor.
       # host.docker.internal apunta al PC donde corre Lesgo-RRHH (:3001).
       RRHH_AUTH_URL: ${RRHH_AUTH_URL:-http://host.docker.internal:3001}
-      FACTURACION_WEBHOOK_URL: ${FACTURACION_WEBHOOK_URL:-http://api:3000/api/mock/facturacion/seguimientos}
-      INVENTARIO_WEBHOOK_URL: ${INVENTARIO_WEBHOOK_URL:-http://api:3000/api/mock/inventario/clientes}
       # Logística en el host (probe :3004; su default :3001 choca con RRHH).
       LOGISTICA_API_URL: ${LOGISTICA_API_URL:-http://host.docker.internal:3004/api/logistica}
     extra_hosts:

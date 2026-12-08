@@ -25,3 +25,30 @@ CREATE TABLE IF NOT EXISTS crm.historial_cliente (
   tipo_evento  TEXT    NOT NULL CHECK (btrim(tipo_evento) <> ''),
   descripcion  TEXT    NOT NULL CHECK (btrim(descripcion) <> '')
 );
+
+-- Idempotencia durable de eventos entrantes; el id puede ser el sobre o Idempotency-Key.
+CREATE TABLE IF NOT EXISTS crm.evento_procesado (
+  id_evento   TEXT PRIMARY KEY,
+  tipo_evento TEXT NOT NULL,
+  procesado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Credenciales de clientes del CRM; id_cliente apunta al maestro master.cliente.
+CREATE TABLE IF NOT EXISTS crm.cliente_credencial (
+  id_cliente    INTEGER PRIMARY KEY,
+  password_hash TEXT NOT NULL,
+  activo        BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+-- Índices de la base compartida; se declaran para que un Postgres local los tenga igual.
+CREATE INDEX IF NOT EXISTS idx_interaccion_cliente
+  ON crm.interaccion_crm (id_cliente);
+
+CREATE INDEX IF NOT EXISTS idx_interaccion_empleado
+  ON crm.interaccion_crm (id_empleado);
+
+CREATE INDEX IF NOT EXISTS idx_seguimiento_interaccion
+  ON crm.seguimiento_crm (id_interaccion);
+
+CREATE INDEX IF NOT EXISTS idx_historial_cliente
+  ON crm.historial_cliente (id_cliente);

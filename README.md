@@ -40,7 +40,15 @@ CLIENTE_MAESTRO_MODE=db
 EMPLEADO_MAESTRO_MODE=mock
 ```
 
-Las credenciales viven solo en `backend/.env` (ignorado por git). Nunca van en el frontend ni en variables `VITE_`.
+Las credenciales viven solo en archivos `.env` ignorados por git. Nunca van en el
+frontend ni en variables `VITE_`. Con Docker, `docker-compose.yml` carga
+`backend/.env` primero y luego `.env` de la raíz: este último gana para `DB_*`,
+así que podés cambiar entre Neon y otra base editando solo `.env`. El override
+`docker-compose.local.yml` tiene precedencia sobre ambos y fuerza la base local.
+
+`AUTH_ENABLED=false` permite entrar con cualquier usuario/clave como sesión demo
+`agente` y no necesita RRHH. Para exigir el login real, poné `AUTH_ENABLED=true`,
+configurá `RRHH_AUTH_URL`/`JWT_SECRET` y recreá el contenedor (`docker compose up -d --force-recreate api`).
 
 ## Levantar con Docker
 
@@ -48,20 +56,18 @@ Las credenciales viven solo en `backend/.env` (ignorado por git). Nunca van en e
 docker compose up --build
 ```
 
-- Frontend: http://localhost:8080
+- Frontend: http://localhost:5173
 - API: http://localhost:3000/api/health
 
-El servicio `api` lee `backend/.env`. Para usar un Postgres local en vez de Neon:
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.local.yml --profile local-db up --build
-```
-
-Ese override usa `CLIENTE_MAESTRO_MODE=mock` y `EMPLEADO_MAESTRO_MODE=mock` para que el stack local no dependa de `master`/`RRHH`.
+Con `docker compose up --build` el contenedor toma `DB_*` de `.env` (Neon por
+defecto). `docker-compose.local.yml` queda como override legacy para el stack
+`postgres-pgAdmin`: conecta los contenedores a la red `postgres-pgadmin_default`
+y al servicio `db`, y necesita `POSTGRES_*` en `.env`. Si ese stack no está
+levantado, no lo uses: el comando por defecto ya apunta a la base cloud.
 
 ## Desarrollo local
 
-1. Levantá RRHH en `../Lesgo-RRHH` (`npm run start:dev --workspace backend` → `:3001`)
+1. Levantá RRHH en `../Lesgo-RRHH` (`npm run start:dev --workspace backend` → `:3000`)
 2. En `backend/`: `npm run start:dev` → `:3000`
 3. En `frontend/`: `npm run dev` → http://localhost:5173/login
 4. Demo auth (detalle en `docs/auth-rrhh.md`):
@@ -69,7 +75,15 @@ Ese override usa `CLIENTE_MAESTRO_MODE=mock` y `EMPLEADO_MAESTRO_MODE=mock` para
    - Consulta: `benjamin.araya@lesgo.cl` / `consulta123` (solo lectura)
    - Sin sesión → `401`
 
-Con Docker del CRM, el compose apunta `RRHH_AUTH_URL` a `host.docker.internal:3001` para alcanzar RRHH en el host.
+Con RRHH también en Docker, no uses `host.docker.internal:3001`: el gateway del
+bridge no alcanza el puerto publicado. Levantá RRHH y después CRM con el override:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.rrhh.yml up -d --build
+```
+
+Ese override conecta CRM a la red `lesgo-rrhh_default`, donde el backend se llama
+`backend:3000`. `JWT_SECRET` debe ser el mismo en ambos servicios (ponelo en `.env`).
 
 ### Rutas del frontend
 
@@ -102,6 +116,8 @@ Los tipos se mantienen a mano desde las entidades/DTO del backend; `frontend/doc
 | PATCH | `/api/seguimientos/:id/estado` | Cambio de estado |
 | GET | `/api/historial` | Historial 360° |
 | GET | `/api/reportes/resumen` | Métricas del CRM |
-| POST | `/api/events` | Recibe payloads de otros grupos |
+| POST | `/api/events` | Recibe payloads de otros grupos (exige clave si `INTEGRATION_API_KEY` está configurada) |
+| POST | `/api/integraciones/ecommerce/pedidos` | Recibe el pedido de E-Commerce y lo convierte en `pedido.creado` |
+| POST | `/api/auth/clientes/login` | Valida credenciales de cliente contra `crm.cliente_credencial` |
 
-Documentación detallada: [`docs/api.md`](docs/api.md), [`docs/crm-schema.md`](docs/crm-schema.md), [`docs/events.md`](docs/events.md) y [`docs/demo.md`](docs/demo.md).
+Documentación detallada: [`docs/api.md`](docs/api.md), [`docs/crm-schema.md`](docs/crm-schema.md), [`docs/events.md`](docs/events.md), [`docs/demo.md`](docs/demo.md) y [`docs/auth-clientes.md`](docs/auth-clientes.md).

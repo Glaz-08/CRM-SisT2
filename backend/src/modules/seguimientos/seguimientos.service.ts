@@ -177,22 +177,7 @@ export class SeguimientosService {
     seguimiento: Seguimiento,
     interaccion: Interaccion,
   ): Promise<void> {
-    const event: EventEnvelope = {
-      id: randomUUID(),
-      source: 'crm',
-      type: 'seguimiento.creado',
-      occurredAt: new Date().toISOString(),
-      version: '1.0',
-      payload: {
-        idSeguimientoCrm: seguimiento.idSeguimientoCrm,
-        idInteraccion: seguimiento.idInteraccion,
-        idCliente: interaccion.idCliente,
-        idEmpleado: interaccion.idEmpleado,
-        fechaProgramada: seguimiento.fechaProgramada,
-        accionRequerida: seguimiento.accionRequerida,
-        estado: seguimiento.estado,
-      },
-    };
+    const event = buildSeguimientoCreadoEvent(seguimiento, interaccion);
 
     try {
       await this.eventPublisher.publish(event, 'facturacion');
@@ -205,4 +190,27 @@ export class SeguimientosService {
       );
     }
   }
+}
+
+/** Contrato outbound: solo IDs, fecha, acción y estado; sin datos personales. */
+export function buildSeguimientoCreadoEvent(
+  seguimiento: Seguimiento,
+  interaccion: Interaccion,
+): EventEnvelope {
+  return {
+    id: randomUUID(),
+    source: 'crm',
+    type: 'seguimiento.creado',
+    occurredAt: new Date().toISOString(),
+    version: '1.0',
+    payload: {
+      idSeguimientoCrm: seguimiento.idSeguimientoCrm,
+      idInteraccion: seguimiento.idInteraccion,
+      idCliente: interaccion.idCliente,
+      idEmpleado: interaccion.idEmpleado,
+      fechaProgramada: seguimiento.fechaProgramada,
+      accionRequerida: seguimiento.accionRequerida,
+      estado: seguimiento.estado,
+    },
+  };
 }

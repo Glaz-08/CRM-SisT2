@@ -21,7 +21,9 @@ type LoginResponse = {
     id: number
     username: string
     role: string
-    employeeId: number
+    employeeId?: number
+    idCliente?: number
+    tipo?: 'empleado' | 'cliente'
     source: string
   }
   permission: AuthUser['permission']
@@ -33,6 +35,7 @@ type AuthContextValue = {
   isAuthenticated: boolean
   canWrite: boolean
   login: (username: string, password: string) => Promise<void>
+  loginCliente: (idCliente: string, password: string) => Promise<void>
   logout: () => void
 }
 
@@ -41,12 +44,7 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(() => readSession())
 
-  const login = useCallback(async (username: string, password: string) => {
-    const response = await apiClient.post<LoginResponse>('/auth/login', {
-      username,
-      password,
-    })
-
+  const persist = useCallback((response: LoginResponse) => {
     const next: AuthSession = {
       accessToken: response.accessToken,
       user: {
@@ -54,14 +52,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         username: response.user.username,
         role: response.user.role,
         employeeId: response.user.employeeId,
+        idCliente: response.user.idCliente,
+        tipo: response.user.tipo,
         source: response.user.source,
         permission: response.permission,
       },
     }
-
     writeSession(next)
     setSession(next)
   }, [])
+
+  const login = useCallback(
+    async (username: string, password: string) => {
+      const response = await apiClient.post<LoginResponse>('/auth/login', {
+        username,
+        password,
+      })
+      persist(response)
+    },
+    [persist],
+  )
+
+  const loginCliente = useCallback(
+    async (idCliente: string, password: string) => {
+      const response = await apiClient.post<LoginResponse>('/auth/clientes/login', {
+        usuario: idCliente,
+        password,
+      })
+      persist(response)
+    },
+    [persist],
+  )
 
   const logout = useCallback(() => {
     clearSession()
@@ -75,9 +96,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: Boolean(session),
       canWrite: session?.user.permission === 'agente',
       login,
+      loginCliente,
       logout,
     }),
-    [session, login, logout],
+    [session, login, loginCliente, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
