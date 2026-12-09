@@ -3,8 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ClientesModule } from '../modules/clientes/clientes.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { CredencialesController } from './credenciales.controller';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { RolesGuard } from './roles.guard';
 import { ClienteCredencial } from './entities/cliente-credencial.entity';
@@ -21,8 +23,9 @@ import { ClientesModule } from '../modules/clientes/clientes.module';
       }),
     }),
     TypeOrmModule.forFeature([ClienteCredencial]),
+    ClientesModule,
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, CredencialesController],
   providers: [
     AuthService,
     {

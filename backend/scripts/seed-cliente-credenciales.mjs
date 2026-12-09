@@ -1,8 +1,8 @@
 /**
- * Siembra credenciales demo en `crm.cliente_credencial` para los clientes demo de
- * `master.cliente`. Es idempotente (ON CONFLICT DO NOTHING) y usa el mismo hash
- * `scrypt` que valida `AuthService.validateCliente`. No crea ni altera el esquema:
- * aplica antes `database/init/01_schema.sql`.
+ * Siembra credenciales demo en `crm.cliente_credencial` (clave email) para los
+ * clientes demo de `master.cliente`. Es idempotente (ON CONFLICT DO NOTHING) y
+ * usa el mismo hash `scrypt` que valida `AuthService.validateCliente`.
+ * No crea ni altera el esquema: aplica antes `database/init/01_schema.sql`.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -64,11 +64,11 @@ try {
 
   // Solo clientes demo: no siembra una clave compartida para clientes reales.
   const demo = await client.query(
-    "SELECT correo FROM master.cliente WHERE correo LIKE '%@demo.cl' ORDER BY id_cliente",
+    "SELECT id_cliente, lower(trim(correo)) AS email FROM master.cliente WHERE correo LIKE '%@demo.cl' ORDER BY id_cliente",
   );
 
   const hash = await hashPassword(password);
-  for (const { correo } of demo.rows) {
+  for (const { email } of demo.rows) {
     // No pisa credenciales existentes: un re-run no rota claves ya emitidas.
     await client.query(
       `
@@ -76,7 +76,7 @@ try {
         VALUES ($1, $2)
         ON CONFLICT (email) DO NOTHING
       `,
-      [correo, hash],
+      [email, hash],
     );
   }
 

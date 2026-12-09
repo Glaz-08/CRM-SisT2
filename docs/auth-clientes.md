@@ -1,19 +1,27 @@
 # Auth de clientes
 
 El CRM valida credenciales de clientes contra su propia tabla
-`crm.cliente_credencial`. No llama a un validador externo y no guarda contraseñas
-en el frontend.
+`crm.cliente_credencial`, cuya clave es el **email**. No llama a un validador
+externo y no guarda contraseñas en el frontend.
 
 ## Flujo
 
 1. El cliente envía `POST /api/auth/clientes/login` con
-   `{ "usuario": "1", "password": "demo1234" }`. `usuario` es el `id_cliente`
-   de `master.cliente`.
-2. `AuthService.validateCliente` resuelve el `id_cliente` en `master.cliente`
-   para obtener su correo, busca la credencial activa por `email`, verifica el
-   hash `scrypt` y emite un JWT de CRM con `tipo: 'cliente'` e `idCliente`.
+   `{ "usuario": "cliente1@demo.cl", "password": "demo1234" }`.
+   `usuario` puede ser el email, el RUT o el `id_cliente` de `master.cliente`.
+2. `AuthService.validateCliente` resuelve el identificador contra
+   `master.cliente`:
+   - email → búsqueda por correo;
+   - RUT → búsqueda por RUT normalizado;
+   - id → búsqueda por `id_cliente`.
+   Luego busca la credencial activa por email, verifica el hash `scrypt` y emite
+   un JWT de CRM con `tipo: 'cliente'` e `idCliente`.
 3. El guard acepta ese token y `RolesGuard` solo permite rutas marcadas para
    clientes.
+
+E-Commerce usa el mismo servicio a través de
+`POST /api/v1/credenciales/validar`, que mantiene su contrato
+`{ ok, id_cliente, motivo }`.
 
 ## Configuración
 
@@ -33,6 +41,10 @@ npm run seed:clientes-auth
 El seed es idempotente y usa `CLIENTE_DEMO_PASSWORD`. En producción no se ejecuta:
 las credenciales se crean con hashes propios por cliente.
 
+La migración de una tabla existente (id_cliente → email) está en
+`database/migrations/20261209_cliente_credencial_email.sql` y debe ejecutarla
+el dueño de la tabla (`si2_22026`) o un superusuario.
+
 ## Permisos
 
 El token de cliente puede leer únicamente:
@@ -48,12 +60,5 @@ para empleados.
 
 | Situación | Respuesta |
 | --- | --- |
-| `usuario` no numérico, cliente inexistente, credencial inexistente/inactiva o clave incorrecta | `401` |
-| Maestro de clientes no disponible | `503` |
+| email/RUT/id inexistente, credencial inactiva o clave incorrecta | `401` |
 | Token de cliente en ruta no habilitada o id ajeno | `403` |
-
-## Nota
-
-El contrato anterior con `AUTH_VALIDATOR_URL` quedó descartado: el validador no
-existía en el workspace y `master.cliente` no tiene `password_hash`. La
-validación local evita un servicio adicional y un self-call HTTP.

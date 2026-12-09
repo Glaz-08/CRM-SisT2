@@ -135,4 +135,18 @@ export class HttpClienteMaestroAdapter implements ClienteMaestroPort {
       await this.request(`/rut/${encodeURIComponent(rut)}`),
     );
   }
+
+  async findByEmail(email: string): Promise<ClienteMaestro | null> {
+    const normalized = email.trim().toLowerCase();
+    if (!normalized) {
+      return null;
+    }
+
+    const clientes = await this.findAll();
+    return (
+      clientes.find(
+        (cliente) => cliente.email?.trim().toLowerCase() === normalized,
+      ) ?? null
+    );
+  }
 }

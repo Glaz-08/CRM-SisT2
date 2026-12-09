@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS crm.evento_procesado (
   procesado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Credenciales de clientes del CRM; email coincide con master.cliente.correo.
+-- Credenciales de clientes del CRM; el email identifica al cliente en master.cliente.
 CREATE TABLE IF NOT EXISTS crm.cliente_credencial (
   email         TEXT PRIMARY KEY,
   password_hash TEXT NOT NULL,

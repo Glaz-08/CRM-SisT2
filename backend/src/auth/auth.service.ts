@@ -14,7 +14,10 @@ import {
   CLIENTE_MAESTRO_PORT,
   MaestroNoDisponibleError,
 } from '../common/ports/maestro.port';
-import type { ClienteMaestroPort } from '../common/ports/maestro.port';
+import type {
+  ClienteMaestro,
+  ClienteMaestroPort,
+} from '../common/ports/maestro.port';
 import { ClienteCredencial } from './entities/cliente-credencial.entity';
 import { mapRoleToPermission } from './roles';
 import type { AuthenticatedUser, RrhhLoginResponse } from './auth.types';
@@ -116,18 +119,51 @@ export class AuthService {
   }
 
   /**
-   * Valida credenciales de cliente contra `crm.cliente_credencial`.
-   *
-   * La tabla real se indexa por correo: se resuelve el `id_cliente` recibido
-   * (`usuario`) contra `master.cliente`, se toma su correo y se busca la
-   * credencial activa por email. Emite un JWT con permiso `cliente`.
+   * Resuelve el identificador de login a un cliente del maestro.
+   * Acepta email, RUT (con o sin puntos/guión) o id_cliente.
+   */
+  private async resolverCliente(
+    identificador: string,
+  ): Promise<ClienteMaestro | null> {
+    const valor = identificador.trim();
+    if (!valor) {
+      return null;
+    }
+
+    try {
+      if (valor.includes('@')) {
+        return await this.clientes.findByEmail(valor);
+      }
+
+      if (/^\d+$/.test(valor)) {
+        const porId = await this.clientes.findById(Number(valor));
+        if (porId) {
+          return porId;
+        }
+      }
+
+      return await this.clientes.findByRut(valor);
+    } catch (error) {
+      if (error instanceof MaestroNoDisponibleError) {
+        throw new ServiceUnavailableException(error.message);
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Valida credenciales de cliente contra `crm.cliente_credencial` (clave email)
+   * y emite un JWT con permiso `cliente` (solo lectura de su propio id).
    */
   async validateCliente(
     usuario: string,
     password: string,
   ): Promise<{ accessToken: string; user: AuthenticatedUser }> {
-    const idCliente = Number(usuario.trim());
-    if (!Number.isInteger(idCliente) || idCliente < 1) {
+    const cliente = await this.resolverCliente(usuario);
+    const email = cliente?.email?.trim().toLowerCase();
+
+    if (!cliente || !email) {
+      this.logger.warn('Cliente: credenciales inválidas');
       throw new UnauthorizedException('Credenciales de cliente inválidas');
     }
 
@@ -146,7 +182,7 @@ export class AuthService {
     }
 
     const credencial = await this.credenciales.findOne({
-      where: { email: cliente.email, activo: true },
+      where: { email, activo: true },
     });
 
     if (
@@ -154,29 +190,31 @@ export class AuthService {
       !credencial.activo ||
       !(await verifyPassword(password, credencial.passwordHash))
     ) {
-      this.logger.warn(`Cliente ${idCliente}: credenciales inválidas`);
+      this.logger.warn('Cliente: credenciales inválidas');
       throw new UnauthorizedException('Credenciales de cliente inválidas');
     }
 
+    const clienteId = cliente.idCliente;
+
     const user: AuthenticatedUser = {
-      id: idCliente,
-      idCliente,
-      username: String(idCliente),
+      id: clienteId,
+      idCliente: clienteId,
+      username: email,
       role: 'Cliente',
       tipo: 'cliente',
       source: 'db',
       permission: 'cliente',
     };
     const accessToken = await this.jwtService.signAsync({
-      sub: idCliente,
-      username: String(idCliente),
+      sub: clienteId,
+      username: email,
       role: 'Cliente',
-      idCliente,
+      idCliente: clienteId,
       tipo: 'cliente',
       source: 'db',
     });
 
-    this.logger.log(`Cliente ${idCliente} autenticado en CRM`);
+    this.logger.log(`Cliente ${clienteId} autenticado en CRM`);
     return { accessToken, user };
   }
 }
