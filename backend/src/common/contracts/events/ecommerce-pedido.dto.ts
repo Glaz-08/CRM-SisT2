@@ -92,6 +92,11 @@ export class EcommercePedidoDto {
   @Type(() => ClientePedidoDto)
   cliente!: ClientePedidoDto;
 
+  /** RUT de contacto del despacho; E-Commerce lo envía siempre. */
+  @IsOptional()
+  @IsString()
+  rut_contacto?: string;
+
   @ValidateNested()
   @Type(() => EnvioPedidoDto)
   envio!: EnvioPedidoDto;

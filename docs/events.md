@@ -7,9 +7,10 @@ eventos a otros contenedores. Para otros módulos/servicios se usa HTTP con cont
 tipados y puertos/adaptadores.
 
 - El CRM **emite** `seguimiento.creado` a facturación.
-- El CRM **consume** `cliente.actualizado`, `pedido.creado` y `reclamo.creado`.
+- El CRM **consume** `cliente.actualizado`, `pedido.creado` y `reclamo.creado`, y
+  registra cada uno en el historial 360° del cliente.
 - El CRM no reemite eventos de clientes/pedidos; ese flujo pertenece a sus dueños.
-- `reclamo` pertenece a postventa; por ahora solo se registra en log.
+- `reclamo` pertenece a postventa; el CRM solo lo registra en el historial.
 
 ## Sobre de evento
 
@@ -68,9 +69,9 @@ requerida.
 
 | Evento | Emisor | Consumidor | Payload mínimo |
 |---|---|---|---|
-| `cliente.actualizado` | Clientes | CRM: historial/log | `idCliente`, `rut`, `camposActualizados`, `ocurridoEn` |
-| `pedido.creado` | Pedidos | CRM: log | `idPedido`, `idCliente`, `fecha`, `total` |
-| `reclamo.creado` | Postventa | CRM: log (futuro) | `idReclamo`, `idCliente`, `fecha`, `motivo` |
+| `cliente.actualizado` | Clientes | CRM: historial (`cliente_actualizado`) | `idCliente`, `rut`, `camposActualizados`, `ocurridoEn` |
+| `pedido.creado` | Pedidos / E-Commerce | CRM: historial (`pedido_creado`) | `idPedido`, `idCliente`, `fecha`, `total` |
+| `reclamo.creado` | Postventa | CRM: historial (`reclamo_creado`) | `idReclamo`, `idCliente`, `fecha`, `motivo` |
 
 `seguimiento.creado` es outbound; si llega por `POST /api/events`, el dispatcher
 responde `400` porque no está en la allowlist de ingesta.
@@ -160,4 +161,5 @@ DTOs y no crea tablas en Neon.
 - Contrato compartido OpenAPI/AsyncAPI.
 - Firma HMAC y rotación de API keys.
 - Inbox/outbox persistente.
-- Definir si `pedido.creado` debe crear una interacción automática.
+- Definir si `pedido.creado` debe crear una interacción automática (hoy solo
+  escribe historial).

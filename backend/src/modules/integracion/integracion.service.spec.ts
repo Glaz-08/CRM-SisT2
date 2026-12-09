@@ -101,7 +101,7 @@ describe('IntegracionService', () => {
     );
   });
 
-  it('recorta la clave de idempotencia y no escribe historial de pedidos', async () => {
+  it('recorta la clave de idempotencia y registra el pedido en el historial', async () => {
     const { service, emitAsync, registrar } = makeService();
     const dto = {
       source: 'ventas',
@@ -116,6 +116,83 @@ describe('IntegracionService', () => {
       'pedido.creado',
       expect.objectContaining({ id: 'clave-9', version: '1.0' }),
     );
+    expect(registrar).toHaveBeenCalledWith(
+      {
+        idCliente: 1,
+        fecha: '2026-12-07',
+        tipoEvento: 'pedido_creado',
+        descripcion: 'Pedido #9 recibido desde ventas',
+      },
+      expect.anything(),
+    );
+  });
+
+  it('incluye el total del pedido en la descripción del historial', async () => {
+    const { service, registrar } = makeService();
+
+    await service.ingest({
+      source: 'ecommerce',
+      type: 'pedido.creado',
+      payload: {
+        idPedido: 99,
+        idCliente: 5,
+        fecha: '2026-12-09',
+        total: 19990,
+      },
+    });
+
+    expect(registrar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        idCliente: 5,
+        tipoEvento: 'pedido_creado',
+        descripcion: 'Pedido #99 recibido desde ecommerce; total $19.990',
+      }),
+      expect.anything(),
+    );
+  });
+
+  it('registra el reclamo de postventa en el historial del cliente', async () => {
+    const { service, registrar, emitAsync } = makeService();
+
+    await service.ingest({
+      source: 'postventa',
+      type: 'reclamo.creado',
+      payload: {
+        idReclamo: 100001,
+        idCliente: 3,
+        fecha: '2026-12-08',
+        motivo: 'Pieza faltante',
+      },
+    });
+
+    expect(registrar).toHaveBeenCalledWith(
+      {
+        idCliente: 3,
+        fecha: '2026-12-08',
+        tipoEvento: 'reclamo_creado',
+        descripcion: 'Reclamo #100001 recibido desde postventa: Pieza faltante',
+      },
+      expect.anything(),
+    );
+    expect(emitAsync).toHaveBeenCalledWith(
+      'reclamo.creado',
+      expect.objectContaining({ source: 'postventa' }),
+    );
+  });
+
+  it('no escribe historial de un pedido duplicado', async () => {
+    const { service, registrar } = makeService([]);
+
+    const result = await service.ingest(
+      {
+        source: 'ecommerce',
+        type: 'pedido.creado',
+        payload: { idPedido: 9, idCliente: 1, fecha: '2026-12-07' },
+      },
+      'lesgo-order-1-k9',
+    );
+
+    expect(result).toMatchObject({ duplicate: true });
     expect(registrar).not.toHaveBeenCalled();
   });
 

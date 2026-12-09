@@ -6,6 +6,8 @@ import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { ClienteActualizadoPayloadDto } from '../../common/contracts/events/cliente-actualizado.payload.dto';
 import { EcommercePedidoDto } from '../../common/contracts/events/ecommerce-pedido.dto';
+import { PedidoCreadoPayloadDto } from '../../common/contracts/events/pedido-creado.payload.dto';
+import { ReclamoCreadoPayloadDto } from '../../common/contracts/events/reclamo-creado.payload.dto';
 import { EVENT_DTO_BY_TYPE } from '../../common/contracts/events/event-dto.registry';
 import {
   EventEnvelope,
@@ -16,6 +18,7 @@ import {
   isDateOnly,
   todayInTimeZone,
 } from '../../common/validation/date-only.validator';
+import { Historial } from '../historial/entities/historial.entity';
 import { HistorialService } from '../historial/historial.service';
 import { EventLogService } from './event-log.service';
 
@@ -129,7 +132,19 @@ export class IntegracionService {
         return false;
       }
 
-      if (event.type === 'cliente.actualizado') {
+      const entry = this.historialEntryFor(event);
+      if (entry) {
+        await this.historialService.registrar(entry, manager);
+      }
+
+      return true;
+    });
+  }
+
+  /** Traduce un evento inbound a su registro en el historial 360° del cliente. */
+  private historialEntryFor(event: EventEnvelope): Partial<Historial> | null {
+    switch (event.type) {
+      case 'cliente.actualizado': {
         const payload =
           event.payload as unknown as ClienteActualizadoPayloadDto;
         const fecha = isDateOnly(event.occurredAt.slice(0, 10))
@@ -138,25 +153,43 @@ export class IntegracionService {
         const campos = payload.camposActualizados
           ? Object.keys(payload.camposActualizados).join(', ')
           : '';
+        const rut = payload.rut ? `; RUT ${payload.rut}` : '';
 
-        await this.historialService.registrar(
-          {
-            idCliente: payload.idCliente,
-            fecha,
-            tipoEvento: 'cliente_actualizado',
-            descripcion: campos
-              ? `Actualización de datos del cliente (${campos})${
-                  payload.rut ? `; RUT ${payload.rut}` : ''
-                }`
-              : `Evento cliente.actualizado recibido${
-                  payload.rut ? `; RUT ${payload.rut}` : ''
-                }`,
-          },
-          manager,
-        );
+        return {
+          idCliente: payload.idCliente,
+          fecha,
+          tipoEvento: 'cliente_actualizado',
+          descripcion: campos
+            ? `Actualización de datos del cliente (${campos})${rut}`
+            : `Evento cliente.actualizado recibido${rut}`,
+        };
       }
+      case 'pedido.creado': {
+        const payload = event.payload as unknown as PedidoCreadoPayloadDto;
+        const total =
+          payload.total == null
+            ? ''
+            : `; total $${payload.total.toLocaleString('es-CL')}`;
 
-      return true;
-    });
+        return {
+          idCliente: payload.idCliente,
+          fecha: payload.fecha,
+          tipoEvento: 'pedido_creado',
+          descripcion: `Pedido #${payload.idPedido} recibido desde ${event.source}${total}`,
+        };
+      }
+      case 'reclamo.creado': {
+        const payload = event.payload as unknown as ReclamoCreadoPayloadDto;
+
+        return {
+          idCliente: payload.idCliente,
+          fecha: payload.fecha,
+          tipoEvento: 'reclamo_creado',
+          descripcion: `Reclamo #${payload.idReclamo} recibido desde ${event.source}: ${payload.motivo}`,
+        };
+      }
+      default:
+        return null;
+    }
   }
 }

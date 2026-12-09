@@ -116,9 +116,12 @@ Tipos de evento generados por el CRM:
 | `seguimiento_creado` | `POST /api/seguimientos` |
 | `seguimiento_actualizado` | `PATCH /api/seguimientos/:id/estado` |
 | `cliente_actualizado` | Evento inbound `cliente.actualizado` |
+| `pedido_creado` | Evento inbound `pedido.creado` (E-Commerce) |
+| `reclamo_creado` | Evento inbound `reclamo.creado` (Postventa) |
 
 Todos los registros se escriben en la misma transacción que la operación de negocio,
-excepto `cliente_actualizado`, que es un efecto del consumo de un evento.
+excepto `cliente_actualizado`, `pedido_creado` y `reclamo_creado`, que se escriben
+en la transacción de ingesta del evento junto con `crm.evento_procesado`.
 
 ## Datos de demostración
 
