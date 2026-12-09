@@ -35,7 +35,7 @@ type AuthContextValue = {
   isAuthenticated: boolean
   canWrite: boolean
   login: (username: string, password: string) => Promise<void>
-  loginCliente: (idCliente: string, password: string) => Promise<void>
+  loginCliente: (identificador: string, password: string) => Promise<void>
   logout: () => void
 }
 
@@ -74,9 +74,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const loginCliente = useCallback(
-    async (idCliente: string, password: string) => {
+    async (identificador: string, password: string) => {
       const response = await apiClient.post<LoginResponse>('/auth/clientes/login', {
-        usuario: idCliente,
+        usuario: identificador,
         password,
       })
       persist(response)

@@ -28,7 +28,7 @@ export function LoginPage() {
       setUsername('admin')
       setPassword('admin123')
     } else {
-      setUsername('1')
+      setUsername('cliente1@demo.cl')
       setPassword('demo1234')
     }
   }
@@ -80,7 +80,7 @@ export function LoginPage() {
 
         <form onSubmit={onSubmit} className={`${form.grid} mt-4`}>
           <Field
-            label={modo === 'empleado' ? 'Usuario RRHH' : 'ID de cliente'}
+            label={modo === 'empleado' ? 'Usuario RRHH' : 'Correo, RUT o ID de cliente'}
             htmlFor="login-username"
           >
             <input
@@ -114,7 +114,7 @@ export function LoginPage() {
         <p className="mt-4 text-xs text-muted">
           {modo === 'empleado'
             ? 'Demo RRHH — agente: admin / admin123.'
-            : 'Demo cliente — id: 1, clave: demo1234 (seed: npm run seed:clientes-auth).'}
+            : 'Demo cliente — correo cliente1@demo.cl (o RUT 11.111.111-1 / id 1), clave: demo1234.'}
         </p>
       </div>
     </div>
