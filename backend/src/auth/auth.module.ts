@@ -8,10 +8,12 @@ import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { RolesGuard } from './roles.guard';
 import { ClienteCredencial } from './entities/cliente-credencial.entity';
+import { ClientesModule } from '../modules/clientes/clientes.module';
 
 @Global()
 @Module({
   imports: [
+    ClientesModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({

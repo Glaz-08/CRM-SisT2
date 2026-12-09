@@ -1,6 +1,6 @@
 import { IsNotEmpty, IsString } from 'class-validator';
 
-/** Credenciales de cliente que se reenvían al validador externo. */
+/** Credenciales de cliente que el CRM valida localmente contra `crm.cliente_credencial`. */
 export class ClientLoginDto {
   @IsString()
   @IsNotEmpty()

@@ -9,8 +9,9 @@ en el frontend.
 1. El cliente envía `POST /api/auth/clientes/login` con
    `{ "usuario": "1", "password": "demo1234" }`. `usuario` es el `id_cliente`
    de `master.cliente`.
-2. `AuthService.validateCliente` busca la credencial activa, verifica el hash
-   `scrypt` y emite un JWT de CRM con `tipo: 'cliente'` e `idCliente`.
+2. `AuthService.validateCliente` resuelve el `id_cliente` en `master.cliente`
+   para obtener su correo, busca la credencial activa por `email`, verifica el
+   hash `scrypt` y emite un JWT de CRM con `tipo: 'cliente'` e `idCliente`.
 3. El guard acepta ese token y `RolesGuard` solo permite rutas marcadas para
    clientes.
 
@@ -47,7 +48,8 @@ para empleados.
 
 | Situación | Respuesta |
 | --- | --- |
-| `usuario` no numérico, credencial inexistente/inactiva o clave incorrecta | `401` |
+| `usuario` no numérico, cliente inexistente, credencial inexistente/inactiva o clave incorrecta | `401` |
+| Maestro de clientes no disponible | `503` |
 | Token de cliente en ruta no habilitada o id ajeno | `403` |
 
 ## Nota

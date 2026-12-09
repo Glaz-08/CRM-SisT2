@@ -64,19 +64,19 @@ try {
 
   // Solo clientes demo: no siembra una clave compartida para clientes reales.
   const demo = await client.query(
-    "SELECT id_cliente FROM master.cliente WHERE correo LIKE '%@demo.cl' ORDER BY id_cliente",
+    "SELECT correo FROM master.cliente WHERE correo LIKE '%@demo.cl' ORDER BY id_cliente",
   );
 
   const hash = await hashPassword(password);
-  for (const { id_cliente: idCliente } of demo.rows) {
+  for (const { correo } of demo.rows) {
     // No pisa credenciales existentes: un re-run no rota claves ya emitidas.
     await client.query(
       `
-        INSERT INTO crm.cliente_credencial (id_cliente, password_hash)
+        INSERT INTO crm.cliente_credencial (email, password_hash)
         VALUES ($1, $2)
-        ON CONFLICT (id_cliente) DO NOTHING
+        ON CONFLICT (email) DO NOTHING
       `,
-      [idCliente, hash],
+      [correo, hash],
     );
   }
 

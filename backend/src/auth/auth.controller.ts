@@ -1,4 +1,11 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+} from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { CurrentUser } from './current-user.decorator';
 import { ClientLoginDto } from './dto/client-login.dto';
@@ -17,6 +24,7 @@ export class AuthController {
   }
 
   @Public()
+  @HttpCode(HttpStatus.OK)
   @Post('clientes/login')
   loginCliente(@Body() dto: ClientLoginDto) {
     return this.authService.validateCliente(dto.usuario, dto.password);

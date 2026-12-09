@@ -1,4 +1,5 @@
 import {
+  Inject,
   Injectable,
   Logger,
   ServiceUnavailableException,
@@ -9,6 +10,11 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { toBoolean } from '../common/config/env';
+import {
+  CLIENTE_MAESTRO_PORT,
+  MaestroNoDisponibleError,
+} from '../common/ports/maestro.port';
+import type { ClienteMaestroPort } from '../common/ports/maestro.port';
 import { ClienteCredencial } from './entities/cliente-credencial.entity';
 import { mapRoleToPermission } from './roles';
 import type { AuthenticatedUser, RrhhLoginResponse } from './auth.types';
@@ -23,6 +29,8 @@ export class AuthService {
     private readonly jwtService: JwtService,
     @InjectRepository(ClienteCredencial)
     private readonly credenciales: Repository<ClienteCredencial>,
+    @Inject(CLIENTE_MAESTRO_PORT)
+    private readonly clientes: ClienteMaestroPort,
   ) {}
 
   /**
@@ -108,8 +116,11 @@ export class AuthService {
   }
 
   /**
-   * Valida credenciales de cliente contra `crm.cliente_credencial` y emite un JWT
-   * con permiso `cliente` (solo lectura de su propio id).
+   * Valida credenciales de cliente contra `crm.cliente_credencial`.
+   *
+   * La tabla real se indexa por correo: se resuelve el `id_cliente` recibido
+   * (`usuario`) contra `master.cliente`, se toma su correo y se busca la
+   * credencial activa por email. Emite un JWT con permiso `cliente`.
    */
   async validateCliente(
     usuario: string,
@@ -120,8 +131,22 @@ export class AuthService {
       throw new UnauthorizedException('Credenciales de cliente inválidas');
     }
 
+    let cliente;
+    try {
+      cliente = await this.clientes.findById(idCliente);
+    } catch (error) {
+      if (error instanceof MaestroNoDisponibleError) {
+        throw new ServiceUnavailableException(error.message);
+      }
+      throw error;
+    }
+
+    if (!cliente || !cliente.email) {
+      throw new UnauthorizedException('Credenciales de cliente inválidas');
+    }
+
     const credencial = await this.credenciales.findOne({
-      where: { idCliente, activo: true },
+      where: { email: cliente.email, activo: true },
     });
 
     if (

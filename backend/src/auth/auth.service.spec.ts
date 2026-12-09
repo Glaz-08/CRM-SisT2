@@ -8,10 +8,16 @@ import type { Repository } from 'typeorm';
 import { AuthService } from './auth.service';
 import type { ClienteCredencial } from './entities/cliente-credencial.entity';
 import { hashPassword } from './cliente-credencial.util';
+import type {
+  ClienteMaestro,
+  ClienteMaestroPort,
+} from '../common/ports/maestro.port';
+import { MaestroNoDisponibleError } from '../common/ports/maestro.port';
 
 function makeService(
   overrides: Record<string, string> = {},
   credencial: Partial<ClienteCredencial> | null = null,
+  cliente: ClienteMaestro | null = null,
 ) {
   const values: Record<string, string> = {
     AUTH_ENABLED: 'true',
@@ -26,10 +32,18 @@ function makeService(
   const jwt = { signAsync } as unknown as JwtService;
   const findOne: jest.Mock = jest.fn().mockResolvedValue(credencial);
   const credenciales = { findOne } as unknown as Repository<ClienteCredencial>;
+  const findById: jest.Mock = jest.fn().mockResolvedValue(cliente);
+  const clientes = {
+    findById,
+    findAll: jest.fn().mockResolvedValue([]),
+    findByRut: jest.fn().mockResolvedValue(null),
+  } as unknown as ClienteMaestroPort;
   return {
-    service: new AuthService(config, jwt, credenciales),
+    service: new AuthService(config, jwt, credenciales, clientes),
     signAsync,
     findOne,
+    findById,
+    clientes,
   };
 }
 
@@ -176,16 +190,20 @@ describe('AuthService.login', () => {
 describe('AuthService.validateCliente', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it('valida contra crm.cliente_credencial y emite un JWT de cliente', async () => {
+  const cliente7 = {
+    idCliente: 7,
+    rut: '17.777.777-7',
+    nombre: 'Cliente Demo 7',
+    email: 'cliente7@demo.cl',
+  };
+
+  it('resuelve el email en el maestro y valida la credencial por email', async () => {
     const passwordHash = await hashPassword('demo1234');
     const fetchMock = jest.spyOn(global, 'fetch');
-    const { service, signAsync, findOne } = makeService(
+    const { service, signAsync, findOne, findById } = makeService(
       {},
-      {
-        idCliente: 7,
-        passwordHash,
-        activo: true,
-      },
+      { email: 'cliente7@demo.cl', passwordHash, activo: true },
+      cliente7,
     );
 
     const result = await service.validateCliente('7', 'demo1234');
@@ -202,8 +220,9 @@ describe('AuthService.validateCliente', () => {
         permission: 'cliente',
       },
     });
+    expect(findById).toHaveBeenCalledWith(7);
     expect(findOne).toHaveBeenCalledWith({
-      where: { idCliente: 7, activo: true },
+      where: { email: 'cliente7@demo.cl', activo: true },
     });
     expect(signAsync).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -218,10 +237,25 @@ describe('AuthService.validateCliente', () => {
   });
 
   it('rechaza un usuario que no es id numérico', async () => {
-    const { service, findOne } = makeService();
+    const { service, findOne, findById } = makeService();
 
     await expect(
       service.validateCliente('cliente1@demo.cl', 'demo1234'),
+    ).rejects.toMatchObject({ message: 'Credenciales de cliente inválidas' });
+    expect(findById).not.toHaveBeenCalled();
+    expect(findOne).not.toHaveBeenCalled();
+  });
+
+  it('rechaza un cliente que no existe en el maestro', async () => {
+    const passwordHash = await hashPassword('demo1234');
+    const { service, findOne } = makeService(
+      {},
+      { email: 'cliente9@demo.cl', passwordHash, activo: true },
+      null,
+    );
+
+    await expect(
+      service.validateCliente('9', 'demo1234'),
     ).rejects.toMatchObject({ message: 'Credenciales de cliente inválidas' });
     expect(findOne).not.toHaveBeenCalled();
   });
@@ -230,36 +264,41 @@ describe('AuthService.validateCliente', () => {
     const passwordHash = await hashPassword('otra-clave');
     const { service } = makeService(
       {},
-      {
-        idCliente: 1,
-        passwordHash,
-        activo: true,
-      },
+      { email: 'cliente7@demo.cl', passwordHash, activo: true },
+      cliente7,
     );
 
     await expect(
-      service.validateCliente('1', 'demo1234'),
+      service.validateCliente('7', 'demo1234'),
     ).rejects.toMatchObject({ message: 'Credenciales de cliente inválidas' });
   });
 
   it('rechaza una credencial inexistente o inactiva', async () => {
-    const missing = makeService().service;
+    const missing = makeService({}, null, cliente7).service;
     await expect(
-      missing.validateCliente('9', 'demo1234'),
+      missing.validateCliente('7', 'demo1234'),
     ).rejects.toMatchObject({ message: 'Credenciales de cliente inválidas' });
 
     const passwordHash = await hashPassword('demo1234');
     const inactive = makeService(
       {},
-      {
-        idCliente: 2,
-        passwordHash,
-        activo: false,
-      },
+      { email: 'cliente7@demo.cl', passwordHash, activo: false },
+      cliente7,
     ).service;
     await expect(
-      inactive.validateCliente('2', 'demo1234'),
+      inactive.validateCliente('7', 'demo1234'),
     ).rejects.toMatchObject({ message: 'Credenciales de cliente inválidas' });
+  });
+
+  it('traduce el maestro caído a ServiceUnavailableException', async () => {
+    const { service, findById } = makeService();
+    findById.mockRejectedValue(
+      new MaestroNoDisponibleError('Maestro de clientes no disponible'),
+    );
+
+    await expect(
+      service.validateCliente('7', 'demo1234'),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 
   it('no expone la clave en los logs', async () => {
@@ -269,17 +308,14 @@ describe('AuthService.validateCliente', () => {
       .mockImplementation(() => undefined);
     const { service } = makeService(
       {},
-      {
-        idCliente: 3,
-        passwordHash,
-        activo: true,
-      },
+      { email: 'cliente7@demo.cl', passwordHash, activo: true },
+      cliente7,
     );
 
-    await service.validateCliente('3', 'demo1234');
+    await service.validateCliente('7', 'demo1234');
 
     const lines = log.mock.calls.map((call) => String(call[0])).join('\n');
-    expect(lines).toContain('Cliente 3 autenticado');
+    expect(lines).toContain('Cliente 7 autenticado');
     expect(lines).not.toContain('demo1234');
   });
 });
