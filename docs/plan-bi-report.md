@@ -81,7 +81,22 @@ Archivo: `frontend/src/pages/ReportesPage.tsx`.
   pasar a `completado` y K5 pasa a ser tiempo real. Requiere al dueño `si2_22026`.
 - Seed de ≥100 interacciones (punto 7) con `[DEMO]`, para que el dashboard tenga volumen.
 
-## 6. Pruebas
+## 6. Brechas de integración para la transacción end-to-end (punto 6)
+
+- `pedido.creado` y `reclamo.creado` hoy solo se registran en el log y en
+  `crm.evento_procesado` (`IntegracionListener`). Agregar en
+  `IntegracionService.persistIfNew` el registro en `crm.historial_cliente`
+  (`pedido_creado`, `reclamo_creado`) dentro de la misma transacción, como ya se hace
+  con `cliente.actualizado`.
+- Postventa no consume datos del CRM todavía. Acordar con ese equipo el contrato
+  (propuesta: `GET /api/clientes/:id` y `GET /api/historial/cliente/:id` con la API key
+  de integración) y que Postventa emita `reclamo.creado` a `POST /api/events`.
+- Evidencia en la nube: `crm.evento_procesado` tiene 0 filas; ejecutar el pedido de
+  E-Commerce con el compose central y guardar la respuesta `202` y el conteo.
+- Datos sucios a normalizar antes del dashboard: canal `whatsapp 2` y tipo de historial
+  legado `seguimiento_estado`.
+
+## 7. Pruebas
 
 - `reportes.service.spec.ts`: KPIs con datos fijos (cero filas, todos vencidos, división por cero).
 - e2e: `GET /api/reportes/bi` → `401` sin token, `403` con token de cliente, `200` con
@@ -92,4 +107,5 @@ Archivo: `frontend/src/pages/ReportesPage.tsx`.
 1. Servicio + endpoint + specs.
 2. Botón de descarga en `ReportesPage`.
 3. Plantilla Power BI y capturas.
-4. (Opcional) `fecha_completado` y seed ≥100.
+4. Historial de pedido/reclamo y contrato con Postventa (sección 6).
+5. (Opcional) `fecha_completado` y seed ≥100.
