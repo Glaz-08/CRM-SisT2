@@ -53,11 +53,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-function readError(status: number, body: unknown): ApiError {
-  const fallback = `HTTP ${status}`
+function fallbackMessage(status: number): string {
+  if (status === 401) return 'Tu sesión expiró. Vuelve a iniciar sesión.'
+  if (status === 403) return 'No tienes permisos para realizar esta acción.'
+  if (status === 404) return 'No encontramos lo que buscas.'
+  if (status >= 500) return 'Ocurrió un problema en el servidor. Inténtalo de nuevo en unos minutos.'
+  return 'No se pudo completar la solicitud.'
+}
 
-  if (!isRecord(body)) {
-    return new ApiError(status, typeof body === 'string' && body ? body : fallback)
+function readError(status: number, body: unknown): ApiError {
+  const fallback = fallbackMessage(status)
+
+  // Los errores del servidor no se muestran tal cual: pueden traer detalles internos.
+  if (status >= 500 || !isRecord(body)) {
+    return new ApiError(status, fallback)
   }
 
   const raw = body as ApiErrorBody
@@ -87,8 +96,7 @@ export function toApiError(error: unknown): ApiError {
   if (error instanceof DOMException && error.name === 'AbortError') {
     return new ApiError(0, 'La solicitud tardó demasiado en responder')
   }
-  if (error instanceof Error) return new ApiError(0, error.message)
-  return new ApiError(0, 'Error de red desconocido')
+  return new ApiError(0, 'No pudimos conectarnos con el servidor. Revisa tu conexión e inténtalo de nuevo.')
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {

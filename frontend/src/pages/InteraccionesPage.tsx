@@ -65,7 +65,7 @@ const columns = (onView: (row: Interaccion) => void): Column<Interaccion>[] => [
   },
   { key: 'fecha', header: 'Fecha', render: (row) => formatDate(row.fecha) },
   { key: 'cliente', header: 'Cliente', render: (row) => <span className={table.mono}>{row.idCliente}</span> },
-  { key: 'empleado', header: 'Empleado', render: (row) => <span className={table.mono}>{row.idEmpleado}</span> },
+  { key: 'empleado', header: 'Responsable', render: (row) => <span className={table.mono}>{row.idEmpleado}</span> },
   { key: 'canal', header: 'Canal', render: (row) => row.canal },
   {
     key: 'detalle',
@@ -155,7 +155,7 @@ export function InteraccionesPage() {
     if (result) {
       setCreateDraft({ ...makeCreateDraft(employeeId), idCliente: createDraft.idCliente })
       setSuccessMessage(
-        `Interacción #${result.idInteraccion} creada con empleado #${result.idEmpleado} (JWT).`,
+        `Interacción #${result.idInteraccion} registrada correctamente.`,
       )
       list.reload()
     }
@@ -168,7 +168,7 @@ export function InteraccionesPage() {
         description="Registra contactos comerciales y consulta su detalle con los seguimientos asociados."
       />
 
-      <Panel title="Filtros" description="GET /api/interacciones">
+      <Panel title="Filtros">
         <form onSubmit={applyFilters} className={form.grid}>
           <Field label="ID cliente" htmlFor="filter-interaccion-cliente">
             <input
@@ -230,7 +230,7 @@ export function InteraccionesPage() {
         </form>
       </Panel>
 
-      <Panel title="Listado" description={`${list.data?.length ?? 0} interacción(es)`}>
+      <Panel title="Listado" description={list.data ? `${list.data.length} ${list.data.length === 1 ? 'interacción' : 'interacciones'}` : undefined}>
         <DataTable
           columns={columns((row) => void detail.run(row.idInteraccion))}
           rows={list.data ?? []}
@@ -262,15 +262,14 @@ export function InteraccionesPage() {
         </Panel>
       )}
 
-      <Panel title="Nueva interacción" description="POST /api/interacciones">
+      <Panel title="Nueva interacción" description="Registra un nuevo contacto con un cliente.">
         {!auth.canWrite ? (
           <p className={feedback.info}>
-            Tu perfil ({auth.user?.role}) es de consulta: puedes listar, pero no crear
-            interacciones.
+            Tu perfil es de solo lectura: puedes consultar interacciones, pero no registrar nuevas.
           </p>
         ) : null}
         <form onSubmit={submitCreate} className={form.grid}>
-          <Field label="ID cliente" htmlFor="create-interaccion-cliente" hint="Debe existir en el maestro si VALIDAR_CLIENTE está activo.">
+          <Field label="ID cliente" htmlFor="create-interaccion-cliente" hint="Debe corresponder a un cliente registrado.">
             <input
               id="create-interaccion-cliente"
               type="number"
@@ -282,9 +281,9 @@ export function InteraccionesPage() {
             />
           </Field>
           <Field
-            label="ID empleado"
+            label="Responsable"
             htmlFor="create-interaccion-empleado"
-            hint="Lo fija el JWT de RRHH (employeeId). No se edita a mano."
+            hint="Se asigna automáticamente a tu usuario."
           >
             <input
               id="create-interaccion-empleado"
@@ -296,7 +295,7 @@ export function InteraccionesPage() {
               className={cx(form.input, 'bg-panel-strong/40')}
             />
           </Field>
-          <Field label="Fecha" htmlFor="create-interaccion-fecha" hint="Hoy o posterior, en America/Santiago.">
+          <Field label="Fecha" htmlFor="create-interaccion-fecha" hint="Hoy o una fecha posterior.">
             <input
               id="create-interaccion-fecha"
               type="date"
@@ -360,7 +359,7 @@ function InteraccionDetail({ interaccion }: { interaccion: Interaccion }) {
           <dd className="font-mono">{interaccion.idCliente}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wide text-muted">Empleado</dt>
+          <dt className="text-xs uppercase tracking-wide text-muted">Responsable</dt>
           <dd className="font-mono">{interaccion.idEmpleado}</dd>
         </div>
         <div>

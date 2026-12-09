@@ -92,12 +92,12 @@ export function IntegracionPage() {
     try {
       parsed = JSON.parse(payloadText)
     } catch (error) {
-      setPayloadError(error instanceof Error ? `JSON inválido: ${error.message}` : 'JSON inválido.')
+      setPayloadError(error instanceof Error ? 'Los datos no tienen un formato JSON válido. Revisa comas, comillas y llaves.' : 'JSON inválido.')
       return
     }
 
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-      setPayloadError('El payload debe ser un objeto JSON.')
+      setPayloadError('Los datos del evento deben ser un objeto JSON (entre llaves).')
       return
     }
 
@@ -114,17 +114,15 @@ export function IntegracionPage() {
     <>
       <PageHeader
         title="Integración"
-        description="Envía eventos de otros módulos al CRM. La API valida el sobre y el payload antes de publicarlos en el bus interno."
+        description="Simula los eventos que otros módulos del ERP envían al CRM, como pedidos, reclamos o cambios en los datos de un cliente."
       />
 
       <p className={feedback.info}>
-        Solo se aceptan los eventos inbound <strong>cliente.actualizado</strong>, <strong>pedido.creado</strong> y{' '}
-        <strong>reclamo.creado</strong>. <strong>seguimiento.creado</strong> es outbound y se rechaza con 400.
-        Puedes inspeccionar los eventos recibidos en <Link to="/mock-erp" className="font-semibold underline">Mock ERP</Link>{' '}
-        cuando `ENABLE_MOCKS=true`.
+        Elige el tipo de evento, revisa los datos de ejemplo y envíalo. Puedes revisar los eventos recibidos en el{' '}
+        <Link to="/mock-erp" className="font-semibold text-ink underline underline-offset-2">entorno de pruebas</Link>.
       </p>
 
-      <Panel title="Componer evento" description="POST /api/events">
+      <Panel title="Nuevo evento">
         <form onSubmit={submit} className={form.grid}>
           <Field label="Tipo de evento" htmlFor="event-type">
             <select
@@ -135,13 +133,13 @@ export function IntegracionPage() {
             >
               {INBOUND_EVENT_TYPES.map((eventType) => (
                 <option key={eventType} value={eventType}>
-                  {eventType}
+                  {PRESETS[eventType].label}
                 </option>
               ))}
             </select>
           </Field>
 
-          <Field label="Origen" htmlFor="event-source" hint="Se guarda en el sobre como `source`.">
+          <Field label="Origen" htmlFor="event-source" hint="Módulo del ERP que envía el evento.">
             <input
               id="event-source"
               required
@@ -152,7 +150,7 @@ export function IntegracionPage() {
             />
           </Field>
 
-          <Field label="Versión" htmlFor="event-version" hint="Opcional; por defecto 1.0.">
+          <Field label="Versión" htmlFor="event-version" hint="Opcional. Por defecto, 1.0.">
             <input
               id="event-version"
               value={version}
@@ -162,19 +160,15 @@ export function IntegracionPage() {
             />
           </Field>
 
-          <div className="flex flex-col justify-end text-sm text-muted">
-            <span className="font-display text-sm font-semibold text-ink">{PRESETS[type].label}</span>
-            <span>El sobre incluye `occurredAt` con la hora actual.</span>
-          </div>
 
           <div className="sm:col-span-2">
             <JsonEditor
               id="event-payload"
-              label="Payload JSON"
+              label="Datos del evento (JSON)"
               value={payloadText}
               onChange={setPayloadText}
               error={payloadError ?? undefined}
-              hint="El JSON se valida en el navegador y nuevamente en el servidor."
+              hint="Se completan con un ejemplo según el tipo de evento elegido."
               disabled={ingest.pending}
             />
           </div>
@@ -186,11 +180,11 @@ export function IntegracionPage() {
 
           {ingest.data && (
             <div className={cx(feedback.success, 'sm:col-span-2')}>
-              <p className="font-display font-semibold">Evento aceptado</p>
+              <p className="font-display font-semibold">Evento recibido correctamente</p>
               <p className="mt-1 text-sm">
-                Tipo: <code>{ingest.data.type}</code>
+                {PRESETS[ingest.data.type as InboundEventType]?.label ?? ingest.data.type} · Referencia{' '}
+                <span className="break-all">{ingest.data.eventId}</span>
               </p>
-              <p className="mt-1 break-all font-mono text-xs">{ingest.data.eventId}</p>
             </div>
           )}
 

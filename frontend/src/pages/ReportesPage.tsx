@@ -4,8 +4,9 @@ import { ErrorState, LoadingState } from '../components/ui/AsyncState'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
 import { useApiResource } from '../hooks/useApiResource'
-import { feedback, stat } from '../styles/ui'
-import { cx } from '../styles/cx'
+import { ESTADO_LABELS } from '../components/ui/StatusBadge'
+import type { EstadoSeguimiento } from '../api/types'
+import { button, feedback, stat } from '../styles/ui'
 
 type BarItem = {
   label: string
@@ -66,7 +67,7 @@ export function ReportesPage() {
     return (
       <>
         <PageHeader title="Reportes" description="Métricas operativas del CRM." />
-        <p className={feedback.info}>La API no devolvió un resumen.</p>
+        <p className={feedback.info}>No hay datos disponibles para el reporte.</p>
       </>
     )
   }
@@ -79,9 +80,9 @@ export function ReportesPage() {
     <>
       <PageHeader
         title="Reportes"
-        description={`Resumen generado el ${formatDateTime(data.generadoEn)}. El tiempo de respuesta es planificado, no real.`}
+        description={`Actualizado el ${formatDateTime(data.generadoEn)}.`}
         actions={
-          <button type="button" onClick={reporte.reload} className="inline-flex items-center justify-center rounded-xl bg-brick-dark px-5 py-2.5 font-display font-semibold text-white outline-none transition-colors hover:bg-ink focus-visible:ring-2 focus-visible:ring-stud">
+          <button type="button" onClick={reporte.reload} className={button.primary}>
             Actualizar
           </button>
         }
@@ -116,7 +117,7 @@ export function ReportesPage() {
           <span className={stat.detail}>Contactos agrupados por canal</span>
         </div>
         <div className={stat.card}>
-          <span className={stat.label}>Empleados con casos</span>
+          <span className={stat.label}>Responsables con casos</span>
           <span className={stat.value}>{data.casosAbiertosPorEmpleado.length}</span>
           <span className={stat.detail}>Responsables con seguimientos abiertos</span>
         </div>
@@ -125,7 +126,7 @@ export function ReportesPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Panel title="Seguimientos por estado">
           <BarList
-            items={data.seguimientosPorEstado.map((row) => ({ label: row.estado, value: row.total }))}
+            items={data.seguimientosPorEstado.map((row) => ({ label: ESTADO_LABELS[row.estado as EstadoSeguimiento] ?? row.estado, value: row.total }))}
             emptyMessage="Todavía no hay seguimientos registrados."
           />
         </Panel>
@@ -140,7 +141,7 @@ export function ReportesPage() {
         <Panel title="Casos abiertos por empleado" className="lg:col-span-2">
           <BarList
             items={data.casosAbiertosPorEmpleado.map((row) => ({
-              label: `Empleado #${row.idEmpleado}`,
+              label: `Responsable ${row.idEmpleado}`,
               value: row.abiertos,
             }))}
             emptyMessage="No hay casos abiertos."
@@ -148,9 +149,8 @@ export function ReportesPage() {
         </Panel>
       </div>
 
-      <p className={cx(feedback.info, 'text-xs')}>
-        El esquema no tiene `fecha_completado`; por eso el tiempo promedio usa `fecha_programada - fecha`
-        de los seguimientos completados.
+      <p className="text-xs text-muted">
+        El tiempo promedio se calcula con la fecha programada de los seguimientos completados.
       </p>
     </>
   )

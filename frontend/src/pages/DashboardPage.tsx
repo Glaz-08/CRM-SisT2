@@ -1,16 +1,14 @@
 import { useMemo, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import type { ApiError } from '../api/client'
 import { endpoints } from '../api/endpoints'
 import { ModuleCard } from '../components/ModuleCard'
 import { SearchBar } from '../components/SearchBar'
-import { ErrorState, LoadingState } from '../components/ui/AsyncState'
 import { PageHeader } from '../components/ui/PageHeader'
-import { Panel } from '../components/ui/Panel'
-import { crmModules } from '../data/modules'
+import { mainModules, toolModules } from '../data/modules'
 import { useApiResource } from '../hooks/useApiResource'
 import type { Counts } from '../hooks/useCrmApi'
-import { badge, button, card, text } from '../styles/ui'
+import { button, card, text } from '../styles/ui'
 import { cx } from '../styles/cx'
 
 function normalize(value: string): string {
@@ -21,33 +19,34 @@ function normalize(value: string): string {
     .trim()
 }
 
-type HealthCardProps = {
-  title: string
-  endpoint: string
+type StatusItemProps = {
+  label: string
+  okLabel: string
   loading: boolean
   error: ApiError | null
-  status: string | null
-  detail: string | null
+  ok: boolean
   onRetry: () => void
 }
 
-function HealthCard({ title, endpoint, loading, error, status, detail, onRetry }: HealthCardProps) {
+/** Fila compacta de estado: muestra si el servicio responde, sin detalles técnicos. */
+function StatusItem({ label, okLabel, loading, error, ok, onRetry }: StatusItemProps) {
+  const healthy = !loading && !error && ok
+  const tone = loading ? 'bg-panel-strong animate-pulse' : healthy ? 'bg-lego-green' : 'bg-brick'
+  const status = loading ? 'Verificando…' : healthy ? okLabel : 'No disponible'
+
   return (
-    <Panel title={title} description={endpoint}>
-      {loading && <LoadingState label="Consultando…" />}
-      {!loading && error && <ErrorState error={error} onRetry={onRetry} />}
-      {!loading && !error && (
-        <div className="flex flex-col gap-2">
-          <span className={cx(badge.base, status === 'ok' ? badge.completado : badge.cancelado)}>
-            {status === 'ok' ? 'Operativo' : 'Con problemas'}
-          </span>
-          {detail && <p className="text-sm text-muted">{detail}</p>}
-          <button type="button" onClick={onRetry} className={cx(button.secondary, 'flex-none self-start')}>
-            Volver a probar
-          </button>
-        </div>
+    <div className="flex flex-1 items-center gap-3 rounded-2xl bg-panel px-4 py-3">
+      <span aria-hidden="true" className={cx('size-2.5 shrink-0 rounded-full', tone)} />
+      <div className="flex flex-1 flex-col leading-tight">
+        <span className="font-display text-xs uppercase tracking-wide text-muted">{label}</span>
+        <span className="font-display font-semibold text-ink">{status}</span>
+      </div>
+      {!loading && !healthy && (
+        <button type="button" onClick={onRetry} className={cx(button.secondary, 'flex-none px-3 py-1.5 text-sm')}>
+          Reintentar
+        </button>
       )}
-    </Panel>
+    </div>
   )
 }
 
@@ -60,36 +59,34 @@ export function DashboardPage() {
 
   const visibleModules = useMemo(() => {
     const search = normalize(query)
-    if (!search) return crmModules
-    return crmModules.filter((module) =>
-      normalize(`${module.name} ${module.description} ${module.endpoint}`).includes(search),
+    if (!search) return mainModules
+    return mainModules.filter((module) =>
+      normalize(`${module.name} ${module.description}`).includes(search),
     )
   }, [query])
 
   return (
     <>
       <PageHeader
-        title="CRM LesGo"
-        description="Panel de control del módulo CRM. Consulta el estado de la API y accede a todos los endpoints desde el menú."
+        title="Panel principal"
+        description="Gestiona la relación con los clientes de LesGo: registra contactos, programa seguimientos y revisa las métricas del equipo."
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <HealthCard
-          title="Servicio"
-          endpoint="GET /api/health"
+      <div className="flex flex-col gap-3 sm:flex-row" aria-live="polite">
+        <StatusItem
+          label="Servicio CRM"
+          okLabel="Operativo"
           loading={health.loading}
           error={health.error}
-          status={health.data?.status ?? null}
-          detail={health.data ? `${health.data.service} · ${health.data.module}` : null}
+          ok={health.data?.status === 'ok'}
           onRetry={health.reload}
         />
-        <HealthCard
-          title="Base de datos"
-          endpoint="GET /api/health/db"
+        <StatusItem
+          label="Base de datos"
+          okLabel="Conectada"
           loading={database.loading}
           error={database.error}
-          status={database.data?.status ?? null}
-          detail={database.data ? `db: ${database.data.db}` : null}
+          ok={database.data?.status === 'ok'}
           onRetry={database.reload}
         />
       </div>
@@ -97,7 +94,7 @@ export function DashboardPage() {
       <section className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <h2 className="font-display text-2xl font-semibold text-ink">Módulos</h2>
-          <p className={text.lead}>Cada tarjeta abre la pantalla que consume sus endpoints.</p>
+          <p className={text.lead}>Accede a cada área de trabajo del CRM.</p>
         </div>
 
         <SearchBar
@@ -116,6 +113,23 @@ export function DashboardPage() {
         ) : (
           <p className={text.empty}>Ningún módulo coincide con “{query}”. Prueba con clientes, seguimientos o historial.</p>
         )}
+      </section>
+
+      <section className="flex flex-col gap-3 border-t border-panel-strong pt-6">
+        <h2 className="font-display text-lg font-semibold text-ink">Herramientas</h2>
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {toolModules.map((module) => (
+            <li key={module.id}>
+              <Link
+                to={module.path}
+                className="flex h-full flex-col gap-1 rounded-2xl border border-panel-strong bg-white px-4 py-3 outline-none transition-colors hover:border-brick/40 hover:bg-panel/50 focus-visible:ring-2 focus-visible:ring-brick"
+              >
+                <span className="font-display font-semibold text-ink">{module.name}</span>
+                <span className="text-sm text-muted">{module.description}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
     </>
   )

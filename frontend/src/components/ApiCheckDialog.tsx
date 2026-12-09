@@ -1,35 +1,48 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { checkHealth, type HealthResult } from '../hooks/useCrmApi'
 import { crmId } from '../data/modules'
-const TITLE_ID = crmId('api-check-title')
 import { button, dialog, healthTone, type HealthTone } from '../styles/ui'
 import { cx } from '../styles/cx'
+
+const TITLE_ID = crmId('api-check-title')
 
 type DialogState = { status: 'checking' } | HealthResult
 
 const errorHelp: Record<Extract<HealthResult, { status: 'error' }>['reason'], string> = {
-  network: 'No se pudo conectar con el servidor. Revisa que los contenedores estén levantados con docker compose up.',
-  timeout: 'El servidor no respondió a tiempo. Puede estar iniciando o sin conexión a la base de datos.',
-  http: 'El servidor respondió, pero con un error. Revisa los logs del contenedor crm-api.',
+  network: 'No pudimos conectarnos con el servicio. Revisa tu conexión o inténtalo de nuevo en unos minutos.',
+  timeout: 'El servicio está tardando más de lo normal en responder. Inténtalo de nuevo en unos minutos.',
+  http: 'El servicio respondió con un error. Si el problema continúa, contacta al equipo de soporte.',
+}
+
+const indicatorLabel: Record<HealthTone, string> = {
+  checking: 'Verificando…',
+  ok: 'Sistema operativo',
+  error: 'Sin conexión',
+}
+
+const indicatorDot: Record<HealthTone, string> = {
+  checking: 'bg-white/60 animate-pulse',
+  ok: 'bg-lego-green',
+  error: 'bg-stud',
 }
 
 function StatusIcon({ status }: { status: HealthTone }) {
   if (status === 'checking') {
     return (
-      <svg viewBox="0 0 24 24" className="size-8 animate-spin" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 24 24" className="size-7 animate-spin" fill="none" aria-hidden="true">
         <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" opacity="0.25" />
         <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
       </svg>
     )
   }
   return (
-    <svg viewBox="0 0 24 24" className="size-8" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {status === 'ok' ? <path d="m5 12.5 4.5 4.5L19 7.5" /> : <path d="M7 7l10 10M17 7 7 17" />}
     </svg>
   )
 }
 
-/** Botón "Probar API" que abre una mini ventana con el resultado del health check. */
+/** Indicador de estado del sistema en el header; al hacer clic muestra el detalle y permite reintentar. */
 export function ApiCheckDialog() {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [state, setState] = useState<DialogState>({ status: 'checking' })
@@ -38,6 +51,10 @@ export function ApiCheckDialog() {
     setState({ status: 'checking' })
     setState(await checkHealth())
   }, [])
+
+  useEffect(() => {
+    void runCheck()
+  }, [runCheck])
 
   const open = () => {
     dialogRef.current?.showModal()
@@ -48,8 +65,14 @@ export function ApiCheckDialog() {
 
   return (
     <>
-      <button type="button" onClick={open} className={button.primary}>
-        Probar API
+      <button
+        type="button"
+        onClick={open}
+        className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-sm font-semibold text-white outline-none transition-colors hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-stud"
+      >
+        <span aria-hidden="true" className={cx('size-2.5 rounded-full', indicatorDot[state.status])} />
+        <span className="hidden md:inline">{indicatorLabel[state.status]}</span>
+        <span className="sr-only md:hidden">{indicatorLabel[state.status]}</span>
       </button>
 
       <dialog
@@ -68,29 +91,28 @@ export function ApiCheckDialog() {
 
           {state.status === 'checking' && (
             <>
-              <h2 id={TITLE_ID} className={dialog.title}>Probando la API…</h2>
-              <p className={dialog.text}>Consultando el servidor del CRM.</p>
+              <h2 id={TITLE_ID} className={dialog.title}>Verificando el sistema…</h2>
+              <p className={dialog.text}>Estamos comprobando la conexión con el CRM.</p>
             </>
           )}
 
           {state.status === 'ok' && (
             <>
-              <h2 id={TITLE_ID} className={dialog.title}>La API funciona</h2>
-              <p className={dialog.text}>El servidor del CRM respondió en {state.ms} ms.</p>
+              <h2 id={TITLE_ID} className={dialog.title}>Todo funciona correctamente</h2>
+              <p className={dialog.text}>El CRM está en línea y respondiendo con normalidad.</p>
             </>
           )}
 
           {state.status === 'error' && (
             <>
-              <h2 id={TITLE_ID} className={dialog.title}>La API no responde</h2>
+              <h2 id={TITLE_ID} className={dialog.title}>Servicio no disponible</h2>
               <p className={dialog.text}>{errorHelp[state.reason]}</p>
-              <code className={dialog.detail}>{state.detail}</code>
             </>
           )}
 
           <div className={dialog.actions}>
             <button type="button" onClick={() => void runCheck()} disabled={state.status === 'checking'} className={button.secondary}>
-              Probar de nuevo
+              Verificar de nuevo
             </button>
             <button type="button" onClick={close} autoFocus className={cx(button.primary, 'flex-1')}>
               Cerrar

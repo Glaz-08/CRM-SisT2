@@ -13,7 +13,7 @@ import { DataTable, type Column } from '../components/ui/DataTable'
 import { Field } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
-import { StatusBadge } from '../components/ui/StatusBadge'
+import { ESTADO_LABELS, StatusBadge } from '../components/ui/StatusBadge'
 import { useApiAction, useApiResource } from '../hooks/useApiResource'
 import { button, feedback, form, table } from '../styles/ui'
 import { cx } from '../styles/cx'
@@ -93,7 +93,7 @@ export function SeguimientosPage() {
     setSuccessMessage(null)
     const result = await update.run(seguimiento.idSeguimientoCrm, estado)
     if (result) {
-      setSuccessMessage(`Seguimiento #${result.idSeguimientoCrm} actualizado a "${result.estado}".`)
+      setSuccessMessage(`Seguimiento #${result.idSeguimientoCrm} actualizado a "${ESTADO_LABELS[result.estado]}".`)
       list.reload()
       if (detail.data?.idSeguimientoCrm === result.idSeguimientoCrm) {
         void detail.run(result.idSeguimientoCrm)
@@ -144,7 +144,7 @@ export function SeguimientosPage() {
           >
             {ESTADOS_SEGUIMIENTO.map((estado) => (
               <option key={estado} value={estado}>
-                {estado}
+                {ESTADO_LABELS[estado]}
               </option>
             ))}
           </select>
@@ -206,7 +206,7 @@ export function SeguimientosPage() {
 
       {successMessage && <p className={feedback.success}>{successMessage}</p>}
 
-      <Panel title="Filtros" description="GET /api/seguimientos">
+      <Panel title="Filtros">
         <form onSubmit={applyFilters} className={form.grid}>
           <Field label="ID interacción" htmlFor="filter-seguimiento-interaccion">
             <input
@@ -240,7 +240,7 @@ export function SeguimientosPage() {
               <option value="">Todos</option>
               {ESTADOS_SEGUIMIENTO.map((estado) => (
                 <option key={estado} value={estado}>
-                  {estado}
+                  {ESTADO_LABELS[estado]}
                 </option>
               ))}
             </select>
@@ -274,7 +274,7 @@ export function SeguimientosPage() {
         </form>
       </Panel>
 
-      <Panel title="Listado" description={`${list.data?.length ?? 0} seguimiento(s)`}>
+      <Panel title="Listado" description={list.data ? `${list.data.length} ${list.data.length === 1 ? 'seguimiento' : 'seguimientos'}` : undefined}>
         {update.error && (
           <div className="mb-3">
             <ApiErrorMessage error={update.error} />
@@ -311,12 +311,12 @@ export function SeguimientosPage() {
         </Panel>
       )}
 
-      <Panel title="Nuevo seguimiento" description="POST /api/seguimientos">
+      <Panel title="Nuevo seguimiento" description="Programa una acción pendiente asociada a una interacción.">
         <form onSubmit={submitCreate} className={form.grid}>
           <Field
             label="ID interacción"
             htmlFor="create-seguimiento-interaccion"
-            hint="La interacción debe existir; si no, la API responde 404."
+            hint="Número de la interacción a la que pertenece este seguimiento."
           >
             <input
               id="create-seguimiento-interaccion"
@@ -328,7 +328,7 @@ export function SeguimientosPage() {
               className={form.input}
             />
           </Field>
-          <Field label="Fecha programada" htmlFor="create-seguimiento-fecha" hint="Hoy o posterior, en America/Santiago.">
+          <Field label="Fecha programada" htmlFor="create-seguimiento-fecha" hint="Hoy o una fecha posterior.">
             <input
               id="create-seguimiento-fecha"
               type="date"
@@ -383,7 +383,7 @@ function SeguimientoDetail({ seguimiento }: { seguimiento: Seguimiento }) {
           <dd className="font-mono">{seguimiento.interaccion?.idCliente ?? '—'}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wide text-muted">Empleado</dt>
+          <dt className="text-xs uppercase tracking-wide text-muted">Responsable</dt>
           <dd className="font-mono">{seguimiento.interaccion?.idEmpleado ?? '—'}</dd>
         </div>
         <div>
