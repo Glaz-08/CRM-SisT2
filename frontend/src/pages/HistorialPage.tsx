@@ -56,10 +56,10 @@ export function HistorialPage() {
     <>
       <PageHeader
         title="Historial"
-        description="Vista 360° de los eventos del CRM. Consulta el historial global o filtra por cliente."
+        description="Vista 360° de todo lo ocurrido con los clientes. Consulta el historial completo o filtra por cliente."
       />
 
-      <Panel title="Filtrar por cliente" description="GET /api/historial/cliente/:idCliente">
+      <Panel title="Filtrar por cliente">
         <form onSubmit={applyFilter} className={form.inline}>
           <Field
             label="ID del cliente"
@@ -86,14 +86,14 @@ export function HistorialPage() {
           </button>
         </form>
         <p className={feedback.info}>
-          {clientId ? `Mostrando eventos del cliente ${clientId}.` : 'Mostrando el historial global.'}
+          {clientId ? `Mostrando eventos del cliente ${clientId}.` : 'Mostrando el historial completo.'}
         </p>
       </Panel>
 
       {clientId != null && (
         <Panel
-          title="Envíos (Logística)"
-          description="GET /api/logistica/tracking?idCliente=… → proxy a ERP-Logistica"
+          title="Envíos"
+          description="Despachos del cliente y su estado de entrega."
         >
           {envios.loading && <LoadingState />}
           {!envios.loading && envios.error && (
@@ -101,17 +101,14 @@ export function HistorialPage() {
           )}
           {!envios.loading && !envios.error && envios.data && !envios.data.disponible && (
             <EmptyState
-              message={
-                envios.data.mensaje ??
-                'Logística no está disponible. Revisa LOGISTICA_API_URL.'
-              }
+              message="La información de envíos no está disponible en este momento."
             />
           )}
           {!envios.loading &&
             !envios.error &&
             envios.data?.disponible &&
             (envios.data.guias.length ?? 0) === 0 && (
-              <EmptyState message="No hay guías de despacho para este cliente en Logística." />
+              <EmptyState message="Este cliente no tiene envíos registrados." />
             )}
           {!envios.loading &&
             !envios.error &&
@@ -152,7 +149,7 @@ export function HistorialPage() {
 
       <Panel
         title="Eventos"
-        description={`${historial.data?.length ?? 0} evento(s), ordenados del más reciente al más antiguo.`}
+        description={historial.data ? `${historial.data.length} ${historial.data.length === 1 ? 'evento' : 'eventos'}, del más reciente al más antiguo.` : undefined}
       >
         {historial.loading && <LoadingState />}
         {!historial.loading && historial.error && (
@@ -168,8 +165,7 @@ export function HistorialPage() {
                 <div className={timeline.meta}>
                   <span className={cx(badge.base, badge.neutral)}>{evento.tipoEvento}</span>
                   <span>{formatDate(evento.fecha)}</span>
-                  <span className="font-mono">cliente #{evento.idCliente}</span>
-                  <span className="font-mono">evento #{evento.idHistorial}</span>
+                  <span>Cliente {evento.idCliente}</span>
                 </div>
                 <p className={timeline.text}>{evento.descripcion}</p>
               </li>

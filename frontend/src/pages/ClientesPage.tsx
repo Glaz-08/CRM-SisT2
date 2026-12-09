@@ -39,10 +39,10 @@ export function ClientesPage() {
     <>
       <PageHeader
         title="Clientes"
-        description="Consulta el maestro externo de clientes por ID o RUT. El CRM solo lee estos datos para validar identidad."
+        description="Consulta la información de los clientes del ecommerce."
       />
 
-      <Panel title="Buscar cliente" description="GET /api/clientes/:id y GET /api/clientes/rut/:rut">
+      <Panel title="Buscar cliente" description="Encuentra la ficha de un cliente por su ID o RUT.">
         <form onSubmit={submit} className={form.inline}>
           <Field label="Buscar por" htmlFor="clientes-search-mode" className={form.inlineField}>
             <select
@@ -112,7 +112,7 @@ export function ClientesPage() {
         )}
       </Panel>
 
-      <Panel title="Maestro de clientes" description="GET /api/clientes">
+      <Panel title="Listado de clientes" description="Clientes registrados en el ecommerce.">
         <DataTable
           columns={columns}
           rows={clientes.data ?? []}
@@ -120,12 +120,12 @@ export function ClientesPage() {
           loading={clientes.loading}
           error={clientes.error}
           onRetry={clientes.reload}
-          emptyMessage="El maestro de clientes no tiene registros."
+          emptyMessage="Aún no hay clientes registrados."
           caption="Listado de clientes"
         />
         {clientes.error?.status === 503 && (
           <p className={feedback.info}>
-            El maestro de clientes no está disponible. Revisa `CLIENTE_MAESTRO_MODE` y la conexión de la API.
+            El listado de clientes no está disponible en este momento. Inténtalo de nuevo más tarde.
           </p>
         )}
       </Panel>

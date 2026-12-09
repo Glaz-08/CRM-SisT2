@@ -11,7 +11,7 @@ type ModuleCardProps = {
 }
 
 function countLabel(module: CrmModule, count: ModuleCardProps['count']): string {
-  if (!module.countable) return 'Abrir módulo'
+  if (!module.countable) return ''
   if (count === null || count === undefined) return 'Contando…'
   if (count === 'error') return 'Sin datos'
   return count === 1 ? '1 registro' : `${count} registros`
@@ -38,9 +38,9 @@ export function ModuleCard({ module, count }: ModuleCardProps) {
           <p className={card.text}>{module.description}</p>
           <div className={card.footer}>
             <span className={card.count}>{countLabel(module, count)}</span>
-            <code className={card.endpoint}>
-              {module.method} {module.endpoint}
-            </code>
+            <span aria-hidden="true" className={card.cta}>
+              Abrir →
+            </span>
           </div>
         </div>
       </article>

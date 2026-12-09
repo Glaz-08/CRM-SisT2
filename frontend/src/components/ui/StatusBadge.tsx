@@ -2,7 +2,7 @@ import type { EstadoSeguimiento } from '../../api/types'
 import { badge } from '../../styles/ui'
 import { cx } from '../../styles/cx'
 
-const LABELS: Record<EstadoSeguimiento, string> = {
+export const ESTADO_LABELS: Record<EstadoSeguimiento, string> = {
   pendiente: 'Pendiente',
   en_proceso: 'En proceso',
   completado: 'Completado',
@@ -13,7 +13,7 @@ const LABELS: Record<EstadoSeguimiento, string> = {
 export function StatusBadge({ estado }: { estado: EstadoSeguimiento }) {
   return (
     <span className={cx(badge.base, badge[estado])}>
-      {LABELS[estado] ?? estado}
+      {ESTADO_LABELS[estado] ?? estado}
     </span>
   )
 }

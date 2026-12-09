@@ -20,6 +20,8 @@ export type CrmModule = {
   color: BrickColor
   /** true si el endpoint devuelve una lista que se puede contar. */
   countable: boolean
+  /** 'principal' = operación diaria; 'herramientas' = consolas técnicas (integración, mocks). */
+  group: 'principal' | 'herramientas'
 }
 
 /** Orden de navegación y de las tarjetas del dashboard. */
@@ -32,6 +34,7 @@ export const crmModules: CrmModule[] = [
     endpoint: '/clientes',
     path: '/clientes',
     color: 'red',
+    group: 'principal',
     countable: false,
   },
   {
@@ -42,6 +45,7 @@ export const crmModules: CrmModule[] = [
     endpoint: '/interacciones',
     path: '/interacciones',
     color: 'blue',
+    group: 'principal',
     countable: true,
   },
   {
@@ -52,6 +56,7 @@ export const crmModules: CrmModule[] = [
     endpoint: '/seguimientos',
     path: '/seguimientos',
     color: 'yellow',
+    group: 'principal',
     countable: true,
   },
   {
@@ -62,6 +67,7 @@ export const crmModules: CrmModule[] = [
     endpoint: '/historial',
     path: '/historial',
     color: 'green',
+    group: 'principal',
     countable: true,
   },
   {
@@ -72,26 +78,32 @@ export const crmModules: CrmModule[] = [
     endpoint: '/reportes/resumen',
     path: '/reportes',
     color: 'blue',
+    group: 'principal',
     countable: false,
   },
   {
     id: 'integracion',
     name: 'Integración',
-    description: 'Recibe los eventos que envían los otros módulos del ERP.',
+    description: 'Envía eventos de prueba desde otros módulos del ERP.',
     method: 'POST',
     endpoint: '/events',
     path: '/integracion',
     color: 'orange',
+    group: 'herramientas',
     countable: false,
   },
   {
     id: 'mock-erp',
-    name: 'Mock ERP',
-    description: 'Consola de demo para inspeccionar clientes, empleados y eventos.',
+    name: 'Entorno de pruebas',
+    description: 'Entorno de pruebas con clientes, empleados y eventos simulados.',
     method: 'GET',
     endpoint: '/mock/events',
     path: '/mock-erp',
     color: 'red',
+    group: 'herramientas',
     countable: false,
   },
 ]
+
+export const mainModules = crmModules.filter((module) => module.group === 'principal')
+export const toolModules = crmModules.filter((module) => module.group === 'herramientas')

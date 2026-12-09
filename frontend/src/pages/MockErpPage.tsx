@@ -41,8 +41,8 @@ export function MockErpPage() {
   if (probe.loading) {
     return (
       <>
-        <PageHeader title="Mock ERP" description="Consola de demo de la integración entre módulos." />
-        <LoadingState label="Comprobando si el Mock ERP está habilitado…" />
+        <PageHeader title="Entorno de pruebas" description="Datos simulados de otros módulos del ERP." />
+        <LoadingState label="Cargando el entorno de pruebas…" />
       </>
     )
   }
@@ -50,11 +50,11 @@ export function MockErpPage() {
   if (probe.error?.status === 404) {
     return (
       <>
-        <PageHeader title="Mock ERP" description="Consola de demo de la integración entre módulos." />
+        <PageHeader title="Entorno de pruebas" description="Datos simulados de otros módulos del ERP." />
         <div className={feedback.info}>
-          <p className="font-display text-lg font-semibold text-ink">Mock ERP deshabilitado</p>
+          <p className="font-display text-lg font-semibold text-ink">Entorno de pruebas no disponible</p>
           <p className="mt-1">
-            La API respondió 404. Activa <code>ENABLE_MOCKS=true</code> en el backend para usar esta consola.
+            Esta sección no está habilitada en este ambiente. Contacta al administrador del sistema si necesitas acceso.
           </p>
         </div>
       </>
@@ -64,7 +64,7 @@ export function MockErpPage() {
   if (probe.error) {
     return (
       <>
-        <PageHeader title="Mock ERP" description="Consola de demo de la integración entre módulos." />
+        <PageHeader title="Entorno de pruebas" description="Datos simulados de otros módulos del ERP." />
         <ErrorState error={probe.error} onRetry={probe.reload} />
       </>
     )
@@ -73,16 +73,16 @@ export function MockErpPage() {
   return (
     <>
       <PageHeader
-        title="Mock ERP"
-        description="Simula los maestros y los receptores de eventos de otros módulos. Todo vive en memoria y solo está disponible con ENABLE_MOCKS=true."
+        title="Entorno de pruebas"
+        description="Simula los datos y los receptores de eventos de otros módulos del ERP. La información es temporal y no afecta los datos reales del CRM."
         actions={
           <button type="button" onClick={probe.reload} className={cx(button.secondary, 'flex-none')}>
-            Revalidar
+            Actualizar
           </button>
         }
       />
 
-      <div className={tabs.list} role="tablist" aria-label="Secciones del Mock ERP">
+      <div className={tabs.list} role="tablist" aria-label="Secciones del entorno de pruebas">
         {TABS.map((item) => (
           <button
             key={item.id}
@@ -129,7 +129,7 @@ function MockClientesTab() {
   ]
 
   return (
-    <Panel title="Clientes mock" description="GET /api/mock/clientes, /:id y /rut/:rut">
+    <Panel title="Clientes de prueba" description="Busca clientes simulados por ID o RUT.">
       <form onSubmit={submit} className={form.inline}>
         <Field label="Buscar por" htmlFor="mock-cliente-mode" className={form.inlineField}>
           <select
@@ -171,7 +171,7 @@ function MockClientesTab() {
       <ApiErrorMessage error={lookup.error} />
       {lookup.data && (
         <div className={feedback.success}>
-          <p className="font-display font-semibold">Cliente mock encontrado</p>
+          <p className="font-display font-semibold">Cliente encontrado</p>
           <p className="mt-1 text-sm">
             #{lookup.data.idCliente} · {lookup.data.rut} · {lookup.data.nombre} · {lookup.data.email ?? 'sin email'}
           </p>
@@ -185,8 +185,8 @@ function MockClientesTab() {
         loading={clientes.loading}
         error={clientes.error}
         onRetry={clientes.reload}
-        emptyMessage="El mock no tiene clientes."
-        caption="Clientes mock"
+        emptyMessage="No hay clientes de prueba."
+        caption="Clientes de prueba"
       />
     </Panel>
   )
@@ -211,7 +211,7 @@ function MockEmpleadosTab() {
   ]
 
   return (
-    <Panel title="Empleados mock" description="GET /api/mock/empleados y /:id">
+    <Panel title="Empleados de prueba" description="Busca empleados simulados por ID.">
       <form onSubmit={submit} className={form.inline}>
         <Field label="ID empleado" htmlFor="mock-empleado-id" className={form.inlineField}>
           <input
@@ -242,7 +242,7 @@ function MockEmpleadosTab() {
       <ApiErrorMessage error={lookup.error} />
       {lookup.data && (
         <div className={feedback.success}>
-          <p className="font-display font-semibold">Empleado mock encontrado</p>
+          <p className="font-display font-semibold">Empleado encontrado</p>
           <p className="mt-1 text-sm">
             #{lookup.data.idEmpleado} · {lookup.data.nombre} · {lookup.data.cargo ?? 'sin cargo'}
           </p>
@@ -256,8 +256,8 @@ function MockEmpleadosTab() {
         loading={empleados.loading}
         error={empleados.error}
         onRetry={empleados.reload}
-        emptyMessage="El mock no tiene empleados."
-        caption="Empleados mock"
+        emptyMessage="No hay empleados de prueba."
+        caption="Empleados de prueba"
       />
     </Panel>
   )
@@ -299,8 +299,8 @@ function MockFacturacionTab() {
 
   return (
     <Panel
-      title="Facturación mock"
-      description="Receptor de seguimiento.creado. GET, POST y DELETE /api/mock/facturacion/seguimientos"
+      title="Facturación"
+      description="Recibe un aviso cada vez que se crea un seguimiento en el CRM."
       actions={
         <>
           <button type="button" onClick={() => void sendSample()} disabled={receive.pending} className={button.primary}>
@@ -315,7 +315,7 @@ function MockFacturacionTab() {
       <ApiErrorMessage error={receive.error ?? clear.error} />
       {receive.data && (
         <p className={feedback.success}>
-          Evento aceptado: <code>{receive.data.type}</code> · {receive.data.eventId ?? 'sin id'}
+          Evento de prueba recibido correctamente.
         </p>
       )}
 
@@ -326,7 +326,7 @@ function MockFacturacionTab() {
       <ConfirmDialog
         open={confirmOpen}
         title="Limpiar eventos de facturación"
-        description="Se eliminarán todos los eventos recibidos por el receptor mock de facturación. Esta acción no afecta a la base de datos del CRM."
+        description="Se eliminarán todos los eventos recibidos por facturación. Los datos reales del CRM no se modifican."
         confirmLabel="Limpiar eventos"
         pending={clear.pending}
         onConfirm={() => void confirmClear()}
@@ -369,8 +369,8 @@ function MockInventarioTab() {
 
   return (
     <Panel
-      title="Inventario mock"
-      description="Receptor de cliente.actualizado. GET, POST y DELETE /api/mock/inventario/clientes"
+      title="Inventario"
+      description="Recibe un aviso cada vez que se actualizan los datos de un cliente."
       actions={
         <>
           <button type="button" onClick={() => void sendSample()} disabled={receive.pending} className={button.primary}>
@@ -385,7 +385,7 @@ function MockInventarioTab() {
       <ApiErrorMessage error={receive.error ?? clear.error} />
       {receive.data && (
         <p className={feedback.success}>
-          Evento aceptado: <code>{receive.data.type}</code> · {receive.data.eventId ?? 'sin id'}
+          Evento de prueba recibido correctamente.
         </p>
       )}
 
@@ -396,7 +396,7 @@ function MockInventarioTab() {
       <ConfirmDialog
         open={confirmOpen}
         title="Limpiar eventos de inventario"
-        description="Se eliminarán todos los eventos recibidos por el receptor mock de inventario. Esta acción no afecta a la base de datos del CRM."
+        description="Se eliminarán todos los eventos recibidos por inventario. Los datos reales del CRM no se modifican."
         confirmLabel="Limpiar eventos"
         pending={clear.pending}
         onConfirm={() => void confirmClear()}
@@ -422,7 +422,7 @@ function MockEventsTab() {
   return (
     <Panel
       title="Eventos consolidados"
-      description="GET y DELETE /api/mock/events. Incluye eventos inbound y los recibidos por facturación e inventario."
+      description="Todos los eventos recibidos y enviados por el CRM."
       actions={
         <button type="button" onClick={() => setConfirmOpen(true)} disabled={clear.pending} className={button.secondary}>
           Limpiar todo
@@ -436,8 +436,8 @@ function MockEventsTab() {
       {!events.loading && !events.error && events.data && (
         <div className="flex flex-col gap-5">
           <section className="flex flex-col gap-2">
-            <h3 className="font-display text-lg font-semibold">Inbound (/api/events)</h3>
-            <EventList events={events.data.inbound} emptyMessage="No hay eventos inbound." />
+            <h3 className="font-display text-lg font-semibold">Recibidos por el CRM</h3>
+            <EventList events={events.data.inbound} emptyMessage="No hay eventos recibidos." />
           </section>
           <section className="flex flex-col gap-2">
             <h3 className="font-display text-lg font-semibold">Facturación</h3>
@@ -453,7 +453,7 @@ function MockEventsTab() {
       <ConfirmDialog
         open={confirmOpen}
         title="Limpiar toda la bitácora"
-        description="Se eliminarán los eventos inbound y los recibidos por facturación e inventario. Esta acción no afecta a la base de datos del CRM."
+        description="Se eliminarán los eventos recibidos por el CRM, facturación e inventario. Los datos reales del CRM no se modifican."
         confirmLabel="Limpiar todo"
         pending={clear.pending}
         onConfirm={() => void confirmClear()}
@@ -472,10 +472,9 @@ function EventList({ events, emptyMessage }: { events: EventEnvelope[]; emptyMes
         <li key={event.id ?? `${event.type}-${index}`} className="rounded-2xl border border-panel-strong bg-white p-3">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
             <span className={cx(badge.base, badge.neutral)}>{event.type}</span>
-            <span>origen: {event.source}</span>
+            <span>Origen: {event.source}</span>
             {event.occurredAt && <span>{formatDateTime(event.occurredAt)}</span>}
-            {event.id && <span className="break-all font-mono">{event.id}</span>}
-          </div>
+                      </div>
           <pre className={cx(json.root, 'mt-2')}>{JSON.stringify(event.payload, null, 2)}</pre>
         </li>
       ))}

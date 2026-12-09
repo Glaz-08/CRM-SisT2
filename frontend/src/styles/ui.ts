@@ -1,6 +1,6 @@
 /**
- * aca reutilizamos lso componentes
- * los colores (brick, stud, panel, etccc) se definen en src/index.css (@theme).
+ * Combinaciones de clases reutilizables.
+ * Los colores (brick, stud, panel, etc.) se definen en src/index.css (@theme).
  */
 
 export const layout = {
@@ -15,7 +15,7 @@ export const header = {
   inner: 'mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-4 sm:px-6',
   logo: 'font-display text-3xl font-bold tracking-tight text-stud',
   logoTag: 'ml-2 rounded-md bg-stud px-1.5 py-0.5 align-middle font-display text-xs font-semibold text-brick-dark',
-  nav: 'order-3 flex w-full gap-5 overflow-x-auto font-display text-lg font-medium text-white md:order-none md:w-auto md:flex-1 md:justify-center',
+  nav: 'order-3 flex w-full gap-5 overflow-x-auto font-display text-lg font-medium text-white md:order-none md:w-auto md:flex-1 md:justify-center lg:hidden',
   navLink:
     'whitespace-nowrap rounded-md px-1 outline-none transition-colors hover:text-stud focus-visible:ring-2 focus-visible:ring-stud',
   actions: 'ml-auto flex items-center gap-4',
@@ -30,12 +30,14 @@ export const panel = {
 
 export const sidebar = {
   root: 'hidden flex-col gap-5 self-start lg:sticky lg:top-6 lg:flex',
-  list: 'flex flex-col gap-2',
+  heading: 'px-3 font-display text-xs font-semibold uppercase tracking-wider text-muted',
+  list: 'flex flex-col gap-1',
   item:
-    'flex items-center gap-3 rounded-full py-1 pr-3 outline-none transition-colors hover:bg-white/70 focus-visible:ring-2 focus-visible:ring-brick',
-  dot: 'size-7 shrink-0 rounded-full ring-4 ring-white',
-  label: 'flex-1 rounded-full bg-panel-strong/60 px-3 py-1 font-display font-medium',
-  count: 'font-display text-sm tabular-nums text-muted',
+    'flex items-center gap-3 rounded-xl px-3 py-2 text-ink/85 outline-none transition-colors hover:bg-white/70 hover:text-ink focus-visible:ring-2 focus-visible:ring-brick',
+  itemActive: 'bg-white text-ink shadow-sm',
+  dot: 'size-2.5 shrink-0 rounded-full',
+  label: 'flex-1 font-display font-medium',
+  count: 'rounded-full bg-panel-strong/60 px-2 py-0.5 font-display text-xs tabular-nums text-muted',
 } as const
 
 export const card = {
@@ -50,7 +52,7 @@ export const card = {
   text: 'text-sm leading-relaxed text-muted',
   footer: 'mt-auto flex flex-wrap items-center justify-between gap-2 pt-1 text-sm',
   count: 'whitespace-nowrap font-display font-semibold',
-  endpoint: 'whitespace-nowrap rounded-md bg-white/80 px-2 py-0.5 font-mono text-xs text-ink',
+  cta: 'whitespace-nowrap font-display font-semibold text-brick-dark transition-transform group-hover:translate-x-0.5',
 } as const
 
 export const search = {

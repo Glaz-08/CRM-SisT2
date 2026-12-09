@@ -1,13 +1,30 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
-import { crmModules } from '../data/modules'
-import { button, header } from '../styles/ui'
+import type { CrmPermission } from '../auth/session'
+import { mainModules } from '../data/modules'
+import { header } from '../styles/ui'
 import { cx } from '../styles/cx'
 import { ApiCheckDialog } from './ApiCheckDialog'
 
 const STUD_COUNT = 40
 
-/** Navegación superior con `NavLink` para que la ruta activa se marque sola. */
+const permissionLabel: Record<CrmPermission, string> = {
+  agente: 'Agente',
+  consulta: 'Solo lectura',
+  cliente: 'Cliente',
+}
+
+function initials(name: string): string {
+  const base = name.split('@')[0]
+  const parts = base.split(/[.\s_-]+/).filter(Boolean)
+  const letters = parts.length > 1 ? parts[0][0] + parts[1][0] : base.slice(0, 2)
+  return letters.toUpperCase()
+}
+
+/**
+ * Barra superior: marca, estado del sistema y sesión. En pantallas grandes la
+ * navegación vive en el sidebar; aquí solo se muestra en móvil y tablet.
+ */
 export function Header() {
   const auth = useAuth()
   const navigate = useNavigate()
@@ -20,7 +37,7 @@ export function Header() {
         </Link>
 
         <nav aria-label="Módulos del CRM" className={header.nav}>
-          {crmModules.map((module) => (
+          {mainModules.map((module) => (
             <NavLink
               key={module.id}
               to={module.path}
@@ -32,24 +49,33 @@ export function Header() {
         </nav>
 
         <div className={header.actions}>
+          <ApiCheckDialog />
           {auth.user ? (
-            <div className="hidden items-center gap-3 text-sm text-white sm:flex">
-              <span>
-                {auth.user.username} · emp #{auth.user.employeeId} · {auth.user.permission}
-              </span>
+            <div className="flex items-center gap-3">
+              <div className="hidden items-center gap-2.5 sm:flex">
+                <span
+                  aria-hidden="true"
+                  className="flex size-9 items-center justify-center rounded-full bg-stud font-display text-sm font-bold text-brick-dark"
+                >
+                  {initials(auth.user.username)}
+                </span>
+                <span className="flex flex-col leading-tight text-white">
+                  <span className="max-w-40 truncate text-sm font-semibold">{auth.user.username}</span>
+                  <span className="text-xs text-white/75">{permissionLabel[auth.user.permission]}</span>
+                </span>
+              </div>
               <button
                 type="button"
-                className={cx(button.secondary, 'px-3 py-1.5 text-sm')}
+                className="rounded-lg border border-white/40 px-3 py-1.5 text-sm font-semibold text-white outline-none transition-colors hover:bg-white hover:text-brick-dark focus-visible:ring-2 focus-visible:ring-stud"
                 onClick={() => {
                   auth.logout()
                   navigate('/login', { replace: true })
                 }}
               >
-                Salir
+                Cerrar sesión
               </button>
             </div>
           ) : null}
-          <ApiCheckDialog />
         </div>
       </div>
 

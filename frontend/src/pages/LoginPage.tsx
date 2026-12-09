@@ -9,8 +9,8 @@ export function LoginPage() {
   const auth = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const [username, setUsername] = useState('admin')
-  const [password, setPassword] = useState('admin123')
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -36,14 +36,15 @@ export function LoginPage() {
 
   return (
     <div className={`${layout.page} flex items-center justify-center px-4 py-16`}>
-      <div className={`${panel.base} w-full max-w-md`}>
-        <h1 className={panel.title}>Iniciar sesión · LesGo CRM</h1>
-        <p className="mt-2 text-sm text-muted">
-          Los empleados se validan contra RRHH.
+      <div className={`${panel.base} w-full max-w-md p-8`}>
+        <p className="font-display text-3xl font-bold tracking-tight text-brick">
+          LesGo<span className="ml-2 rounded-md bg-stud px-1.5 py-0.5 align-middle text-xs font-semibold text-brick-dark">CRM</span>
         </p>
+        <h1 className="mt-6 font-display text-2xl font-semibold text-ink">Iniciar sesión</h1>
+        <p className="mt-1 text-sm text-muted">Ingresa con tu cuenta de empleado.</p>
 
-        <form onSubmit={onSubmit} className={`${form.grid} mt-4`}>
-          <Field label="Usuario RRHH" htmlFor="login-username">
+        <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
+          <Field label="Usuario o correo" htmlFor="login-username">
             <input
               id="login-username"
               value={username}
@@ -72,9 +73,6 @@ export function LoginPage() {
           </button>
         </form>
 
-        <p className="mt-4 text-xs text-muted">
-          Demo RRHH — agente: admin / admin123.
-        </p>
       </div>
     </div>
   )
