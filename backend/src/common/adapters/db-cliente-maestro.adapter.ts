@@ -91,6 +91,34 @@ export class DbClienteMaestroAdapter implements ClienteMaestroPort {
     return row ? this.mapCliente(row) : null;
   }
 
+  async findByEmail(email: string): Promise<ClienteMaestro | null> {
+    const normalized = email.trim().toLowerCase();
+
+    if (!normalized) {
+      return null;
+    }
+
+    const rows = await this.query<ClienteMaestroRow>(
+      `
+        SELECT id_cliente, rut, nombre, correo
+        FROM "master"."cliente"
+        WHERE lower(correo) = $1
+        ORDER BY id_cliente
+        LIMIT 2
+      `,
+      [normalized],
+    );
+
+    if (rows.length > 1) {
+      this.logger.warn(
+        `Hay más de un cliente con el correo ${normalized}; se usa el de menor id`,
+      );
+    }
+
+    const row = rows[0];
+    return row ? this.mapCliente(row) : null;
+  }
+
   async findByRut(rut: string): Promise<ClienteMaestro | null> {
     const normalized = this.normalizeRut(rut);
 

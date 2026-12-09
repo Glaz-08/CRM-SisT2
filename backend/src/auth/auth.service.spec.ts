@@ -12,6 +12,7 @@ import { hashPassword } from './cliente-credencial.util';
 function makeService(
   overrides: Record<string, string> = {},
   credencial: Partial<ClienteCredencial> | null = null,
+  clientes: Record<string, jest.Mock> = {},
 ) {
   const values: Record<string, string> = {
     AUTH_ENABLED: 'true',
@@ -26,10 +27,18 @@ function makeService(
   const jwt = { signAsync } as unknown as JwtService;
   const findOne: jest.Mock = jest.fn().mockResolvedValue(credencial);
   const credenciales = { findOne } as unknown as Repository<ClienteCredencial>;
+  const maestro = {
+    findAll: jest.fn().mockResolvedValue([]),
+    findById: jest.fn().mockResolvedValue(null),
+    findByRut: jest.fn().mockResolvedValue(null),
+    findByEmail: jest.fn().mockResolvedValue(null),
+    ...clientes,
+  };
   return {
-    service: new AuthService(config, jwt, credenciales),
+    service: new AuthService(config, jwt, credenciales, maestro),
     signAsync,
     findOne,
+    maestro,
   };
 }
 
@@ -176,25 +185,28 @@ describe('AuthService.login', () => {
 describe('AuthService.validateCliente', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it('valida contra crm.cliente_credencial y emite un JWT de cliente', async () => {
+  const cliente = {
+    idCliente: 7,
+    rut: '17.777.777-7',
+    nombre: 'Cliente 7',
+    email: 'cliente7@demo.cl',
+  };
+
+  it('valida por email contra crm.cliente_credencial y emite un JWT de cliente', async () => {
     const passwordHash = await hashPassword('demo1234');
-    const fetchMock = jest.spyOn(global, 'fetch');
     const { service, signAsync, findOne } = makeService(
       {},
-      {
-        idCliente: 7,
-        passwordHash,
-        activo: true,
-      },
+      { email: cliente.email, passwordHash, activo: true },
+      { findByEmail: jest.fn().mockResolvedValue(cliente) },
     );
 
-    const result = await service.validateCliente('7', 'demo1234');
+    const result = await service.validateCliente(cliente.email, 'demo1234');
 
     expect(result).toMatchObject({
       accessToken: 'client-token',
       user: {
         id: 7,
-        username: '7',
+        username: cliente.email,
         role: 'Cliente',
         idCliente: 7,
         tipo: 'cliente',
@@ -203,25 +215,59 @@ describe('AuthService.validateCliente', () => {
       },
     });
     expect(findOne).toHaveBeenCalledWith({
-      where: { idCliente: 7, activo: true },
+      where: { email: cliente.email, activo: true },
     });
     expect(signAsync).toHaveBeenCalledWith(
       expect.objectContaining({
         sub: 7,
         idCliente: 7,
+        username: cliente.email,
         tipo: 'cliente',
         role: 'Cliente',
         source: 'db',
       }),
     );
-    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('rechaza un usuario que no es id numérico', async () => {
+  it('resuelve un RUT a su email antes de buscar la credencial', async () => {
+    const passwordHash = await hashPassword('demo1234');
+    const findByRut = jest.fn().mockResolvedValue(cliente);
+    const { service, findOne } = makeService(
+      {},
+      { email: cliente.email, passwordHash, activo: true },
+      { findByRut },
+    );
+
+    await service.validateCliente('17.777.777-7', 'demo1234');
+
+    expect(findByRut).toHaveBeenCalledWith('17.777.777-7');
+    expect(findOne).toHaveBeenCalledWith({
+      where: { email: cliente.email, activo: true },
+    });
+  });
+
+  it('resuelve un id a su email antes de buscar la credencial', async () => {
+    const passwordHash = await hashPassword('demo1234');
+    const findById = jest.fn().mockResolvedValue(cliente);
+    const { service, findOne } = makeService(
+      {},
+      { email: cliente.email, passwordHash, activo: true },
+      { findById },
+    );
+
+    await service.validateCliente('7', 'demo1234');
+
+    expect(findById).toHaveBeenCalledWith(7);
+    expect(findOne).toHaveBeenCalledWith({
+      where: { email: cliente.email, activo: true },
+    });
+  });
+
+  it('rechaza un identificador que no existe en el maestro', async () => {
     const { service, findOne } = makeService();
 
     await expect(
-      service.validateCliente('cliente1@demo.cl', 'demo1234'),
+      service.validateCliente('nadie@demo.cl', 'demo1234'),
     ).rejects.toMatchObject({ message: 'Credenciales de cliente inválidas' });
     expect(findOne).not.toHaveBeenCalled();
   });
@@ -230,35 +276,30 @@ describe('AuthService.validateCliente', () => {
     const passwordHash = await hashPassword('otra-clave');
     const { service } = makeService(
       {},
-      {
-        idCliente: 1,
-        passwordHash,
-        activo: true,
-      },
+      { email: cliente.email, passwordHash, activo: true },
+      { findByEmail: jest.fn().mockResolvedValue(cliente) },
     );
 
     await expect(
-      service.validateCliente('1', 'demo1234'),
+      service.validateCliente(cliente.email, 'demo1234'),
     ).rejects.toMatchObject({ message: 'Credenciales de cliente inválidas' });
   });
 
   it('rechaza una credencial inexistente o inactiva', async () => {
-    const missing = makeService().service;
+    const findByEmail = jest.fn().mockResolvedValue(cliente);
+    const missing = makeService({}, null, { findByEmail }).service;
     await expect(
-      missing.validateCliente('9', 'demo1234'),
+      missing.validateCliente(cliente.email, 'demo1234'),
     ).rejects.toMatchObject({ message: 'Credenciales de cliente inválidas' });
 
     const passwordHash = await hashPassword('demo1234');
     const inactive = makeService(
       {},
-      {
-        idCliente: 2,
-        passwordHash,
-        activo: false,
-      },
+      { email: cliente.email, passwordHash, activo: false },
+      { findByEmail },
     ).service;
     await expect(
-      inactive.validateCliente('2', 'demo1234'),
+      inactive.validateCliente(cliente.email, 'demo1234'),
     ).rejects.toMatchObject({ message: 'Credenciales de cliente inválidas' });
   });
 
@@ -269,17 +310,15 @@ describe('AuthService.validateCliente', () => {
       .mockImplementation(() => undefined);
     const { service } = makeService(
       {},
-      {
-        idCliente: 3,
-        passwordHash,
-        activo: true,
-      },
+      { email: cliente.email, passwordHash, activo: true },
+      { findByEmail: jest.fn().mockResolvedValue(cliente) },
     );
 
-    await service.validateCliente('3', 'demo1234');
+    await service.validateCliente(cliente.email, 'demo1234');
 
     const lines = log.mock.calls.map((call) => String(call[0])).join('\n');
-    expect(lines).toContain('Cliente 3 autenticado');
+    expect(lines).toContain('Cliente 7 autenticado');
     expect(lines).not.toContain('demo1234');
+    log.mockRestore();
   });
 });

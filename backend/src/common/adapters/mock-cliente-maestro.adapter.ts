@@ -86,4 +86,13 @@ export class MockClienteMaestroAdapter implements ClienteMaestroPort {
       ) ?? null
     );
   }
+
+  async findByEmail(email: string): Promise<ClienteMaestro | null> {
+    const normalized = email.trim().toLowerCase();
+    return (
+      MOCK_CLIENTES.find(
+        (cliente) => cliente.email?.trim().toLowerCase() === normalized,
+      ) ?? null
+    );
+  }
 }

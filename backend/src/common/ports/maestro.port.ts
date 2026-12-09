@@ -29,6 +29,7 @@ export interface ClienteMaestroPort {
   findAll(): Promise<ClienteMaestro[]>;
   findById(id: number): Promise<ClienteMaestro | null>;
   findByRut(rut: string): Promise<ClienteMaestro | null>;
+  findByEmail(email: string): Promise<ClienteMaestro | null>;
 }
 
 /** Puerto de salida para el maestro de empleados. */
