@@ -138,6 +138,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     if (!response.ok) {
       if (response.status === 401 && path !== '/auth/login') {
         clearSession()
+        window.dispatchEvent(new Event('crm:unauthorized'))
       }
       throw readError(response.status, body)
     }

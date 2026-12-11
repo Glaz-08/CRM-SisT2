@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
+import { RRHH_PORTAL_URL } from '../auth/session'
 import { Field } from '../components/ui/Field'
 import { button, feedback, form, layout, panel } from '../styles/ui'
 
@@ -72,6 +73,15 @@ export function LoginPage() {
             {loading ? 'Entrando…' : 'Entrar'}
           </button>
         </form>
+
+        <div className="mt-6 text-center">
+          <p className="text-sm text-muted">
+            Inicia sesión en el portal del ERP y abre el CRM desde ahí.
+          </p>
+          <a href={RRHH_PORTAL_URL} className={`${button.secondary} mt-3 inline-flex justify-center`}>
+            Ir al portal de RRHH
+          </a>
+        </div>
 
       </div>
     </div>

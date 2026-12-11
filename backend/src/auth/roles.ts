@@ -1,8 +1,28 @@
 import type { CrmPermission } from './auth.types';
 
-/** Nombres exactos que no siguen el patrón `JEFE_MODULO` de `rrhh.rol`. */
-const WRITE_ROLES = new Set(['administrador', 'crm_admin', 'crm_ejecutivo']);
+/**
+ * El rol global `Administrador` de `rrhh.rol` ("Acceso total al sistema") equivale
+ * a `CRM_ADMIN`: ambos dan acceso total dentro del CRM.
+ */
+const ADMIN_ROLES = new Set(['administrador', 'crm_admin']);
+
+/** Roles de RRHH que tienen acceso al CRM (global + roles del módulo CRM). */
+const CRM_ROLES = new Set([...ADMIN_ROLES, 'crm_ejecutivo', 'crm_analista']);
+
+const WRITE_ROLES = new Set([...ADMIN_ROLES, 'crm_ejecutivo']);
 const READ_ONLY_ROLES = new Set(['crm_analista']);
+
+function normalize(role: string): string {
+  return role.trim().toLowerCase();
+}
+
+export function isCrmRole(role: string): boolean {
+  return CRM_ROLES.has(normalize(role));
+}
+
+export function isCrmAdminRole(role: string): boolean {
+  return ADMIN_ROLES.has(normalize(role));
+}
 
 /**
  * Mapea el rol textual de RRHH al permiso interno del CRM.
@@ -10,7 +30,7 @@ const READ_ONLY_ROLES = new Set(['crm_analista']);
  * Desconocido => consulta (más restrictivo).
  */
 export function mapRoleToPermission(role: string): CrmPermission {
-  const normalized = role.trim().toLowerCase();
+  const normalized = normalize(role);
   if (
     WRITE_ROLES.has(normalized) ||
     normalized.startsWith('jefe') ||
