@@ -21,11 +21,20 @@ El CRM no emite tokens. Valida el JWT que emite RRHH con el mismo `JWT_SECRET`.
 
 ## Roles
 
-| Rol RRHH | Permiso CRM |
+El guard no usa los roles del JWT: en cada petición lee los roles vigentes de
+`rrhh.rol`. El rol global `Administrador` ("Acceso total al sistema") equivale a
+`CRM_ADMIN`: ambos dan acceso total al CRM.
+
+| Rol RRHH vigente | Permiso CRM |
 |---|---|
-| `Administrador`, `CRM_ADMIN`, `CRM_EJECUTIVO` | `agente` (escribir) |
-| `CRM_ANALISTA`, `Asistente` | `consulta` (solo leer) |
-| Otros | `consulta` |
+| `Administrador` (= `CRM_ADMIN`), `CRM_EJECUTIVO` | `agente` (escribir) |
+| `CRM_ANALISTA` | `consulta` (solo leer) |
+| Otros roles sin equivalencia en el CRM | Sin acceso (`403`, sin pedir credenciales) |
+
+Si un empleado tiene varios roles, gana el más permisivo. Empleado o cuenta
+inactivos → `401`; roles de otros módulos no habilitan el CRM. El `403` muestra
+al usuario la pantalla "Sin acceso al CRM" con enlace al portal, sin formulario
+de login.
 
 ## Rutas públicas
 

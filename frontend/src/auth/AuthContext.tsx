@@ -2,11 +2,13 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
-import { apiClient } from '../api/client'
+import { ApiError, apiClient } from '../api/client'
 import {
   clearSession,
   readSession,
@@ -21,6 +23,7 @@ type LoginResponse = {
     id: number
     username: string
     role: string
+    roles?: string[]
     employeeId?: number
     idCliente?: number
     tipo?: 'empleado' | 'cliente'
@@ -33,6 +36,10 @@ type AuthContextValue = {
   session: AuthSession | null
   user: AuthUser | null
   isAuthenticated: boolean
+  /** Mientras se valida la sesión entrante con /api/auth/me. */
+  validando: boolean
+  /** El usuario de RRHH no tiene cuenta/rol en el CRM (403), no pide credenciales. */
+  sinAcceso: boolean
   canWrite: boolean
   login: (username: string, password: string) => Promise<void>
   logout: () => void
@@ -42,6 +49,58 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(() => readSession())
+  const [validando, setValidando] = useState(() => Boolean(session))
+  const [sinAcceso, setSinAcceso] = useState(false)
+  const sesionInicial = useRef(session).current
+
+  // Toda entrada al CRM revalida la sesión: /me devuelve la identidad de
+  // empleado vigente y los permisos calculados por el backend desde RRHH.
+  useEffect(() => {
+    if (!sesionInicial) {
+      setValidando(false)
+      return
+    }
+    let activo = true
+    apiClient
+      .get<AuthUser>('/auth/me')
+      .then((me) => {
+        if (!activo || !me || (!me.employeeId && !me.idCliente)) return
+        const next: AuthSession = { accessToken: sesionInicial.accessToken, user: me }
+        writeSession(next)
+        setSession(next)
+      })
+      .catch((error) => {
+        if (!activo || !(error instanceof ApiError)) return
+        if (error.status === 403) {
+          // Viene de RRHH con sesión vigente, pero no tiene cuenta en el CRM.
+          clearSession()
+          setSession(null)
+          setSinAcceso(true)
+        } else if (error.status === 401) {
+          clearSession()
+          setSession(null)
+        }
+      })
+      .finally(() => {
+        if (activo) setValidando(false)
+      })
+
+    return () => {
+      activo = false
+    }
+  }, [])
+
+  // Un 401 en cualquier petición cierra la sesión y muestra el enlace al portal.
+  useEffect(() => {
+    const sinSesion = () => {
+      clearSession()
+      setSession(null)
+      setValidando(false)
+      setSinAcceso(false)
+    }
+    window.addEventListener('crm:unauthorized', sinSesion)
+    return () => window.removeEventListener('crm:unauthorized', sinSesion)
+  }, [])
 
   const persist = useCallback((response: LoginResponse) => {
     const next: AuthSession = {
@@ -50,6 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         id: response.user.id,
         username: response.user.username,
         role: response.user.role,
+        roles: response.user.roles,
         employeeId: response.user.employeeId,
         idCliente: response.user.idCliente,
         tipo: response.user.tipo,
@@ -75,6 +135,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     clearSession()
     setSession(null)
+    setValidando(false)
+    setSinAcceso(false)
   }, [])
 
   const value = useMemo<AuthContextValue>(
@@ -82,11 +144,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       user: session?.user ?? null,
       isAuthenticated: Boolean(session),
-      canWrite: session?.user.permission === 'agente',
+      validando,
+      sinAcceso,
+      canWrite: session?.user?.permission === 'agente',
       login,
       logout,
     }),
-    [session, login, logout],
+    [session, validando, sinAcceso, login, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

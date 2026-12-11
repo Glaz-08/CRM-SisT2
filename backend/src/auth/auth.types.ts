@@ -5,6 +5,8 @@ export interface AuthenticatedUser {
   id: number;
   username: string;
   role: string;
+  /** Roles vigentes leídos de RRHH (nunca tomados del payload del token). */
+  roles?: string[];
   employeeId?: number;
   idCliente?: number;
   tipo: 'empleado' | 'cliente';
