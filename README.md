@@ -50,6 +50,22 @@ así que podés cambiar entre Neon y otra base editando solo `.env`. El override
 `agente` y no necesita RRHH. Para exigir el login real, poné `AUTH_ENABLED=true`,
 configurá `RRHH_AUTH_URL`/`JWT_SECRET` y recreá el contenedor (`docker compose up -d --force-recreate api`).
 
+### Tracking de Logística
+
+El CRM consulta las guías con `GET {LOGISTICA_API_URL}/tracking`; en el compose
+central la base es `http://logistica-server:3001/api/modulos/crm`. Logística
+exige las cabeceras `X-Caller-Module: crm` y `X-Module-API-Key`.
+
+Para que funcione, la **misma clave** (mínimo 64 caracteres) debe configurarse en:
+
+- `LOGISTICA_API_KEY` en `ERP/.env` (nunca en el repositorio ni en el frontend).
+- `MODULE_API_KEYS={"crm":"<clave>"}` en el `.env` de ERP-Logistica.
+
+Hoy ambos están vacíos: `/api/modulos/crm/tracking` responde `503` y el CRM
+muestra el tracking como no disponible. Es una falla cerrada: no se expone nada
+ni se usan credenciales por defecto. La clave se entrega por canal seguro; no
+se inventa ni se pega en el repositorio.
+
 ## Levantar con Docker
 
 ```bash
