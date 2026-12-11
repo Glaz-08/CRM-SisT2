@@ -11,7 +11,9 @@ import { MaestroNoDisponibleError } from '../ports/maestro.port';
 
 /**
  * Cliente HTTP del tracking de ERP-Logistica.
- * Base: LOGISTICA_API_URL (ej. http://localhost:3004/api/logistica).
+ * Base: LOGISTICA_API_URL (ej. http://localhost:3004/api/modulos/crm).
+ * Logística identifica al módulo que llama con X-Caller-Module y valida
+ * X-Module-API-Key contra LOGISTICA_API_KEY (la clave nunca va a Git ni al frontend).
  */
 @Injectable()
 export class HttpLogisticaAdapter implements LogisticaPort {
@@ -23,6 +25,26 @@ export class HttpLogisticaAdapter implements LogisticaPort {
     return this.config.get<string>('LOGISTICA_API_URL')?.replace(/\/$/, '');
   }
 
+  private get apiKey(): string | undefined {
+    return this.config.get<string>('LOGISTICA_API_KEY')?.trim() || undefined;
+  }
+
+  /**
+   * Sufijo que se agrega a la base. Por defecto `/tracking`.
+   * Si Logística expone las guías directo en la base, usar LOGISTICA_TRACKING_PATH vacío.
+   */
+  private get trackingPath(): string {
+    const path = this.config.get<string>('LOGISTICA_TRACKING_PATH');
+    if (path === undefined) {
+      return '/tracking';
+    }
+    const trimmed = path.trim().replace(/\/$/, '');
+    if (!trimmed) {
+      return '';
+    }
+    return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  }
+
   async getTracking(
     filtros: LogisticaTrackingFiltros,
   ): Promise<LogisticaGuiaTracking[]> {
@@ -30,6 +52,13 @@ export class HttpLogisticaAdapter implements LogisticaPort {
     if (!baseUrl) {
       throw new MaestroNoDisponibleError(
         'LOGISTICA_API_URL no está configurada',
+      );
+    }
+
+    const apiKey = this.apiKey;
+    if (!apiKey) {
+      throw new MaestroNoDisponibleError(
+        'LOGISTICA_API_KEY no está configurada en el CRM',
       );
     }
 
@@ -43,13 +72,17 @@ export class HttpLogisticaAdapter implements LogisticaPort {
     if (filtros.fecha?.trim()) params.set('fecha', filtros.fecha.trim());
 
     const query = params.toString();
-    const url = `${baseUrl}/tracking${query ? `?${query}` : ''}`;
+    const url = `${baseUrl}${this.trackingPath}${query ? `?${query}` : ''}`;
     const timeout = Number(this.config.get<string>('HTTP_TIMEOUT_MS', '3000'));
 
     let response: Response;
     try {
       response = await fetch(url, {
-        headers: { Accept: 'application/json' },
+        headers: {
+          Accept: 'application/json',
+          'X-Caller-Module': 'crm',
+          'X-Module-API-Key': apiKey,
+        },
         signal: AbortSignal.timeout(timeout),
       });
     } catch (error) {
@@ -64,9 +97,19 @@ export class HttpLogisticaAdapter implements LogisticaPort {
     }
 
     if (!response.ok) {
-      throw new MaestroNoDisponibleError(
-        `Logística respondió HTTP ${response.status}`,
-      );
+      const motivo =
+        response.status === 401
+          ? 'faltan las cabeceras o LOGISTICA_API_KEY no coincide'
+          : response.status === 503
+            ? 'Logística no tiene configurada la clave del CRM'
+            : response.status === 404
+              ? `ruta no encontrada (${url.split('?')[0]})`
+              : undefined;
+      const mensaje = `Logística respondió HTTP ${response.status}${
+        motivo ? `: ${motivo}` : ''
+      }`;
+      this.logger.warn(mensaje);
+      throw new MaestroNoDisponibleError(mensaje);
     }
 
     const raw = (await response.json()) as unknown;

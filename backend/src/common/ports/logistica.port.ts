@@ -27,7 +27,8 @@ export interface LogisticaTrackingFiltros {
 
 /**
  * Puerto de salida hacia el módulo Logística (ElMatsiii/ERP-Logistica).
- * Contrato documentado: GET /api/logistica/tracking
+ * Contrato: GET {LOGISTICA_API_URL}{LOGISTICA_TRACKING_PATH} (base /api/modulos/crm)
+ * con cabeceras X-Caller-Module: crm y X-Module-API-Key.
  */
 export interface LogisticaPort {
   getTracking(
