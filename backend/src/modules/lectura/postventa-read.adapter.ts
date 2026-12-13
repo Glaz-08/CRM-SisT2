@@ -1,0 +1,151 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { DataSource } from 'typeorm';
+import { MaestroNoDisponibleError } from '../../common/ports/maestro.port';
+
+export type EstadoReclamo =
+  | 'abierto'
+  | 'en_revision'
+  | 'aprobado'
+  | 'rechazado'
+  | 'cerrado'
+  | 'desconocido';
+
+export interface PostventaReclamo {
+  idReclamo: number;
+  idVenta: number;
+  idCliente: number;
+  motivo: string;
+  estado: string;
+  estadoNormalizado: EstadoReclamo;
+}
+
+export interface PostventaKpi {
+  idReclamo: number;
+  idVenta: number;
+  idCliente: number;
+  tipoSolicitud: string | null;
+  estadoActual: string;
+  casoTerminal: boolean;
+  cantidadEventos: number;
+  resultadoFinal: string | null;
+  fechaRegistro: string | null;
+  fechaTermino: string | null;
+}
+
+export interface PostventaReembolso {
+  idReembolso: number;
+  idReclamo: number;
+  montoReembolsado: number;
+  estado: string;
+  fechaSolicitud: string;
+}
+
+/** Normaliza los estados de Postventa a un código estable. */
+export function normalizarEstadoReclamo(estado: string): EstadoReclamo {
+  const limpio = estado
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, '_');
+  return [
+    'abierto',
+    'en_revision',
+    'aprobado',
+    'rechazado',
+    'cerrado',
+  ].includes(limpio)
+    ? (limpio as EstadoReclamo)
+    : 'desconocido';
+}
+
+/** Lectura de solo lectura del esquema `postventa`. */
+@Injectable()
+export class PostventaReadAdapter {
+  private readonly logger = new Logger(PostventaReadAdapter.name);
+
+  constructor(private readonly dataSource: DataSource) {}
+
+  async findReclamosByCliente(idCliente: number): Promise<PostventaReclamo[]> {
+    const filas = await this.query<Record<string, unknown>>(
+      `SELECT id_reclamo, id_venta, id_cliente, motivo, estado
+         FROM postventa.reclamo
+        WHERE id_cliente = $1
+        ORDER BY id_reclamo DESC`,
+      [idCliente],
+    );
+
+    return filas.map((fila) => ({
+      idReclamo: Number(fila.id_reclamo),
+      idVenta: Number(fila.id_venta),
+      idCliente: Number(fila.id_cliente),
+      motivo: String(fila.motivo ?? ''),
+      estado: String(fila.estado ?? ''),
+      estadoNormalizado: normalizarEstadoReclamo(String(fila.estado ?? '')),
+    }));
+  }
+
+  async findKpiByReclamo(idReclamo: number): Promise<PostventaKpi | null> {
+    const filas = await this.query<Record<string, unknown>>(
+      `SELECT id_reclamo, id_venta, id_cliente, tipo_solicitud, estado_actual,
+              caso_terminal, cantidad_eventos, resultado_final,
+              fecha_registro, fecha_termino
+         FROM postventa.postventa_datos_kpi
+        WHERE id_reclamo = $1`,
+      [idReclamo],
+    );
+
+    const fila = filas[0];
+    if (!fila) return null;
+
+    return {
+      idReclamo: Number(fila.id_reclamo),
+      idVenta: Number(fila.id_venta),
+      idCliente: Number(fila.id_cliente),
+      tipoSolicitud: fila.tipo_solicitud ? String(fila.tipo_solicitud) : null,
+      estadoActual: String(fila.estado_actual ?? ''),
+      casoTerminal: Boolean(fila.caso_terminal),
+      cantidadEventos: Number(fila.cantidad_eventos ?? 0),
+      resultadoFinal: fila.resultado_final ? String(fila.resultado_final) : null,
+      fechaRegistro: fila.fecha_registro ? String(fila.fecha_registro) : null,
+      fechaTermino: fila.fecha_termino ? String(fila.fecha_termino) : null,
+    };
+  }
+
+  async findReembolsosByCliente(
+    idCliente: number,
+  ): Promise<PostventaReembolso[]> {
+    const filas = await this.query<Record<string, unknown>>(
+      `SELECT re.id_reembolso, re.id_reclamo, re.monto_reembolsado,
+              re.estado, re.fecha_solicitud
+         FROM postventa.reembolso re
+         JOIN postventa.reclamo r ON r.id_reclamo = re.id_reclamo
+        WHERE r.id_cliente = $1
+        ORDER BY re.fecha_solicitud DESC, re.id_reembolso DESC`,
+      [idCliente],
+    );
+
+    return filas.map((fila) => ({
+      idReembolso: Number(fila.id_reembolso),
+      idReclamo: Number(fila.id_reclamo),
+      montoReembolsado: Number(fila.monto_reembolsado),
+      estado: String(fila.estado ?? ''),
+      fechaSolicitud: String(fila.fecha_solicitud),
+    }));
+  }
+
+  private async query<T>(sql: string, params: unknown[]): Promise<T[]> {
+    try {
+      return await this.dataSource.query<T[]>(sql, params);
+    } catch (error) {
+      this.logger.warn(
+        `No se pudo leer postventa: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      throw new MaestroNoDisponibleError(
+        'No se pudo leer los datos de Postventa',
+      );
+    }
+  }
+}

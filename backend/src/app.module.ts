@@ -12,6 +12,7 @@ import { EmpleadosModule } from './modules/empleados/empleados.module';
 import { HistorialModule } from './modules/historial/historial.module';
 import { IntegracionModule } from './modules/integracion/integracion.module';
 import { InteraccionesModule } from './modules/interacciones/interacciones.module';
+import { LecturaModule } from './modules/lectura/lectura.module';
 import { LogisticaModule } from './modules/logistica/logistica.module';
 import { MockErpModule } from './modules/mock-erp/mock-erp.module';
 import { ReportesModule } from './modules/reportes/reportes.module';
@@ -35,6 +36,7 @@ import { SeguimientosModule } from './modules/seguimientos/seguimientos.module';
     CatalogosModule,
     ClientesModule,
     EmpleadosModule,
+    LecturaModule,
     InteraccionesModule,
     SeguimientosModule,
     HistorialModule,

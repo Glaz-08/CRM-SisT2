@@ -1,0 +1,154 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { DataSource } from 'typeorm';
+import { MaestroNoDisponibleError } from '../../common/ports/maestro.port';
+
+export type EstadoPedidoEcom =
+  | 'recibida'
+  | 'pendiente'
+  | 'pagada'
+  | 'enviada'
+  | 'entregada'
+  | 'cancelada'
+  | 'desconocido';
+
+export interface EcomPedido {
+  idPedido: number;
+  idCliente: number;
+  fechaPedido: string;
+  montoTotal: number;
+  estado: string;
+  estadoNormalizado: EstadoPedidoEcom;
+  direccionEntrega: string | null;
+  comunaEntrega: string | null;
+  metodoPago: string | null;
+}
+
+export interface EcomDetallePedido {
+  idDetallePed: number;
+  idPedido: number;
+  idProducto: number;
+  cantidad: number;
+  precioUnitario: number;
+}
+
+export interface EcomCarrito {
+  idCarrito: number;
+  idCliente: number;
+  fechaCreacion: string;
+  lineas: number;
+  unidades: number;
+}
+
+/** Normaliza los estados de E-Commerce (`Pagada`, `pagada`, etc.) a un código único. */
+export function normalizarEstadoPedido(estado: string): EstadoPedidoEcom {
+  const limpio = estado
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  if (
+    ['recibido', 'pagado', 'enviado', 'entregado', 'cancelado'].includes(limpio)
+  ) {
+    return `${limpio.slice(0, -1)}a` as EstadoPedidoEcom;
+  }
+  if (
+    ['recibida', 'pendiente', 'pagada', 'enviada', 'entregada', 'cancelada'].includes(
+      limpio,
+    )
+  ) {
+    return limpio as EstadoPedidoEcom;
+  }
+  return 'desconocido';
+}
+
+/**
+ * Lectura de solo lectura de `ecommerce_ventas`.
+ * Nunca escribe: la dueña de esas tablas es E-Commerce.
+ */
+@Injectable()
+export class EcommerceReadAdapter {
+  private readonly logger = new Logger(EcommerceReadAdapter.name);
+
+  constructor(private readonly dataSource: DataSource) {}
+
+  async findPedidosByCliente(idCliente: number): Promise<EcomPedido[]> {
+    const filas = await this.query<Record<string, unknown>>(
+      `SELECT id_pedido, id_cliente, fecha_pedido, monto_total, estado,
+              direccion_entrega, comuna_entrega, metodo_pago
+         FROM ecommerce_ventas.ecom_pedido
+        WHERE id_cliente = $1
+        ORDER BY fecha_pedido DESC, id_pedido DESC`,
+      [idCliente],
+    );
+
+    return filas.map((fila) => ({
+      idPedido: Number(fila.id_pedido),
+      idCliente: Number(fila.id_cliente),
+      fechaPedido: String(fila.fecha_pedido),
+      montoTotal: Number(fila.monto_total),
+      estado: String(fila.estado ?? ''),
+      estadoNormalizado: normalizarEstadoPedido(String(fila.estado ?? '')),
+      direccionEntrega: fila.direccion_entrega
+        ? String(fila.direccion_entrega)
+        : null,
+      comunaEntrega: fila.comuna_entrega ? String(fila.comuna_entrega) : null,
+      metodoPago: fila.metodo_pago ? String(fila.metodo_pago) : null,
+    }));
+  }
+
+  async findDetalleByPedido(idPedido: number): Promise<EcomDetallePedido[]> {
+    const filas = await this.query<Record<string, unknown>>(
+      `SELECT id_detalle_ped, id_pedido, id_producto, cantidad, precio_unitario
+         FROM ecommerce_ventas.ecom_detalle_pedido
+        WHERE id_pedido = $1
+        ORDER BY id_detalle_ped`,
+      [idPedido],
+    );
+
+    return filas.map((fila) => ({
+      idDetallePed: Number(fila.id_detalle_ped),
+      idPedido: Number(fila.id_pedido),
+      idProducto: Number(fila.id_producto),
+      cantidad: Number(fila.cantidad),
+      precioUnitario: Number(fila.precio_unitario),
+    }));
+  }
+
+  async findCarritosByCliente(idCliente: number): Promise<EcomCarrito[]> {
+    const filas = await this.query<Record<string, unknown>>(
+      `SELECT c.id_carrito, c.id_cliente, c.fecha_creacion,
+              COUNT(d.id_detalle_car)::int AS lineas,
+              COALESCE(SUM(d.cantidad), 0)::int AS unidades
+         FROM ecommerce_ventas.ecom_carrito c
+         LEFT JOIN ecommerce_ventas.ecom_detalle_carrito d
+           ON d.id_carrito = c.id_carrito
+        WHERE c.id_cliente = $1
+        GROUP BY c.id_carrito, c.id_cliente, c.fecha_creacion
+        ORDER BY c.fecha_creacion DESC, c.id_carrito DESC`,
+      [idCliente],
+    );
+
+    return filas.map((fila) => ({
+      idCarrito: Number(fila.id_carrito),
+      idCliente: Number(fila.id_cliente),
+      fechaCreacion: String(fila.fecha_creacion),
+      lineas: Number(fila.lineas),
+      unidades: Number(fila.unidades),
+    }));
+  }
+
+  private async query<T>(sql: string, params: unknown[]): Promise<T[]> {
+    try {
+      return await this.dataSource.query<T[]>(sql, params);
+    } catch (error) {
+      this.logger.warn(
+        `No se pudo leer ecommerce_ventas: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      throw new MaestroNoDisponibleError(
+        'No se pudo leer los datos de E-Commerce',
+      );
+    }
+  }
+}

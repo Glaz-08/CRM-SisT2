@@ -182,6 +182,10 @@ export class HttpLogisticaAdapter implements LogisticaPort {
 
     return {
       idGuia: String(g.id ?? ''),
+      idPedido:
+        ot?.id_pedido == null || ot.id_pedido === ''
+          ? null
+          : String(ot.id_pedido),
       numSeguimiento:
         g.num_seguimiento == null || g.num_seguimiento === ''
           ? null
