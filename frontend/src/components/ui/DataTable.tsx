@@ -46,6 +46,7 @@ export function DataTable<T>({
 }: DataTableProps<T>) {
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(0)
+  const [porPagina, setPorPagina] = useState(pageSize)
 
   const filtradas = useMemo(() => {
     const texto = query.trim().toLowerCase()
@@ -55,11 +56,11 @@ export function DataTable<T>({
     )
   }, [rows, query, searchable])
 
-  const totalPaginas = Math.max(1, Math.ceil(filtradas.length / pageSize))
+  const totalPaginas = Math.max(1, Math.ceil(filtradas.length / porPagina))
   const pagina = Math.min(page, totalPaginas - 1)
   const visibles = filtradas.slice(
-    pagina * pageSize,
-    (pagina + 1) * pageSize,
+    pagina * porPagina,
+    (pagina + 1) * porPagina,
   )
 
   if (loading) return <LoadingState />
@@ -80,9 +81,31 @@ export function DataTable<T>({
             aria-label="Buscar en la tabla"
             className={cx(form.input, 'max-w-xs py-1.5 text-sm')}
           />
-          <span className="text-xs text-muted">
-            {filtradas.length} registro(s)
-          </span>
+          <div className="flex items-center gap-2">
+            <label className="flex items-center gap-1 text-xs text-muted">
+              Filas
+              <select
+                value={porPagina}
+                onChange={(event) => {
+                  setPorPagina(Number(event.target.value))
+                  setPage(0)
+                }}
+                className={cx(form.input, 'w-auto px-2 py-1 text-xs')}
+                aria-label="Filas por página"
+              >
+                {[...new Set([pageSize, 8, 25, 50])]
+                  .sort((a, b) => a - b)
+                  .map((cantidad) => (
+                    <option key={cantidad} value={cantidad}>
+                      {cantidad}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <span className="text-xs text-muted">
+              {filtradas.length} registro(s)
+            </span>
+          </div>
         </div>
       )}
 

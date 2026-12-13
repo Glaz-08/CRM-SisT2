@@ -1,14 +1,22 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { formatDate, formatDateTime } from '../api/date'
 import { endpoints } from '../api/endpoints'
-import { ErrorState, LoadingState } from '../components/ui/AsyncState'
+import {
+  ApiErrorMessage,
+  ErrorState,
+  LoadingState,
+} from '../components/ui/AsyncState'
 import { DataTable, type Column } from '../components/ui/DataTable'
+import { DetailModal } from '../components/ui/DetailModal'
+import { GrafoCaso } from '../components/ui/GrafoCaso'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
 import { SectionNav } from '../components/ui/SectionNav'
-import { useApiResource } from '../hooks/useApiResource'
+import { useApiAction, useApiResource } from '../hooks/useApiResource'
 import { button, feedback, stat, table } from '../styles/ui'
 import type {
+  CasoCliente,
   CobroEcommerce,
   PostventaReclamo,
   PostventaReembolso,
@@ -41,6 +49,24 @@ const cobroColumns: Column<CobroEcommerce>[] = [
   { key: 'fecha', header: 'Confirmado', className: 'whitespace-nowrap', render: (row) => formatDateTime(row.fechaConfirmacion) },
 ]
 
+const casoColumns = (
+  onGrafo: (caso: CasoCliente) => void,
+): Column<CasoCliente>[] => [
+  { key: 'id', header: 'Caso', render: (row) => <span className={table.mono}>#{row.idInteraccion}</span> },
+  { key: 'fecha', header: 'Fecha', className: 'whitespace-nowrap', render: (row) => formatDate(row.fecha) },
+  { key: 'proceso', header: 'Proceso', render: (row) => `${row.tipoNombre} (${row.familia})` },
+  { key: 'estado', header: 'Estado', render: (row) => (row.estado ? row.estado.replaceAll('_', ' ') : '—') },
+  {
+    key: 'actions',
+    header: '',
+    render: (row) => (
+      <button type="button" onClick={() => onGrafo(row)} className={button.small}>
+        Flujo de interacción
+      </button>
+    ),
+  },
+]
+
 /** Ficha 360° del cliente: compras, envíos, reclamos, reembolsos y cobros (2C.3). */
 export function FichaPage() {
   const { id } = useParams()
@@ -53,6 +79,20 @@ export function FichaPage() {
   )
   const segmentos = useApiResource(() => endpoints.segmentacion.clientes(), [])
   const segmento = segmentos.data?.find((item) => item.idCliente === idCliente)
+  const casos = useApiResource(
+    () =>
+      Number.isInteger(idCliente) && idCliente > 0
+        ? endpoints.casos.byCliente(idCliente, {})
+        : Promise.resolve([]),
+    [idCliente],
+  )
+  const grafo = useApiAction((idCaso: number) => endpoints.casos.grafo(idCliente, idCaso))
+  const [casoGrafo, setCasoGrafo] = useState<CasoCliente | null>(null)
+
+  const abrirGrafo = (caso: CasoCliente) => {
+    setCasoGrafo(caso)
+    void grafo.run(caso.idInteraccion)
+  }
 
   if (ficha.loading) {
     return (
@@ -97,6 +137,7 @@ export function FichaPage() {
       <SectionNav
         items={[
           { id: 'ficha-compras', label: 'Compras y envíos' },
+          { id: 'ficha-casos', label: 'Casos' },
           { id: 'ficha-reclamos', label: 'Reclamos' },
           { id: 'ficha-reembolsos', label: 'Reembolsos' },
           { id: 'ficha-cobros', label: 'Cobros' },
@@ -137,11 +178,31 @@ export function FichaPage() {
           </span>
           <span className={stat.detail}>
             {segmento
-              ? `Satisfacción ${segmento.satisfaccion}, vigencia ${segmento.vigencia}`
+              ? `Satisfacción ${segmento.satisfaccion.replaceAll('_', ' ')}, vigencia ${segmento.vigencia}`
               : 'Sin segmento calculado'}
           </span>
         </div>
       </div>
+
+      <Panel
+        title="Casos y flujos"
+        id="ficha-casos"
+        description="Cada interacción con su seguimiento; abre el flujo para ver el detalle."
+      >
+        {casos.error ? (
+          <ApiErrorMessage error={casos.error} />
+        ) : (
+          <DataTable
+            columns={casoColumns(abrirGrafo)}
+            rows={casos.data ?? []}
+            getRowKey={(row) => row.idInteraccion}
+            loading={casos.loading}
+            pageSize={5}
+            emptyMessage="Este cliente no tiene casos registrados."
+            caption="Casos del cliente"
+          />
+        )}
+      </Panel>
 
       <Panel title="Compras y envíos" id="ficha-compras" description="Pedidos de E-Commerce agrupados con sus guías de Logística.">
         {data.pedidos.length === 0 ? (
@@ -233,6 +294,28 @@ export function FichaPage() {
           )}
         </Panel>
       </div>
+
+      <DetailModal
+        open={casoGrafo !== null}
+        size="xl"
+        title={
+          casoGrafo
+            ? `Flujo de interacción · Caso #${casoGrafo.idInteraccion}: ${casoGrafo.tipoNombre}`
+            : 'Flujo de interacción'
+        }
+        onClose={() => {
+          setCasoGrafo(null)
+          grafo.reset()
+        }}
+      >
+        {grafo.pending ? (
+          <LoadingState label="Cargando flujo de interacción…" />
+        ) : grafo.error ? (
+          <ApiErrorMessage error={grafo.error} />
+        ) : grafo.data ? (
+          <GrafoCaso grafo={grafo.data} />
+        ) : null}
+      </DetailModal>
     </>
   )
 }

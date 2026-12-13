@@ -153,22 +153,33 @@ function CanalesPanel({
   return (
     <>
       <form onSubmit={submit} className={form.inline}>
-        <input
-          value={codigo}
-          onChange={(event) => setCodigo(event.target.value)}
-          placeholder="Código (ej. messenger)"
-          required
-          className={form.input}
-          aria-label="Código del canal"
-        />
-        <input
-          value={nombre}
-          onChange={(event) => setNombre(event.target.value)}
-          placeholder="Nombre visible"
-          required
-          className={form.input}
-          aria-label="Nombre del canal"
-        />
+        <Field
+          label="Código"
+          htmlFor="canal-codigo"
+          hint="Ej. messenger."
+          className={form.inlineField}
+        >
+          <input
+            id="canal-codigo"
+            value={codigo}
+            onChange={(event) => setCodigo(event.target.value)}
+            required
+            className={form.input}
+          />
+        </Field>
+        <Field
+          label="Nombre visible"
+          htmlFor="canal-nombre"
+          className={form.inlineField}
+        >
+          <input
+            id="canal-nombre"
+            value={nombre}
+            onChange={(event) => setNombre(event.target.value)}
+            required
+            className={form.input}
+          />
+        </Field>
         <button type="submit" disabled={crear.pending} className={cx(button.primary, 'flex-none')}>
           {crear.pending ? 'Agregando…' : 'Agregar canal'}
         </button>
@@ -283,36 +294,40 @@ function TiposPanel({
   return (
     <>
       <form onSubmit={submit} className={form.inline}>
-        <select
-          value={idCategoria}
-          onChange={(event) => setIdCategoria(event.target.value)}
-          required
-          className={form.input}
-          aria-label="Categoría"
-        >
-          <option value="">Categoría…</option>
-          {categorias.map((categoria) => (
-            <option key={categoria.idCategoria} value={categoria.idCategoria}>
-              {categoria.nombre}
-            </option>
-          ))}
-        </select>
-        <input
-          value={codigo}
-          onChange={(event) => setCodigo(event.target.value)}
-          placeholder="Código"
-          required
-          className={form.input}
-          aria-label="Código del tipo"
-        />
-        <input
-          value={nombre}
-          onChange={(event) => setNombre(event.target.value)}
-          placeholder="Nombre visible"
-          required
-          className={form.input}
-          aria-label="Nombre del tipo"
-        />
+        <Field label="Categoría" htmlFor="tipo-categoria" className={form.inlineField}>
+          <select
+            id="tipo-categoria"
+            value={idCategoria}
+            onChange={(event) => setIdCategoria(event.target.value)}
+            required
+            className={form.input}
+          >
+            <option value="">Selecciona una categoría</option>
+            {categorias.map((categoria) => (
+              <option key={categoria.idCategoria} value={categoria.idCategoria}>
+                {categoria.nombre}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Código" htmlFor="tipo-codigo" className={form.inlineField}>
+          <input
+            id="tipo-codigo"
+            value={codigo}
+            onChange={(event) => setCodigo(event.target.value)}
+            required
+            className={form.input}
+          />
+        </Field>
+        <Field label="Nombre visible" htmlFor="tipo-nombre" className={form.inlineField}>
+          <input
+            id="tipo-nombre"
+            value={nombre}
+            onChange={(event) => setNombre(event.target.value)}
+            required
+            className={form.input}
+          />
+        </Field>
         <button type="submit" disabled={crear.pending} className={cx(button.primary, 'flex-none')}>
           {crear.pending ? 'Agregando…' : 'Agregar tipo'}
         </button>
@@ -421,22 +436,24 @@ function ResultadosPanel({
   return (
     <>
       <form onSubmit={submit} className={form.inline}>
-        <input
-          value={codigo}
-          onChange={(event) => setCodigo(event.target.value)}
-          placeholder="Código"
-          required
-          className={form.input}
-          aria-label="Código del resultado"
-        />
-        <input
-          value={nombre}
-          onChange={(event) => setNombre(event.target.value)}
-          placeholder="Nombre visible"
-          required
-          className={form.input}
-          aria-label="Nombre del resultado"
-        />
+        <Field label="Código" htmlFor="resultado-codigo" className={form.inlineField}>
+          <input
+            id="resultado-codigo"
+            value={codigo}
+            onChange={(event) => setCodigo(event.target.value)}
+            required
+            className={form.input}
+          />
+        </Field>
+        <Field label="Nombre visible" htmlFor="resultado-nombre" className={form.inlineField}>
+          <input
+            id="resultado-nombre"
+            value={nombre}
+            onChange={(event) => setNombre(event.target.value)}
+            required
+            className={form.input}
+          />
+        </Field>
         <button type="submit" disabled={crear.pending} className={cx(button.primary, 'flex-none')}>
           {crear.pending ? 'Agregando…' : 'Agregar resultado'}
         </button>
@@ -555,40 +572,46 @@ function AccionesPanel({
   return (
     <>
       <form onSubmit={submit} className={form.inline}>
-        <input
-          value={codigo}
-          onChange={(event) => setCodigo(event.target.value)}
-          placeholder="Código"
-          required
-          className={form.input}
-          aria-label="Código de la acción"
-        />
-        <input
-          value={nombre}
-          onChange={(event) => setNombre(event.target.value)}
-          placeholder="Nombre visible"
-          required
-          className={form.input}
-          aria-label="Nombre de la acción"
-        />
-        <input
-          type="number"
-          min={0}
-          value={plazoDias}
-          onChange={(event) => setPlazoDias(event.target.value)}
-          className={cx(form.input, 'max-w-24')}
-          aria-label="Plazo en días"
-        />
-        <select
-          value={prioridad}
-          onChange={(event) => setPrioridad(event.target.value as typeof prioridad)}
-          className={form.input}
-          aria-label="Prioridad"
-        >
-          <option value="baja">Baja</option>
-          <option value="media">Media</option>
-          <option value="alta">Alta</option>
-        </select>
+        <Field label="Código" htmlFor="accion-codigo" className={form.inlineField}>
+          <input
+            id="accion-codigo"
+            value={codigo}
+            onChange={(event) => setCodigo(event.target.value)}
+            required
+            className={form.input}
+          />
+        </Field>
+        <Field label="Nombre visible" htmlFor="accion-nombre" className={form.inlineField}>
+          <input
+            id="accion-nombre"
+            value={nombre}
+            onChange={(event) => setNombre(event.target.value)}
+            required
+            className={form.input}
+          />
+        </Field>
+        <Field label="Plazo (días)" htmlFor="accion-plazo" className="w-28 flex-none">
+          <input
+            id="accion-plazo"
+            type="number"
+            min={0}
+            value={plazoDias}
+            onChange={(event) => setPlazoDias(event.target.value)}
+            className={form.input}
+          />
+        </Field>
+        <Field label="Prioridad" htmlFor="accion-prioridad" className="w-36 flex-none">
+          <select
+            id="accion-prioridad"
+            value={prioridad}
+            onChange={(event) => setPrioridad(event.target.value as typeof prioridad)}
+            className={form.input}
+          >
+            <option value="baja">Baja</option>
+            <option value="media">Media</option>
+            <option value="alta">Alta</option>
+          </select>
+        </Field>
         <button type="submit" disabled={crear.pending} className={cx(button.primary, 'flex-none')}>
           {crear.pending ? 'Agregando…' : 'Agregar acción'}
         </button>
@@ -725,23 +748,25 @@ function EstadosPanel({
   return (
     <>
       <form onSubmit={submit} className={form.inline}>
-        <input
-          value={codigo}
-          onChange={(event) => setCodigo(event.target.value)}
-          placeholder="Código"
-          required
-          className={form.input}
-          aria-label="Código del estado"
-        />
-        <input
-          value={nombre}
-          onChange={(event) => setNombre(event.target.value)}
-          placeholder="Nombre visible"
-          required
-          className={form.input}
-          aria-label="Nombre del estado"
-        />
-        <label className="flex items-center gap-1 text-xs text-muted">
+        <Field label="Código" htmlFor="estado-codigo" className={form.inlineField}>
+          <input
+            id="estado-codigo"
+            value={codigo}
+            onChange={(event) => setCodigo(event.target.value)}
+            required
+            className={form.input}
+          />
+        </Field>
+        <Field label="Nombre visible" htmlFor="estado-nombre" className={form.inlineField}>
+          <input
+            id="estado-nombre"
+            value={nombre}
+            onChange={(event) => setNombre(event.target.value)}
+            required
+            className={form.input}
+          />
+        </Field>
+        <label className="flex items-center gap-1 pb-2 text-xs text-muted">
           <input
             type="checkbox"
             checked={esTerminal}

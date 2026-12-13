@@ -14,7 +14,7 @@ import { Panel } from '../components/ui/Panel'
 import { SectionNav } from '../components/ui/SectionNav'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { useApiAction, useApiResource } from '../hooks/useApiResource'
-import { button, feedback, form } from '../styles/ui'
+import { button, form } from '../styles/ui'
 import { cx } from '../styles/cx'
 
 type Consulta = { idCliente: number; filtros: ListCasosFilters }
@@ -192,11 +192,13 @@ export function CasosPage() {
           error={casos.error}
           onRetry={casos.reload}
           emptyMessage={
-            consulta ? 'El cliente no tiene casos con esos filtros.' : 'Ingresa un ID de cliente para buscar.'
+            consulta
+              ? 'El cliente no tiene casos con esos filtros.'
+              : 'Selecciona un cliente para ver sus casos.'
           }
           caption="Casos del cliente"
+          searchable={!!consulta}
         />
-        {!consulta && <p className={feedback.info}>Ingresa un cliente para ver sus casos.</p>}
       </Panel>
 
       <DetailModal

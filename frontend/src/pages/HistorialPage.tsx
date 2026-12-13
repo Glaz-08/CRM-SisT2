@@ -10,6 +10,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
 import { SectionNav } from '../components/ui/SectionNav'
 import { useApiResource } from '../hooks/useApiResource'
+import { useNombres } from '../hooks/useNombres'
 import { badge, button, feedback, form, timeline } from '../styles/ui'
 import { cx } from '../styles/cx'
 
@@ -37,6 +38,7 @@ function agrupar(eventos: Historial[]): { clave: string; titulo: string; eventos
 
 /** Historial 360° con filtros tipificados y agrupación por pedido (2C.4). */
 export function HistorialPage() {
+  const nombres = useNombres()
   const [cliente, setCliente] = useState('')
   const [origen, setOrigen] = useState('')
   const [tipoEvento, setTipoEvento] = useState('')
@@ -44,6 +46,7 @@ export function HistorialPage() {
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
   const [consulta, setConsulta] = useState<Consulta>({ idCliente: null, filtros: {} })
+  const [limite, setLimite] = useState(30)
   const [formError, setFormError] = useState<string | null>(null)
 
   const historial = useApiResource(
@@ -89,6 +92,7 @@ export function HistorialPage() {
         hasta: hasta || undefined,
       },
     })
+    setLimite(30)
   }
 
   const limpiar = () => {
@@ -100,9 +104,11 @@ export function HistorialPage() {
     setHasta('')
     setFormError(null)
     setConsulta({ idCliente: null, filtros: {} })
+    setLimite(30)
   }
 
-  const grupos = agrupar(historial.data ?? [])
+  const eventosVisibles = (historial.data ?? []).slice(0, limite)
+  const grupos = agrupar(eventosVisibles)
 
   return (
     <>
@@ -256,7 +262,7 @@ export function HistorialPage() {
                         <span className={cx(badge.base, badge.neutral)}>{evento.tipoEvento}</span>
                         {evento.origen && <span>{evento.origen}</span>}
                         <span>{formatDate(evento.fecha)}</span>
-                        <span>Cliente {evento.idCliente}</span>
+                        <span>Cliente {nombres.cliente(evento.idCliente)}</span>
                       </div>
                       <p className={timeline.text}>{evento.descripcion}</p>
                     </li>
@@ -264,6 +270,22 @@ export function HistorialPage() {
                 </ol>
               </section>
             ))}
+          </div>
+        )}
+        {historial.data && historial.data.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs text-muted">
+            <span>
+              Mostrando {eventosVisibles.length} de {historial.data.length} evento(s).
+            </span>
+            {eventosVisibles.length < historial.data.length && (
+              <button
+                type="button"
+                onClick={() => setLimite((actual) => actual + 30)}
+                className={button.secondary}
+              >
+                Mostrar 30 más
+              </button>
+            )}
           </div>
         )}
       </Panel>

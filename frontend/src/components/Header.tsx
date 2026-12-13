@@ -1,4 +1,5 @@
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import type { CrmPermission } from '../auth/session'
 import { navModules } from '../data/modules'
@@ -14,6 +15,16 @@ const permissionLabel: Record<CrmPermission, string> = {
   cliente: 'Cliente',
 }
 
+const enlaces = [
+  { to: '/', name: 'Panel', end: true, color: null },
+  ...navModules.map((module) => ({
+    to: module.path,
+    name: module.name,
+    end: false,
+    color: module.color,
+  })),
+]
+
 function initials(name: string): string {
   const base = name.split('@')[0]
   const parts = base.split(/[.\s_-]+/).filter(Boolean)
@@ -23,11 +34,17 @@ function initials(name: string): string {
 
 /**
  * Barra superior fija: marca, navegación completa (con los colores del antiguo
- * sidebar), estado del sistema y sesión.
+ * sidebar), estado del sistema y sesión. En móvil la navegación vive en un menú.
  */
 export function Header() {
   const auth = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const [menuAbierto, setMenuAbierto] = useState(false)
+
+  useEffect(() => {
+    setMenuAbierto(false)
+  }, [location.pathname])
 
   return (
     <header className={header.bar}>
@@ -37,32 +54,43 @@ export function Header() {
         </Link>
 
         <nav aria-label="Módulos del CRM" className={header.nav}>
-          <NavLink
-            to="/"
-            end
-            className={({ isActive }) => cx(header.navLink, isActive && 'bg-white/15 text-stud')}
-          >
-            Panel
-          </NavLink>
-          {navModules.map((module) => (
+          {enlaces.map((enlace) => (
             <NavLink
-              key={module.id}
-              to={module.path}
+              key={enlace.to}
+              to={enlace.to}
+              end={enlace.end}
               className={({ isActive }) =>
-                cx(header.navLink, 'flex items-center gap-1.5', isActive && 'bg-white/15 text-stud')
+                cx(
+                  header.navLink,
+                  'flex items-center gap-1.5',
+                  isActive && 'bg-brick-dark text-white',
+                )
               }
             >
-              <span
-                aria-hidden="true"
-                className={cx('size-2 shrink-0 rounded-full', dotColor[module.color])}
-              />
-              {module.name}
+              {enlace.color && (
+                <span
+                  aria-hidden="true"
+                  className={cx('size-2 shrink-0 rounded-full', dotColor[enlace.color])}
+                />
+              )}
+              {enlace.name}
             </NavLink>
           ))}
         </nav>
 
         <div className={header.actions}>
-          <ApiCheckDialog />
+          <button
+            type="button"
+            onClick={() => setMenuAbierto((abierto) => !abierto)}
+            aria-expanded={menuAbierto}
+            aria-controls="menu-movil"
+            className="rounded-lg border border-white/40 px-3 py-1.5 text-xs font-semibold text-white outline-none transition-colors hover:bg-white hover:text-brick-dark focus-visible:ring-2 focus-visible:ring-stud lg:hidden"
+          >
+            {menuAbierto ? 'Cerrar' : 'Menú'}
+          </button>
+          <div className="hidden sm:block">
+            <ApiCheckDialog />
+          </div>
           {auth.user ? (
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2.5">
@@ -99,6 +127,37 @@ export function Header() {
           ) : null}
         </div>
       </div>
+
+      {menuAbierto && (
+        <nav
+          id="menu-movil"
+          aria-label="Módulos del CRM"
+          className="absolute inset-x-0 top-full z-50 grid max-h-[70vh] grid-cols-2 gap-1 overflow-y-auto border-t border-white/15 bg-brick px-4 pb-4 pt-2 shadow-lg lg:hidden"
+        >
+          {enlaces.map((enlace) => (
+            <NavLink
+              key={enlace.to}
+              to={enlace.to}
+              end={enlace.end}
+              onClick={() => setMenuAbierto(false)}
+              className={({ isActive }) =>
+                cx(
+                  'flex items-center gap-2 rounded-lg px-3 py-2 font-display text-sm font-bold text-white/90 outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-stud',
+                  isActive && 'bg-brick-dark text-white',
+                )
+              }
+            >
+              {enlace.color && (
+                <span
+                  aria-hidden="true"
+                  className={cx('size-2 shrink-0 rounded-full', dotColor[enlace.color])}
+                />
+              )}
+              {enlace.name}
+            </NavLink>
+          ))}
+        </nav>
+      )}
 
       <div aria-hidden="true" className={header.studs}>
         {Array.from({ length: STUD_COUNT }, (_, i) => (

@@ -5,6 +5,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
 import { SectionNav } from '../components/ui/SectionNav'
 import { useApiResource } from '../hooks/useApiResource'
+import { useNombres } from '../hooks/useNombres'
 import { ESTADO_LABELS } from '../components/ui/StatusBadge'
 import type { EstadoSeguimiento } from '../api/types'
 import { button, feedback, stat } from '../styles/ui'
@@ -45,6 +46,7 @@ function BarList({ items, emptyMessage }: { items: BarItem[]; emptyMessage: stri
 export function ReportesPage() {
   const reporte = useApiResource(() => endpoints.reportes.resumen(), [])
   const kpis = useApiResource(() => endpoints.reportes.kpis(), [])
+  const nombres = useNombres()
 
   if (reporte.loading) {
     return (
@@ -216,7 +218,7 @@ export function ReportesPage() {
         <Panel title="Casos abiertos por empleado" className="lg:col-span-2">
           <BarList
             items={data.casosAbiertosPorEmpleado.map((row) => ({
-              label: `Responsable ${row.idEmpleado}`,
+              label: nombres.empleado(row.idEmpleado),
               value: row.abiertos,
             }))}
             emptyMessage="No hay casos abiertos."

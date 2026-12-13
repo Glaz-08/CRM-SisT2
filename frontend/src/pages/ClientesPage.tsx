@@ -81,12 +81,15 @@ function ClienteDetalle({
           {segmento.esPotencial ? ' ★' : ''}
         </p>
         <p className="mt-1 text-xs text-muted">
-          Satisfacción {segmento.satisfaccion} · Volumen {segmento.volumen} ·
+          Satisfacción {segmento.satisfaccion.replaceAll('_', ' ')} · Volumen {segmento.volumen} ·
           Frecuencia {segmento.frecuencia} · Poder {segmento.poderAdquisitivo} ·
           Vigencia {segmento.vigencia}
         </p>
       </div>
     )}
+    <Link to={`/clientes/${cliente.idCliente}/ficha`} className={cx(button.primary, 'mt-3')}>
+      Abrir ficha 360°
+    </Link>
     </>
   )
 }

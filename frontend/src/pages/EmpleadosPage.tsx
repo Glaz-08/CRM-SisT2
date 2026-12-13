@@ -30,8 +30,11 @@ const ejecutivosColumns: Column<EmpleadoMaestro>[] = [
   { key: 'cargo', header: 'Roles RRHH', render: (row) => row.cargo ?? '—' },
 ]
 
-const columns: Column<Awaited<ReturnType<typeof endpoints.empleados.perfiles.list>>[number]>[] = [
+const columns = (
+  nombreEmpleado: (idEmpleado: number) => string,
+): Column<Awaited<ReturnType<typeof endpoints.empleados.perfiles.list>>[number]>[] => [
   { key: 'id', header: 'ID empleado', render: (row) => <span className="font-mono text-xs">{row.idEmpleado}</span> },
+  { key: 'nombre', header: 'Empleado', render: (row) => nombreEmpleado(row.idEmpleado) },
   { key: 'tipo', header: 'Perfil', render: (row) => (row.tipo === 'externo' ? 'Externo (Familia A)' : 'Interno (Familia B)') },
   { key: 'fecha', header: 'Actualizado', className: 'whitespace-nowrap', render: (row) => formatDate(row.fechaActualizacion) },
 ]
@@ -48,6 +51,9 @@ export function EmpleadosPage() {
 
   const perfiles = useApiResource(() => endpoints.empleados.perfiles.list(), [])
   const ejecutivos = useApiResource(() => endpoints.empleados.list(), [])
+  const nombreEmpleado = (idEmpleado: number) =>
+    ejecutivos.data?.find((empleado) => empleado.idEmpleado === idEmpleado)?.nombre ??
+    `#${idEmpleado}`
   const guardar = useApiAction((idEmpleado: number, tipo: TipoEmpleado) =>
     endpoints.empleados.perfiles.update(idEmpleado, tipo),
   )
@@ -302,7 +308,7 @@ export function EmpleadosPage() {
 
           <Panel title="Perfiles asignados" id="empleados-perfiles">
             <DataTable
-              columns={columns}
+              columns={columns(nombreEmpleado)}
               rows={perfiles.data ?? []}
               getRowKey={(row) => row.idEmpleado}
               loading={perfiles.loading}

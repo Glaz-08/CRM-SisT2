@@ -21,6 +21,7 @@ import { Panel } from '../components/ui/Panel'
 import { SectionNav } from '../components/ui/SectionNav'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { useApiAction, useApiResource } from '../hooks/useApiResource'
+import { useNombres } from '../hooks/useNombres'
 import { button, feedback, form, table } from '../styles/ui'
 import { cx } from '../styles/cx'
 
@@ -74,6 +75,8 @@ const nombreCanal = (canales: Canal[], id: number): string =>
 const columns = (
   canales: Canal[],
   onView: (row: Interaccion) => void,
+  clienteNombre: (id: number) => string,
+  empleadoNombre: (id: number) => string,
 ): Column<Interaccion>[] => [
   {
     key: 'id',
@@ -81,8 +84,8 @@ const columns = (
     render: (row) => <span className={table.mono}>{row.idInteraccion}</span>,
   },
   { key: 'fecha', header: 'Fecha', className: 'whitespace-nowrap', render: (row) => formatDate(row.fecha) },
-  { key: 'cliente', header: 'Cliente', render: (row) => <span className={table.mono}>{row.idCliente}</span> },
-  { key: 'empleado', header: 'Responsable', render: (row) => <span className={table.mono}>{row.idEmpleado}</span> },
+  { key: 'cliente', header: 'Cliente', render: (row) => clienteNombre(row.idCliente) },
+  { key: 'empleado', header: 'Responsable', render: (row) => empleadoNombre(row.idEmpleado) },
   { key: 'canal', header: 'Canal', render: (row) => nombreCanal(canales, row.idCanal) },
   {
     key: 'detalle',
@@ -109,6 +112,7 @@ const columns = (
 /** Interacciones: filtros, detalle con seguimientos y creación. */
 export function InteraccionesPage() {
   const auth = useAuth()
+  const nombres = useNombres()
   const employeeId = auth.user?.employeeId
   const [draft, setDraft] = useState<FilterDraft>(emptyFilters)
   const [filters, setFilters] = useState<ListInteraccionesFilters>({})
@@ -287,7 +291,12 @@ export function InteraccionesPage() {
 
       <Panel title="Listado" id="interacciones-listado" description={list.data ? `${list.data.length} ${list.data.length === 1 ? 'interacción' : 'interacciones'}` : undefined}>
         <DataTable
-          columns={columns(canales, (row) => void detail.run(row.idInteraccion))}
+          columns={columns(
+            canales,
+            (row) => void detail.run(row.idInteraccion),
+            nombres.cliente,
+            nombres.empleado,
+          )}
           rows={list.data ?? []}
           getRowKey={(row) => row.idInteraccion}
           loading={list.loading}
@@ -308,7 +317,12 @@ export function InteraccionesPage() {
         ) : detail.error ? (
           <ApiErrorMessage error={detail.error} />
         ) : detail.data ? (
-          <InteraccionDetail interaccion={detail.data} catalogos={catalogos.data ?? undefined} />
+          <InteraccionDetail
+            interaccion={detail.data}
+            catalogos={catalogos.data ?? undefined}
+            clienteNombre={nombres.cliente}
+            empleadoNombre={nombres.empleado}
+          />
         ) : null}
       </DetailModal>
 
@@ -459,9 +473,13 @@ export function InteraccionesPage() {
 function InteraccionDetail({
   interaccion,
   catalogos,
+  clienteNombre,
+  empleadoNombre,
 }: {
   interaccion: Interaccion
   catalogos?: CatalogosListado
+  clienteNombre: (id: number) => string
+  empleadoNombre: (id: number) => string
 }) {
   const canales = catalogos?.canales ?? []
   const tipos = catalogos?.tipos ?? []
@@ -475,11 +493,11 @@ function InteraccionDetail({
       <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
         <div>
           <dt className="text-xs font-semibold text-muted">Cliente</dt>
-          <dd className="font-mono">{interaccion.idCliente}</dd>
+          <dd>{clienteNombre(interaccion.idCliente)}</dd>
         </div>
         <div>
           <dt className="text-xs font-semibold text-muted">Responsable</dt>
-          <dd className="font-mono">{interaccion.idEmpleado}</dd>
+          <dd>{empleadoNombre(interaccion.idEmpleado)}</dd>
         </div>
         <div>
           <dt className="text-xs font-semibold text-muted">Fecha</dt>

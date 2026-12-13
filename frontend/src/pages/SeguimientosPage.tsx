@@ -21,6 +21,7 @@ import { Panel } from '../components/ui/Panel'
 import { SectionNav } from '../components/ui/SectionNav'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { useApiAction, useApiResource } from '../hooks/useApiResource'
+import { useNombres } from '../hooks/useNombres'
 import { button, feedback, form, table } from '../styles/ui'
 import { cx } from '../styles/cx'
 
@@ -69,6 +70,7 @@ function makeCreateDraft(): CreateDraft {
 /** Seguimientos: filtros, detalle, creación y cambio de estado. */
 export function SeguimientosPage() {
   const auth = useAuth()
+  const nombres = useNombres()
   const esAdmin =
     auth.user?.role?.toLowerCase() === 'administrador' ||
     auth.user?.role?.toLowerCase() === 'crm_admin' ||
@@ -97,8 +99,6 @@ export function SeguimientosPage() {
   const catalogos = useApiResource(() => endpoints.catalogos.list(), [])
   const estados = catalogos.data?.estadosSeguimiento ?? []
   const acciones = catalogos.data?.acciones ?? []
-  const nombreEstado = (idEstado: number) =>
-    estados.find((estado) => estado.idEstado === idEstado)?.codigo ?? 'pendiente'
 
   const applyFilters = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -154,7 +154,7 @@ export function SeguimientosPage() {
       key: 'cliente',
       header: 'Cliente',
       render: (row) =>
-        row.interaccion ? <span className={table.mono}>{row.interaccion.idCliente}</span> : '—',
+        row.interaccion ? nombres.cliente(row.interaccion.idCliente) : '—',
     },
     {
       key: 'accion',
@@ -166,22 +166,19 @@ export function SeguimientosPage() {
       key: 'estado',
       header: 'Estado',
       render: (row) => (
-        <div className="flex min-w-36 flex-col gap-2">
-          <StatusBadge estado={nombreEstado(row.idEstado)} />
-          <select
-            aria-label={`Cambiar estado del seguimiento ${row.idSeguimientoCrm}`}
-            value={row.idEstado}
-            disabled={update.pending}
-            onChange={(event) => void changeEstado(row, Number(event.target.value))}
-            className={cx(form.input, 'px-2 py-1 text-xs')}
-          >
-            {estados.map((estado) => (
-              <option key={estado.idEstado} value={estado.idEstado}>
-                {estado.nombre}
-              </option>
-            ))}
-          </select>
-        </div>
+        <select
+          aria-label={`Cambiar estado del seguimiento ${row.idSeguimientoCrm}`}
+          value={row.idEstado}
+          disabled={update.pending}
+          onChange={(event) => void changeEstado(row, Number(event.target.value))}
+          className={cx(form.input, 'min-w-32 px-2 py-1 text-xs')}
+        >
+          {estados.map((estado) => (
+            <option key={estado.idEstado} value={estado.idEstado}>
+              {estado.nombre}
+            </option>
+          ))}
+        </select>
       ),
     },
     {
@@ -349,6 +346,8 @@ export function SeguimientosPage() {
             seguimiento={detail.data}
             catalogos={catalogos.data ?? undefined}
             historial={historial.data ?? []}
+            clienteNombre={nombres.cliente}
+            empleadoNombre={nombres.empleado}
           />
         ) : null}
       </DetailModal>
@@ -475,10 +474,14 @@ function SeguimientoDetail({
   seguimiento,
   catalogos,
   historial,
+  clienteNombre,
+  empleadoNombre,
 }: {
   seguimiento: Seguimiento
   catalogos?: CatalogosListado
   historial: SeguimientoHistorial[]
+  clienteNombre: (id: number | null | undefined) => string
+  empleadoNombre: (id: number | null | undefined) => string
 }) {
   const estado = catalogos?.estadosSeguimiento.find(
     (item) => item.idEstado === seguimiento.idEstado,
@@ -487,6 +490,8 @@ function SeguimientoDetail({
   const canal = catalogos?.canales.find(
     (item) => item.idCanal === seguimiento.interaccion?.idCanal,
   )
+  const nombreResponsable = (valor: string) =>
+    /^\d+$/.test(valor) ? empleadoNombre(Number(valor)) : valor
 
   return (
     <div className="flex flex-col gap-4">
@@ -497,11 +502,11 @@ function SeguimientoDetail({
         </div>
         <div>
           <dt className="text-xs font-semibold text-muted">Cliente</dt>
-          <dd className="font-mono">{seguimiento.interaccion?.idCliente ?? '—'}</dd>
+          <dd>{clienteNombre(seguimiento.interaccion?.idCliente)}</dd>
         </div>
         <div>
           <dt className="text-xs font-semibold text-muted">Responsable</dt>
-          <dd className="font-mono">{seguimiento.interaccion?.idEmpleado ?? '—'}</dd>
+          <dd>{empleadoNombre(seguimiento.interaccion?.idEmpleado)}</dd>
         </div>
         <div>
           <dt className="text-xs font-semibold text-muted">Fecha programada</dt>
@@ -528,7 +533,7 @@ function SeguimientoDetail({
         <div>
           <dt className="text-xs font-semibold text-muted">Asignado / intentos</dt>
           <dd>
-            {seguimiento.idEmpleadoAsignado ?? '—'} · {seguimiento.intentos}
+            {empleadoNombre(seguimiento.idEmpleadoAsignado)} · {seguimiento.intentos}
           </dd>
         </div>
         <div className="sm:col-span-2">
@@ -549,7 +554,7 @@ function SeguimientoDetail({
                   {cambio.estadoAnterior ?? 'inicial'} → {cambio.estadoNuevo}
                 </p>
                 <p className="text-xs text-muted">
-                  {formatDateTime(cambio.fecha)}, responsable {cambio.responsable}
+                  {formatDateTime(cambio.fecha)}, responsable {nombreResponsable(cambio.responsable)}
                 </p>
               </li>
             ))}

@@ -16,7 +16,7 @@ export const header = {
   logo: 'font-brand text-2xl font-semibold tracking-tight text-white',
   logoTag:
     'ml-2 rounded-md bg-stud px-1.5 py-0.5 align-middle font-display text-[11px] font-bold text-brick-dark',
-  nav: 'order-3 flex w-full items-center gap-x-4 gap-y-1 overflow-x-auto font-display text-[13px] font-bold text-white/85 lg:flex-wrap lg:overflow-visible',
+  nav: 'order-3 hidden w-full items-center gap-x-4 gap-y-1 font-display text-[13px] font-bold text-white/85 lg:flex lg:flex-wrap',
   navLink:
     'whitespace-nowrap rounded-md px-1 py-0.5 outline-none transition-colors hover:text-stud focus-visible:ring-2 focus-visible:ring-stud',
   actions: 'ml-auto flex items-center gap-3',

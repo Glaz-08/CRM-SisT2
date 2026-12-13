@@ -15,6 +15,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
 import { SectionNav } from '../components/ui/SectionNav'
 import { useApiAction, useApiResource } from '../hooks/useApiResource'
+import { useNombres } from '../hooks/useNombres'
 import { button, feedback, form as formStyle, stat } from '../styles/ui'
 import { cx } from '../styles/cx'
 
@@ -107,6 +108,7 @@ function NumeroField({
 /** Cliente promedio, segmentos, índice de potencial y modelo editable (3B.1/3B.2). */
 export function SegmentosPage() {
   const { user, canWrite } = useAuth()
+  const nombres = useNombres()
   const segmentos = useApiResource(() => endpoints.segmentacion.clientes(), [])
   const promedio = useApiResource(() => endpoints.segmentacion.clientePromedio(), [])
   const parametros = useApiResource(() => endpoints.segmentacion.parametros(), [])
@@ -128,6 +130,11 @@ export function SegmentosPage() {
   )
   const sumaPesos = modelo ? pesosDe(modelo) : 0
   const sumaOk = Math.abs(sumaPesos - 1) <= 0.001
+  const responsableVisible = (valor?: string | null) => {
+    if (!valor) return '—'
+    const match = valor.match(/#(\d+)/)
+    return match ? nombres.empleado(Number(match[1])) : valor
+  }
 
   const filas = (segmentos.data ?? []).filter(
     (segmento) =>
@@ -173,7 +180,7 @@ export function SegmentosPage() {
     const resultado = await guardar.run(modelo)
     if (resultado) {
       setMensaje(
-        `Modelo actualizado por ${resultado.ultimaActualizacion?.responsable ?? 'el usuario'}: ` +
+        `Modelo actualizado por ${responsableVisible(resultado.ultimaActualizacion?.responsable)}: ` +
           `${resultado.cambios} parámetro(s) y ${resultado.clientes} clientes recalculados (${resultado.fecha}).`,
       )
       setModelo(null)
@@ -241,7 +248,7 @@ export function SegmentosPage() {
         description={
           segmentos.data
             ? `${segmentos.data.length} cliente(s)` +
-              (ultima ? ` · Modelo actualizado por ${ultima.responsable} el ${new Date(ultima.fecha).toLocaleString('es-CL')}` : '')
+              (ultima ? ` · Modelo actualizado por ${responsableVisible(ultima.responsable)} el ${new Date(ultima.fecha).toLocaleString('es-CL')}` : '')
             : undefined
         }
         actions={
