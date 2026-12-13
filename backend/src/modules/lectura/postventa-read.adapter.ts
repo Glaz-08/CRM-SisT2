@@ -121,8 +121,9 @@ export class PostventaReadAdapter {
               count(DISTINCT r.id_reclamo)::int AS reclamos,
               count(DISTINCT r.id_reclamo)
                 FILTER (WHERE r.estado IN ('Cerrado', 'Rechazado'))::int AS resueltos,
-              avg(EXTRACT(EPOCH FROM (k.fecha_termino - k.fecha_registro))
-                  / 86400)::float8 AS dias_resolucion,
+              avg(EXTRACT(EPOCH FROM (
+                    k.fecha_termino::timestamptz - k.fecha_registro::timestamptz
+                  )) / 86400)::float8 AS dias_resolucion,
               min(p.fecha_pedido - k.fecha_registro::date)
                 FILTER (WHERE p.fecha_pedido > k.fecha_registro::date)::float8
                 AS dias_recompra

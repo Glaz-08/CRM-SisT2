@@ -41,6 +41,27 @@ function makeService() {
           es_potencial: true,
           fecha_calculo: '2026-12-13T00:00:00.000Z',
         },
+        {
+          id_cliente: 2,
+          pedidos: 0,
+          unidades: 0,
+          unidades_por_pedido: 0,
+          ticket_promedio: 0,
+          gasto_total: 0,
+          reclamos: 0,
+          tasa_reclamos: 0,
+          entregas_fallidas: 0,
+          dias_recompra: null,
+          satisfaccion: 'Sin datos',
+          volumen: 'Sin datos',
+          frecuencia: 'Sin datos',
+          poder_adquisitivo: 'Sin datos',
+          vigencia: 'Sin compras',
+          indice_potencial: 0,
+          tramo: 'bajo',
+          es_potencial: false,
+          fecha_calculo: '2026-12-13T00:00:00.000Z',
+        },
       ]);
     }
     if (sql.includes('SELECT tc.nombre')) {

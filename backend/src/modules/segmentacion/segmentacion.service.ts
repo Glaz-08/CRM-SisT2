@@ -170,11 +170,16 @@ export class SegmentacionService
       ),
     ]);
 
+    // El cliente promedio describe a quien compra: excluye cuentas sin pedidos,
+    // que de otro modo arrastran la mediana a cero.
+    const conCompras = segmentos.filter((segmento) => segmento.pedidos > 0);
+    const base = conCompras.length > 0 ? conCompras : segmentos;
+
     return {
-      pedidos: mediana(segmentos.map((s) => s.pedidos)),
-      unidadesPorPedido: mediana(segmentos.map((s) => s.unidadesPorPedido)),
-      ticketPromedio: mediana(segmentos.map((s) => s.ticketPromedio)),
-      gastoTotal: mediana(segmentos.map((s) => s.gastoTotal)),
+      pedidos: mediana(base.map((s) => s.pedidos)),
+      unidadesPorPedido: mediana(base.map((s) => s.unidadesPorPedido)),
+      ticketPromedio: mediana(base.map((s) => s.ticketPromedio)),
+      gastoTotal: mediana(base.map((s) => s.gastoTotal)),
       tipoCliente: tipo[0]?.nombre ?? null,
       productosMasComprados: productos,
     };

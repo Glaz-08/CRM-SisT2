@@ -41,10 +41,13 @@ export function SegmentosPage() {
   const promedio = useApiResource(() => endpoints.segmentacion.clientePromedio(), [])
   const recalcular = useApiAction(() => endpoints.segmentacion.recalcular())
   const [soloPotenciales, setSoloPotenciales] = useState(false)
+  const [soloConCompras, setSoloConCompras] = useState(true)
   const [mensaje, setMensaje] = useState<string | null>(null)
 
   const filas = (segmentos.data ?? []).filter(
-    (segmento) => !soloPotenciales || segmento.esPotencial,
+    (segmento) =>
+      (!soloConCompras || segmento.pedidos > 0) &&
+      (!soloPotenciales || segmento.esPotencial),
   )
 
   const recalcularAhora = async () => {
@@ -104,6 +107,14 @@ export function SegmentosPage() {
         description={segmentos.data ? `${segmentos.data.length} cliente(s)` : undefined}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-1 text-xs text-muted">
+              <input
+                type="checkbox"
+                checked={soloConCompras}
+                onChange={(event) => setSoloConCompras(event.target.checked)}
+              />
+              Solo con compras
+            </label>
             <label className="flex items-center gap-1 text-xs text-muted">
               <input
                 type="checkbox"

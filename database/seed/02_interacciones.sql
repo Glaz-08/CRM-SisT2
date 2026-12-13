@@ -1,11 +1,11 @@
 -- Seed demo: 5 interacciones por cada uno de los 5 clientes del seed 01.
--- Genera 25 interacciones, 25 seguimientos, su historial de estado y las
--- encuestas de recepción pendientes.
+-- 25 interacciones con notas reales, 25 seguimientos, historial de estados
+-- (incluyendo transiciones) y encuestas de recepción.
 -- Ejecutar como dueño de las tablas crm (Neon: si2_22026).
 -- Idempotente: usa el prefijo [SEED] en el detalle.
 BEGIN;
 
--- 1. Interacciones (5 por cliente, tipos/canales/resultados variados).
+-- 1. Interacciones.
 INSERT INTO crm.interaccion_crm
   (id_cliente, id_empleado, fecha, id_canal, id_tipo, id_resultado,
    origen_tipo, origen_id, detalle)
@@ -14,35 +14,35 @@ SELECT cl.id_cliente, v.id_empleado, CURRENT_DATE - v.dias,
        v.origen_tipo, v.origen_id, '[SEED] ' || v.detalle
 FROM (VALUES
   -- Ana Pérez
-  ('40.000.001-1', 'whatsapp',          'whatsapp', 'interesado',       10, NULL::text, NULL::text, 8, 'Consulta por despacho'),
-  ('40.000.001-1', 'email',             'email',    'contactado',        8, NULL::text, NULL::text, 8, 'Envío de catálogo'),
-  ('40.000.001-1', 'llamada',           'llamada',  'no_contactado',     6, NULL::text, NULL::text, 8, 'Llamada de seguimiento'),
-  ('40.000.001-1', 'entrega',           'sistema',  NULL,                4, 'guia',      'GD-SEED-01', 10, 'Pedido entregado'),
-  ('40.000.001-1', 'encuesta_recepcion','portal',   'me_llego_bien',     3, 'pedido',    '50001',      8, 'Cliente calificó la entrega'),
+  ('40.000.001-1', 'whatsapp',          'whatsapp', 'interesado',       10, NULL::text, NULL::text, 8, 'Escribió por WhatsApp por la demora del pedido #50001; se envió el tracking.'),
+  ('40.000.001-1', 'email',             'email',    'contactado',        8, NULL::text, NULL::text, 8, 'Se envió catálogo de sets de temporada; pidió cotización por 3 unidades.'),
+  ('40.000.001-1', 'llamada',           'llamada',  'no_contactado',     6, NULL::text, NULL::text, 8, 'Se llamó dos veces sin respuesta; se dejó mensaje de voz.'),
+  ('40.000.001-1', 'entrega',           'sistema',  NULL,                4, 'guia',      'GD-SEED-01', 10, 'Entrega conforme de la guía GD-SEED-01 (pedido #50001).'),
+  ('40.000.001-1', 'encuesta_recepcion','portal',   'me_llego_bien',     3, 'pedido',    '50001',      8, 'Encuesta: llegó bien, embalaje en buen estado.'),
   -- Bruno Díaz
-  ('40.000.002-2', 'whatsapp',          'whatsapp', 'interesado',       12, NULL::text, NULL::text, 10, 'Consulta de stock'),
-  ('40.000.002-2', 'llamada',           'llamada',  'contactado',        9, NULL::text, NULL::text, 8, 'Llamada comercial'),
-  ('40.000.002-2', 'carrito_abandonado', 'sistema', NULL,                7, NULL::text, NULL::text, 10, 'Carrito sin compra'),
-  ('40.000.002-2', 'pago_pendiente',    'sistema',  NULL,                5, 'pedido',    '50002',      10, 'Pago pendiente'),
-  ('40.000.002-2', 'entrega_fallida',   'sistema',  NULL,                2, 'guia',      'GD-SEED-02', 10, 'Entrega fallida'),
+  ('40.000.002-2', 'whatsapp',          'whatsapp', 'interesado',       12, NULL::text, NULL::text, 10, 'Consultó stock del set City; se confirmó disponibilidad.'),
+  ('40.000.002-2', 'llamada',           'llamada',  'contactado',        9, NULL::text, NULL::text, 8, 'Se llamó para cerrar la compra; pidió pensarlo hasta el viernes.'),
+  ('40.000.002-2', 'carrito_abandonado', 'sistema', NULL,                7, NULL::text, NULL::text, 10, 'Carrito con 2 sets sin pagar; se enviará recordatorio.'),
+  ('40.000.002-2', 'pago_pendiente',    'sistema',  NULL,                5, 'pedido',    '50002',      10, 'Pedido #50002 quedó pendiente de transferencia.'),
+  ('40.000.002-2', 'entrega_fallida',   'sistema',  NULL,                2, 'guia',      'GD-SEED-02', 10, 'Guía GD-SEED-02: nadie recibió en el domicilio.'),
   -- Carla Soto
-  ('40.000.003-3', 'email',             'email',    'interesado',       20, NULL::text, NULL::text, 8, 'Consulta de precios'),
-  ('40.000.003-3', 'visita',            'presencial', 'contactado',     15, NULL::text, NULL::text, 8, 'Visita a tienda'),
-  ('40.000.003-3', 'reclamo_creado',    'sistema',  NULL,               10, 'reclamo',   '7001',       8, 'Reclamo por producto'),
-  ('40.000.003-3', 'reclamo_cerrado',   'sistema',  NULL,                6, 'reclamo',   '7001',       8, 'Reclamo resuelto'),
-  ('40.000.003-3', 'pedido_creado',     'sistema',  NULL,                3, 'pedido',    '50003',      8, 'Nuevo pedido'),
+  ('40.000.003-3', 'email',             'email',    'interesado',       20, NULL::text, NULL::text, 8, 'Consultó precios por correo; se envió lista y promoción.'),
+  ('40.000.003-3', 'visita',            'presencial', 'contactado',     15, NULL::text, NULL::text, 8, 'Visitó la tienda y compró un set adicional.'),
+  ('40.000.003-3', 'reclamo_creado',    'sistema',  NULL,               10, 'reclamo',   '7001',       8, 'Reclamo por color distinto al publicado (pedido #50003).'),
+  ('40.000.003-3', 'reclamo_cerrado',   'sistema',  NULL,                6, 'reclamo',   '7001',       8, 'Reclamo resuelto con reembolso parcial.'),
+  ('40.000.003-3', 'pedido_creado',     'sistema',  NULL,                3, 'pedido',    '50003',      8, 'Nuevo pedido #50003 confirmado en E-Commerce.'),
   -- Diego Rojas
-  ('40.000.004-4', 'whatsapp',          'whatsapp', 'contactado',       25, NULL::text, NULL::text, 10, 'Primer contacto'),
-  ('40.000.004-4', 'llamada',           'llamada',  'no_interesado',    18, NULL::text, NULL::text, 10, 'Llamada sin interés'),
-  ('40.000.004-4', 'entrega',           'sistema',  NULL,               12, 'guia',      'GD-SEED-04', 10, 'Pedido entregado'),
-  ('40.000.004-4', 'encuesta_recepcion','portal',   'no_me_llego_bien', 10, 'pedido',    '50004',      8, 'Cliente reportó problema'),
-  ('40.000.004-4', 'pedido_cancelado',  'sistema',  NULL,                1, 'pedido',    '50005',      10, 'Pedido cancelado'),
+  ('40.000.004-4', 'whatsapp',          'whatsapp', 'contactado',       25, NULL::text, NULL::text, 10, 'Primer contacto por WhatsApp; pidió información de despacho.'),
+  ('40.000.004-4', 'llamada',           'llamada',  'no_interesado',    18, NULL::text, NULL::text, 10, 'Llamada: no está interesado por ahora.'),
+  ('40.000.004-4', 'entrega',           'sistema',  NULL,               12, 'guia',      'GD-SEED-04', 10, 'Entrega de la guía GD-SEED-04 (pedido #50004).'),
+  ('40.000.004-4', 'encuesta_recepcion','portal',   'no_me_llego_bien', 10, 'pedido',    '50004',      8, 'Encuesta: el producto llegó con daños.'),
+  ('40.000.004-4', 'pedido_cancelado',  'sistema',  NULL,                1, 'pedido',    '50005',      10, 'Pedido #50005 cancelado por el cliente.'),
   -- Empresa Andina
-  ('40.000.005-5', 'email',             'email',    'contactado',       30, NULL::text, NULL::text, 8, 'Contacto inicial'),
-  ('40.000.005-5', 'whatsapp',          'whatsapp', 'interesado',       22, NULL::text, NULL::text, 8, 'Seguimiento comercial'),
-  ('40.000.005-5', 'entrega_fallida',   'sistema',  NULL,               14, 'guia',      'GD-SEED-05', 10, 'Entrega fallida'),
-  ('40.000.005-5', 'reclamo_creado',    'sistema',  NULL,                8, 'reclamo',   '7005',       8, 'Reclamo de empresa'),
-  ('40.000.005-5', 'llamada',           'llamada',  'resuelto',          4, NULL::text, NULL::text, 8, 'Caso resuelto')
+  ('40.000.005-5', 'email',             'email',    'contactado',       30, NULL::text, NULL::text, 8, 'Contacto inicial por correo; solicitan cuenta corporativa.'),
+  ('40.000.005-5', 'whatsapp',          'whatsapp', 'interesado',       22, NULL::text, NULL::text, 8, 'Enviaron orden de compra; se coordinó despacho.'),
+  ('40.000.005-5', 'entrega_fallida',   'sistema',  NULL,               14, 'guia',      'GD-SEED-05', 10, 'Guía GD-SEED-05: dirección incompleta.'),
+  ('40.000.005-5', 'reclamo_creado',    'sistema',  NULL,                8, 'reclamo',   '7005',       8, 'Reclamo por factura faltante (pedido #50006).'),
+  ('40.000.005-5', 'llamada',           'llamada',  'resuelto',          4, NULL::text, NULL::text, 8, 'Se resolvió el reclamo y se confirmó la recompra.')
 ) AS v(rut, tipo, canal, resultado, dias, origen_tipo, origen_id, id_empleado, detalle)
 JOIN master.cliente cl ON cl.rut = v.rut
 JOIN crm.tipo_interaccion ti ON ti.codigo = v.tipo
@@ -54,13 +54,22 @@ WHERE NOT EXISTS (
     AND x.detalle = '[SEED] ' || v.detalle
 );
 
--- 2. Un seguimiento por interacción, con acción/prioridad según el tipo.
+-- 2. Un seguimiento por interacción, con nota concreta y acción según el tipo.
 INSERT INTO crm.seguimiento_crm
   (id_interaccion, fecha_programada, accion_requerida, id_estado,
    id_accion, detalle_accion, prioridad, fecha_vencimiento,
    id_empleado_asignado, intentos, id_interaccion_origen)
 SELECT i.id_interaccion, i.fecha + 3, a.nombre, e.id_estado,
-       a.id_accion, 'Seed demo',
+       a.id_accion,
+       CASE a.codigo
+         WHEN 'enviar_encuesta' THEN 'Enviar la encuesta de recepción y esperar respuesta'
+         WHEN 'derivar_postventa' THEN 'Adjuntar fotos y antecedentes y derivar a Postventa'
+         WHEN 'verificar_despacho' THEN 'Contactar a Logística para reprogramar la entrega'
+         WHEN 'enviar_whatsapp' THEN 'Enviar recordatorio del carrito con enlace de pago'
+         WHEN 'enviar_email' THEN 'Enviar correo con los datos de transferencia'
+         WHEN 'cerrar_caso' THEN 'Confirmar conformidad y cerrar el caso'
+         ELSE 'Llamar para confirmar disponibilidad y cerrar la venta'
+       END,
        CASE a.codigo
          WHEN 'derivar_postventa' THEN 'alta'
          WHEN 'verificar_despacho' THEN 'alta'
@@ -68,7 +77,7 @@ SELECT i.id_interaccion, i.fecha + 3, a.nombre, e.id_estado,
          WHEN 'enviar_whatsapp' THEN 'baja'
          ELSE 'media'
        END,
-       i.fecha + 5, i.id_empleado, 0, i.id_interaccion
+       i.fecha + 5, i.id_empleado, (i.id_interaccion % 3), i.id_interaccion
 FROM crm.interaccion_crm i
 JOIN crm.tipo_interaccion t ON t.id_tipo = i.id_tipo
 JOIN crm.accion a ON a.codigo = CASE
@@ -91,19 +100,54 @@ WHERE i.detalle LIKE '[SEED]%'
     SELECT 1 FROM crm.seguimiento_crm s WHERE s.id_interaccion = i.id_interaccion
   );
 
--- 3. Estado inicial en el historial de cada seguimiento.
+-- 3. Historial: todo nace pendiente; luego se agregan las transiciones.
 INSERT INTO crm.seguimiento_estado_hist
   (id_seguimiento, id_estado_anterior, id_estado_nuevo, responsable)
-SELECT s.id_seguimiento_crm, NULL, s.id_estado, 'seed'
+SELECT s.id_seguimiento_crm, NULL, pend.id_estado, 'seed'
 FROM crm.seguimiento_crm s
 JOIN crm.interaccion_crm i ON i.id_interaccion = s.id_interaccion
+JOIN crm.estado_seguimiento pend ON pend.codigo = 'pendiente'
 WHERE i.detalle LIKE '[SEED]%'
   AND NOT EXISTS (
     SELECT 1 FROM crm.seguimiento_estado_hist h
     WHERE h.id_seguimiento = s.id_seguimiento_crm
   );
 
--- 4. Historial 360° por interacción (con origen y pedido/reclamo/guía).
+-- pendiente -> en_proceso para los que están en proceso o completados.
+INSERT INTO crm.seguimiento_estado_hist
+  (id_seguimiento, id_estado_anterior, id_estado_nuevo, responsable)
+SELECT s.id_seguimiento_crm, pend.id_estado, proc.id_estado, 'seed'
+FROM crm.seguimiento_crm s
+JOIN crm.interaccion_crm i ON i.id_interaccion = s.id_interaccion
+JOIN crm.estado_seguimiento actual ON actual.id_estado = s.id_estado
+JOIN crm.estado_seguimiento pend ON pend.codigo = 'pendiente'
+JOIN crm.estado_seguimiento proc ON proc.codigo = 'en_proceso'
+WHERE i.detalle LIKE '[SEED]%'
+  AND actual.codigo IN ('en_proceso', 'completado')
+  AND NOT EXISTS (
+    SELECT 1 FROM crm.seguimiento_estado_hist h
+    WHERE h.id_seguimiento = s.id_seguimiento_crm
+      AND h.id_estado_nuevo = proc.id_estado
+  );
+
+-- en_proceso -> completado para los completados.
+INSERT INTO crm.seguimiento_estado_hist
+  (id_seguimiento, id_estado_anterior, id_estado_nuevo, responsable)
+SELECT s.id_seguimiento_crm, proc.id_estado, comp.id_estado, 'seed'
+FROM crm.seguimiento_crm s
+JOIN crm.interaccion_crm i ON i.id_interaccion = s.id_interaccion
+JOIN crm.estado_seguimiento actual ON actual.id_estado = s.id_estado
+JOIN crm.estado_seguimiento proc ON proc.codigo = 'en_proceso'
+JOIN crm.estado_seguimiento comp ON comp.codigo = 'completado'
+WHERE i.detalle LIKE '[SEED]%'
+  AND actual.codigo = 'completado'
+  AND NOT EXISTS (
+    SELECT 1 FROM crm.seguimiento_estado_hist h
+    WHERE h.id_seguimiento = s.id_seguimiento_crm
+      AND h.id_estado_nuevo = comp.id_estado
+  );
+
+-- 4. Historial 360° por interacción.
 INSERT INTO crm.historial_cliente
   (id_cliente, fecha, tipo_evento, descripcion, origen, origen_id)
 SELECT i.id_cliente, i.fecha, 'interaccion_' || t.codigo, i.detalle,
