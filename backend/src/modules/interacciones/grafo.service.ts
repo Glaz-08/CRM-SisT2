@@ -25,6 +25,24 @@ export interface GrafoCaso {
 }
 
 /**
+ * `pg` devuelve las columnas `date` como Date a medianoche local; se normaliza
+ * a `YYYY-MM-DD` para que el cliente no reciba la representación del servidor.
+ */
+const fechaSolo = (valor: unknown): string | null => {
+  if (!valor) return null;
+  const fecha = valor instanceof Date ? valor : new Date(String(valor));
+  return Number.isNaN(fecha.getTime())
+    ? String(valor)
+    : fecha.toISOString().slice(0, 10);
+};
+
+const fechaHora = (valor: unknown): string | null => {
+  if (!valor) return null;
+  const fecha = valor instanceof Date ? valor : new Date(String(valor));
+  return Number.isNaN(fecha.getTime()) ? String(valor) : fecha.toISOString();
+};
+
+/**
  * Tarea 3A.1: grafo de solo lectura de un caso.
  * Interacción → seguimientos → cambios de estado.
  */
@@ -117,7 +135,7 @@ export class GrafoService {
         tipo: 'interaccion',
         etiqueta: etiquetaInteraccion,
         detalle: interaccion.detalle,
-        fecha: String(interaccion.fecha),
+        fecha: fechaSolo(interaccion.fecha),
         responsable: String(interaccion.id_empleado),
       },
     ];
@@ -141,7 +159,7 @@ export class GrafoService {
         tipo: 'seguimiento',
         etiqueta: seguimiento.accion_requerida,
         detalle: `${seguimiento.estado} · prioridad ${seguimiento.prioridad} · ${seguimiento.intentos} intento(s)`,
-        fecha: String(seguimiento.fecha_programada),
+        fecha: fechaSolo(seguimiento.fecha_programada),
         responsable:
           seguimiento.id_empleado_asignado == null
             ? null
@@ -161,7 +179,7 @@ export class GrafoService {
           tipo: 'cambio_estado',
           etiqueta: `${cambio.anterior ?? 'inicio'} → ${cambio.nuevo}`,
           detalle: null,
-          fecha: String(cambio.fecha),
+          fecha: fechaHora(cambio.fecha),
           responsable: cambio.responsable,
         });
         aristas.push({
