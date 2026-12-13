@@ -5,6 +5,16 @@ perfiles). No crea ni modifica tablas de otros módulos y no usa `synchronize`.
 El DDL de referencia para un PostgreSQL local está en `database/init/01_schema.sql`
 y las migraciones versionadas en `database/migrations/`.
 
+Para aplicar todo de una vez sobre una base existente o vacía:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/20261213_squash_all.sql
+```
+
+El squash es idempotente: crea el esquema final, carga catálogos/parámetros,
+migra datos legacy (`canal`/`estado`, credencial `id_cliente`→`email`) y
+respeta `master.cliente` si no existe.
+
 ## Diagrama lógico
 
 ```mermaid
