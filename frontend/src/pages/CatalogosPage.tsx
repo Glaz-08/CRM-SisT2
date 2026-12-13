@@ -79,16 +79,12 @@ function Fila({
   detalle,
   activo,
   onEdit,
-  onToggle,
-  pending,
 }: {
   codigo: string
   nombre: string
   detalle?: string
   activo: boolean
   onEdit: () => void
-  onToggle: () => void
-  pending: boolean
 }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
@@ -109,14 +105,6 @@ function Fila({
         >
           Editar
         </button>
-        <button
-          type="button"
-          disabled={pending}
-          onClick={onToggle}
-          className={cx(button.secondary, 'px-3 py-1 text-xs')}
-        >
-          {activo ? 'Desactivar' : 'Activar'}
-        </button>
       </div>
     </li>
   )
@@ -136,6 +124,7 @@ function CanalesPanel({
   const [editando, setEditando] = useState<Canal | null>(null)
   const [codigoEdit, setCodigoEdit] = useState('')
   const [nombreEdit, setNombreEdit] = useState('')
+  const [activoEdit, setActivoEdit] = useState(true)
 
   const guardarEdicion = async (event: FormEvent) => {
     event.preventDefault()
@@ -143,6 +132,7 @@ function CanalesPanel({
     const guardado = await actualizar.run(editando.idCanal, {
       codigo: codigoEdit.trim(),
       nombre: nombreEdit.trim(),
+      activo: activoEdit,
     })
     if (guardado) {
       setEditando(null)
@@ -191,15 +181,12 @@ function CanalesPanel({
             codigo={canal.codigo}
             nombre={canal.nombre}
             activo={canal.activo}
-            pending={actualizar.pending}
             onEdit={() => {
               setEditando(canal)
               setCodigoEdit(canal.codigo)
               setNombreEdit(canal.nombre)
+              setActivoEdit(canal.activo)
             }}
-            onToggle={() =>
-              void actualizar.run(canal.idCanal, { activo: !canal.activo }).then(() => onReload())
-            }
           />
         ))}
       </Lista>
@@ -233,6 +220,14 @@ function CanalesPanel({
             className={form.input}
           />
         </Field>
+        <label className="flex items-center gap-2 text-sm text-muted">
+          <input
+            type="checkbox"
+            checked={activoEdit}
+            onChange={(event) => setActivoEdit(event.target.checked)}
+          />
+          Canal activo
+        </label>
       </EditarModal>
     </>
   )
@@ -255,6 +250,7 @@ function TiposPanel({
   const [editando, setEditando] = useState<TipoInteraccion | null>(null)
   const [codigoEdit, setCodigoEdit] = useState('')
   const [nombreEdit, setNombreEdit] = useState('')
+  const [activoEdit, setActivoEdit] = useState(true)
 
   const guardarEdicion = async (event: FormEvent) => {
     event.preventDefault()
@@ -262,6 +258,7 @@ function TiposPanel({
     const guardado = await actualizar.run(editando.idTipo, {
       codigo: codigoEdit.trim(),
       nombre: nombreEdit.trim(),
+      activo: activoEdit,
     })
     if (guardado) {
       setEditando(null)
@@ -329,15 +326,12 @@ function TiposPanel({
             nombre={tipo.nombre}
             detalle={categorias.find((c) => c.idCategoria === tipo.idCategoria)?.nombre}
             activo={tipo.activo}
-            pending={actualizar.pending}
             onEdit={() => {
               setEditando(tipo)
               setCodigoEdit(tipo.codigo)
               setNombreEdit(tipo.nombre)
+              setActivoEdit(tipo.activo)
             }}
-            onToggle={() =>
-              void actualizar.run(tipo.idTipo, { activo: !tipo.activo }).then(() => onReload())
-            }
           />
         ))}
       </Lista>
@@ -371,6 +365,14 @@ function TiposPanel({
             className={form.input}
           />
         </Field>
+        <label className="flex items-center gap-2 text-sm text-muted">
+          <input
+            type="checkbox"
+            checked={activoEdit}
+            onChange={(event) => setActivoEdit(event.target.checked)}
+          />
+          Tipo activo
+        </label>
       </EditarModal>
     </>
   )
@@ -390,6 +392,7 @@ function ResultadosPanel({
   const [editando, setEditando] = useState<Resultado | null>(null)
   const [codigoEdit, setCodigoEdit] = useState('')
   const [nombreEdit, setNombreEdit] = useState('')
+  const [activoEdit, setActivoEdit] = useState(true)
 
   const guardarEdicion = async (event: FormEvent) => {
     event.preventDefault()
@@ -397,6 +400,7 @@ function ResultadosPanel({
     const guardado = await actualizar.run(editando.idResultado, {
       codigo: codigoEdit.trim(),
       nombre: nombreEdit.trim(),
+      activo: activoEdit,
     })
     if (guardado) {
       setEditando(null)
@@ -445,17 +449,12 @@ function ResultadosPanel({
             codigo={resultado.codigo}
             nombre={resultado.nombre}
             activo={resultado.activo}
-            pending={actualizar.pending}
             onEdit={() => {
               setEditando(resultado)
               setCodigoEdit(resultado.codigo)
               setNombreEdit(resultado.nombre)
+              setActivoEdit(resultado.activo)
             }}
-            onToggle={() =>
-              void actualizar
-                .run(resultado.idResultado, { activo: !resultado.activo })
-                .then(() => onReload())
-            }
           />
         ))}
       </Lista>
@@ -489,6 +488,14 @@ function ResultadosPanel({
             className={form.input}
           />
         </Field>
+        <label className="flex items-center gap-2 text-sm text-muted">
+          <input
+            type="checkbox"
+            checked={activoEdit}
+            onChange={(event) => setActivoEdit(event.target.checked)}
+          />
+          Resultado activo
+        </label>
       </EditarModal>
     </>
   )
@@ -512,6 +519,7 @@ function AccionesPanel({
   const [nombreEdit, setNombreEdit] = useState('')
   const [plazoEdit, setPlazoEdit] = useState('1')
   const [prioridadEdit, setPrioridadEdit] = useState<'baja' | 'media' | 'alta'>('media')
+  const [activoEdit, setActivoEdit] = useState(true)
 
   const guardarEdicion = async (event: FormEvent) => {
     event.preventDefault()
@@ -521,6 +529,7 @@ function AccionesPanel({
       nombre: nombreEdit.trim(),
       plazoDias: Number(plazoEdit),
       prioridad: prioridadEdit,
+      activo: activoEdit,
     })
     if (guardado) {
       setEditando(null)
@@ -593,17 +602,14 @@ function AccionesPanel({
             nombre={accion.nombre}
             detalle={`${accion.plazoDias} día(s) · ${accion.prioridad}`}
             activo={accion.activo}
-            pending={actualizar.pending}
             onEdit={() => {
               setEditando(accion)
               setCodigoEdit(accion.codigo)
               setNombreEdit(accion.nombre)
               setPlazoEdit(String(accion.plazoDias))
               setPrioridadEdit(accion.prioridad)
+              setActivoEdit(accion.activo)
             }}
-            onToggle={() =>
-              void actualizar.run(accion.idAccion, { activo: !accion.activo }).then(() => onReload())
-            }
           />
         ))}
       </Lista>
@@ -659,6 +665,14 @@ function AccionesPanel({
             <option value="alta">Alta</option>
           </select>
         </Field>
+        <label className="flex items-center gap-2 text-sm text-muted">
+          <input
+            type="checkbox"
+            checked={activoEdit}
+            onChange={(event) => setActivoEdit(event.target.checked)}
+          />
+          Acción activa
+        </label>
       </EditarModal>
     </>
   )
@@ -680,6 +694,7 @@ function EstadosPanel({
   const [codigoEdit, setCodigoEdit] = useState('')
   const [nombreEdit, setNombreEdit] = useState('')
   const [terminalEdit, setTerminalEdit] = useState(false)
+  const [activoEdit, setActivoEdit] = useState(true)
 
   const guardarEdicion = async (event: FormEvent) => {
     event.preventDefault()
@@ -688,6 +703,7 @@ function EstadosPanel({
       codigo: codigoEdit.trim(),
       nombre: nombreEdit.trim(),
       esTerminal: terminalEdit,
+      activo: activoEdit,
     })
     if (guardado) {
       setEditando(null)
@@ -746,16 +762,13 @@ function EstadosPanel({
             nombre={estado.nombre}
             detalle={estado.esTerminal ? 'Terminal' : 'No terminal'}
             activo={estado.activo}
-            pending={actualizar.pending}
             onEdit={() => {
               setEditando(estado)
               setCodigoEdit(estado.codigo)
               setNombreEdit(estado.nombre)
               setTerminalEdit(estado.esTerminal)
+              setActivoEdit(estado.activo)
             }}
-            onToggle={() =>
-              void actualizar.run(estado.idEstado, { activo: !estado.activo }).then(() => onReload())
-            }
           />
         ))}
       </Lista>
@@ -796,6 +809,14 @@ function EstadosPanel({
             onChange={(event) => setTerminalEdit(event.target.checked)}
           />
           Estado terminal (cierra el seguimiento)
+        </label>
+        <label className="flex items-center gap-2 text-sm text-muted">
+          <input
+            type="checkbox"
+            checked={activoEdit}
+            onChange={(event) => setActivoEdit(event.target.checked)}
+          />
+          Estado activo
         </label>
       </EditarModal>
     </>

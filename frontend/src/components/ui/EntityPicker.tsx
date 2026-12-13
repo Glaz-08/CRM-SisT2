@@ -114,13 +114,13 @@ export function EntityPicker({
               }
             }}
           />
-          <button
+          {/* <button
             type="button"
             onClick={() => void abrir()}
             className={cx(button.secondary, 'flex-none px-3')}
           >
             Buscar
-          </button>
+          </button> */}
           {allowClear && value != null && (
             <button
               type="button"
