@@ -86,7 +86,8 @@ describe('GrafoService', () => {
       responsable: '10',
     });
     expect(grafo.nodos[2]).toMatchObject({
-      etiqueta: 'inicio → pendiente',
+      etiqueta: 'pendiente',
+      detalle: 'desde inicio',
       responsable: 'Sistema',
     });
   });
@@ -133,6 +134,18 @@ describe('GrafoService', () => {
       { id: 'a-hist-4', origen: 'hist-3', destino: 'hist-4' },
       { id: 'a-hist-5', origen: 'hist-4', destino: 'hist-5' },
     ]);
+    expect(grafo.nodos[2]).toMatchObject({
+      etiqueta: 'pendiente',
+      detalle: 'desde inicio',
+    });
+    expect(grafo.nodos[3]).toMatchObject({
+      etiqueta: 'en_proceso',
+      detalle: 'desde pendiente',
+    });
+    expect(grafo.nodos[4]).toMatchObject({
+      etiqueta: 'completado',
+      detalle: 'desde en_proceso',
+    });
   });
 
   it('responde 404 si el caso no pertenece al cliente', async () => {

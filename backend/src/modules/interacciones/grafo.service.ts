@@ -177,8 +177,10 @@ export class GrafoService {
         nodos.push({
           id: idCambio,
           tipo: 'cambio_estado',
-          etiqueta: `${cambio.anterior ?? 'inicio'} → ${cambio.nuevo}`,
-          detalle: null,
+          etiqueta: cambio.nuevo,
+          detalle: cambio.anterior
+            ? `desde ${cambio.anterior}`
+            : 'desde inicio',
           fecha: fechaHora(cambio.fecha),
           responsable: cambio.responsable,
         });
