@@ -81,7 +81,11 @@ export class EcommerceReadAdapter {
       [idCliente],
     );
 
-    return filas.map((fila) => ({
+    return filas.map((fila) => this.mapearPedido(fila));
+  }
+
+  private mapearPedido(fila: Record<string, unknown>): EcomPedido {
+    return {
       idPedido: Number(fila.id_pedido),
       idCliente: Number(fila.id_cliente),
       fechaPedido: String(fila.fecha_pedido),
@@ -93,6 +97,43 @@ export class EcommerceReadAdapter {
         : null,
       comunaEntrega: fila.comuna_entrega ? String(fila.comuna_entrega) : null,
       metodoPago: fila.metodo_pago ? String(fila.metodo_pago) : null,
+    };
+  }
+
+  /** Pedidos de todos los clientes desde una fecha (detección automática 2B.1). */
+  async findPedidosRecientes(desde: string): Promise<EcomPedido[]> {
+    const filas = await this.query<Record<string, unknown>>(
+      `SELECT id_pedido, id_cliente, fecha_pedido, monto_total, estado,
+              direccion_entrega, comuna_entrega, metodo_pago
+         FROM ecommerce_ventas.ecom_pedido
+        WHERE fecha_pedido >= $1
+        ORDER BY fecha_pedido DESC, id_pedido DESC`,
+      [desde],
+    );
+    return filas.map((fila) => this.mapearPedido(fila));
+  }
+
+  /** Carritos con líneas creados antes de `antesDe` (detección 2B.1). */
+  async findCarritosAbandonados(antesDe: string): Promise<EcomCarrito[]> {
+    const filas = await this.query<Record<string, unknown>>(
+      `SELECT c.id_carrito, c.id_cliente, c.fecha_creacion,
+              COUNT(d.id_detalle_car)::int AS lineas,
+              COALESCE(SUM(d.cantidad), 0)::int AS unidades
+         FROM ecommerce_ventas.ecom_carrito c
+         JOIN ecommerce_ventas.ecom_detalle_carrito d
+           ON d.id_carrito = c.id_carrito
+        WHERE c.fecha_creacion < $1
+        GROUP BY c.id_carrito, c.id_cliente, c.fecha_creacion
+        HAVING COUNT(d.id_detalle_car) > 0
+        ORDER BY c.fecha_creacion ASC`,
+      [antesDe],
+    );
+    return filas.map((fila) => ({
+      idCarrito: Number(fila.id_carrito),
+      idCliente: Number(fila.id_cliente),
+      fechaCreacion: String(fila.fecha_creacion),
+      lineas: Number(fila.lineas),
+      unidades: Number(fila.unidades),
     }));
   }
 

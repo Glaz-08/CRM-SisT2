@@ -85,6 +85,27 @@ export class PostventaReadAdapter {
     }));
   }
 
+  /** Reclamos cerrados recientes para la detección automática 2B.1. */
+  async findReclamosCerrados(limite = 50): Promise<PostventaReclamo[]> {
+    const filas = await this.query<Record<string, unknown>>(
+      `SELECT id_reclamo, id_venta, id_cliente, motivo, estado
+         FROM postventa.reclamo
+        WHERE estado = 'Cerrado'
+        ORDER BY id_reclamo DESC
+        LIMIT $1`,
+      [limite],
+    );
+
+    return filas.map((fila) => ({
+      idReclamo: Number(fila.id_reclamo),
+      idVenta: Number(fila.id_venta),
+      idCliente: Number(fila.id_cliente),
+      motivo: String(fila.motivo ?? ''),
+      estado: String(fila.estado ?? ''),
+      estadoNormalizado: normalizarEstadoReclamo(String(fila.estado ?? '')),
+    }));
+  }
+
   async findKpiByReclamo(idReclamo: number): Promise<PostventaKpi | null> {
     const filas = await this.query<Record<string, unknown>>(
       `SELECT id_reclamo, id_venta, id_cliente, tipo_solicitud, estado_actual,

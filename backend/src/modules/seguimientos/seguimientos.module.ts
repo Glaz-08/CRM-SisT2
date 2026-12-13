@@ -28,6 +28,10 @@ import { SeguimientosService } from './seguimientos.service';
     AsignacionService,
     SeguimientosVencidosService,
   ],
-  exports: [SeguimientosService, ReglasSeguimientoService],
+  exports: [
+    SeguimientosService,
+    ReglasSeguimientoService,
+    AsignacionService,
+  ],
 })
 export class SeguimientosModule {}

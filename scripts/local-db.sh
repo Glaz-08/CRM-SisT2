@@ -15,6 +15,7 @@ SQL_FILES=(
   database/migrations/20261213_interacciones_tipificadas.sql
   database/migrations/20261213_clientes_tipo.sql
   database/migrations/20261213_seguimiento_resultado.sql
+  database/migrations/20261213_encuesta_recepcion.sql
   database/init/02_demo_data.sql
 )
 

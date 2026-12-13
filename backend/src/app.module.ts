@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
+import { AutomaticasModule } from './modules/automaticas/automaticas.module';
 import { databaseConfig } from './config/database.config';
 import { HealthDbModule } from './health/health-db.module';
 import { HealthModule } from './health/health.module';
@@ -31,6 +32,7 @@ import { SeguimientosModule } from './modules/seguimientos/seguimientos.module';
       useFactory: databaseConfig,
     }),
     AuthModule,
+    AutomaticasModule,
     HealthModule,
     HealthDbModule,
     CatalogosModule,
