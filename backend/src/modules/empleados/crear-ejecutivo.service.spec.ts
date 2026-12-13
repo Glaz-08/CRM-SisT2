@@ -23,6 +23,9 @@ function makeService(values: Record<string, string> = {}) {
       (key === 'RRHH_API_URL' ? 'http://rrhh' : fallback),
   } as unknown as ConfigService;
   const perfiles = {
+    query: jest
+      .fn()
+      .mockResolvedValue([{ tabla: 'crm.empleado_perfil' }]),
     upsert: jest.fn().mockResolvedValue({}),
   };
   return {

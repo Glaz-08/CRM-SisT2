@@ -46,6 +46,15 @@ export class CrearEjecutivoService {
         'RRHH_API_URL no está configurada en el CRM',
       );
     }
+    const tablas = await this.perfiles.query<
+      { tabla: string | null }[]
+    >("SELECT to_regclass('crm.empleado_perfil') AS tabla");
+    if (!tablas[0]?.tabla) {
+      throw new ServiceUnavailableException(
+        'Falta crm.empleado_perfil: aplica las migraciones del CRM antes de crear ejecutivos',
+      );
+    }
+
     const timeout = Number(this.config.get<string>('HTTP_TIMEOUT_MS', '5000'));
     const authorizationFinal =
       (await this.tokenDeServicio(baseUrl, timeout)) ?? authorization;
