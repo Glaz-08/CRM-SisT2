@@ -186,7 +186,7 @@ export function EntityPicker({
                 type="button"
                 disabled={actual === 0}
                 onClick={() => setPagina((p) => Math.max(0, p - 1))}
-                className={cx(button.secondary, 'px-3 py-1 text-xs disabled:opacity-40')}
+                className={button.small}
               >
                 Anterior
               </button>
@@ -197,7 +197,7 @@ export function EntityPicker({
                 type="button"
                 disabled={actual >= paginas - 1}
                 onClick={() => setPagina((p) => Math.min(paginas - 1, p + 1))}
-                className={cx(button.secondary, 'px-3 py-1 text-xs disabled:opacity-40')}
+                className={button.small}
               >
                 Siguiente
               </button>

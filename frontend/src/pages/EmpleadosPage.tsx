@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { formatDate } from '../api/date'
 import { endpoints } from '../api/endpoints'
 import { opcionesEmpleados } from '../api/pickers'
 import {
@@ -31,7 +32,7 @@ const ejecutivosColumns: Column<EmpleadoMaestro>[] = [
 const columns: Column<Awaited<ReturnType<typeof endpoints.empleados.perfiles.list>>[number]>[] = [
   { key: 'id', header: 'ID empleado', render: (row) => <span className="font-mono text-xs">{row.idEmpleado}</span> },
   { key: 'tipo', header: 'Perfil', render: (row) => (row.tipo === 'externo' ? 'Externo (Familia A)' : 'Interno (Familia B)') },
-  { key: 'fecha', header: 'Actualizado', render: (row) => new Date(row.fechaActualizacion).toLocaleDateString() },
+  { key: 'fecha', header: 'Actualizado', className: 'whitespace-nowrap', render: (row) => formatDate(row.fechaActualizacion) },
 ]
 
 /** Asignación de perfiles internos/externos: solo Administrador o CRM_ADMIN. */

@@ -131,7 +131,7 @@ export function DataTable<T>({
             type="button"
             disabled={pagina === 0}
             onClick={() => setPage((actual) => Math.max(0, actual - 1))}
-            className={cx(button.secondary, 'px-3 py-1 text-xs disabled:opacity-40')}
+            className={button.small}
           >
             Anterior
           </button>
@@ -144,7 +144,7 @@ export function DataTable<T>({
             onClick={() =>
               setPage((actual) => Math.min(totalPaginas - 1, actual + 1))
             }
-            className={cx(button.secondary, 'px-3 py-1 text-xs disabled:opacity-40')}
+            className={button.small}
           >
             Siguiente
           </button>

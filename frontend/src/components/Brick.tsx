@@ -17,7 +17,7 @@ const STUDS = [
 /** Ladrillo 2x2 en perspectiva; usa currentColor y sombras con opacidad. */
 export function Brick({ color, className }: BrickProps) {
   return (
-    <svg viewBox="0 0 160 125" aria-hidden="true" className={cx('h-auto w-1/2', brickColor[color], className)}>
+    <svg viewBox="0 0 160 125" aria-hidden="true" className={cx('h-auto w-6', brickColor[color], className)}>
       {/* caras laterales */}
       <path d="M20 55 L80 85 L80 120 L20 90 Z" fill="currentColor" />
       <path d="M20 55 L80 85 L80 120 L20 90 Z" fill="black" opacity="0.18" />

@@ -133,9 +133,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // el login de RRHH no los incluye, así que se refresca de inmediato.
       try {
         const me = await apiClient.get<AuthUser>('/auth/me')
-        const next: AuthSession = { accessToken: response.accessToken, user: me }
-        writeSession(next)
-        setSession(next)
+        if (me && (me.employeeId || me.idCliente)) {
+          const next: AuthSession = { accessToken: response.accessToken, user: me }
+          writeSession(next)
+          setSession(next)
+        }
       } catch {
         // Si /me falla, la sesión recién creada queda como respaldo.
       }

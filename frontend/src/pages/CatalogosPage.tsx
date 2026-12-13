@@ -101,7 +101,7 @@ function Fila({
         <button
           type="button"
           onClick={onEdit}
-          className={cx(button.secondary, 'px-3 py-1 text-xs')}
+          className={button.small}
         >
           Editar
         </button>
@@ -841,11 +841,7 @@ export function CatalogosPage() {
             key={item.id}
             type="button"
             onClick={() => setTab(item.id)}
-            className={cx(
-              button.secondary,
-              'px-3 py-1.5 text-sm',
-              tab === item.id && 'bg-panel-strong',
-            )}
+            className={tab === item.id ? button.tabActive : button.tab}
           >
             {item.label}
           </button>

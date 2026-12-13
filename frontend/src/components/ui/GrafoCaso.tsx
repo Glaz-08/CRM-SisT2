@@ -14,9 +14,9 @@ import { button } from '../../styles/ui'
 import { cx } from '../../styles/cx'
 
 const colores: Record<GrafoNodo['tipo'], string> = {
-  interaccion: '#fde8e4',
-  seguimiento: '#e3eefc',
-  cambio_estado: '#e5f6ea',
+  interaccion: '#fbeceb',
+  seguimiento: '#eef3fa',
+  cambio_estado: '#ecf5ef',
 }
 
 const elk = new ELK()
@@ -103,8 +103,8 @@ export function GrafoCaso({ grafo }: { grafo: Grafo }) {
           width: ANCHO,
           minHeight: ALTO,
           background: colores[nodo.tipo],
-          border: '1px solid #d8d4cc',
-          borderRadius: 12,
+          border: '1px solid #e3e6ea',
+          borderRadius: 10,
           padding: 8,
         },
       })),
@@ -126,8 +126,8 @@ export function GrafoCaso({ grafo }: { grafo: Grafo }) {
           target: arista.destino,
           label: etiqueta || undefined,
           labelStyle: { fontSize: 10 },
-          labelBgStyle: { fill: '#f7f5f0' },
-          style: { stroke: '#c9c2b5', strokeWidth: 1.5 },
+          labelBgStyle: { fill: '#f7f7f5' },
+          style: { stroke: '#cbd2da', strokeWidth: 1.5 },
         }
       }),
     [grafo],

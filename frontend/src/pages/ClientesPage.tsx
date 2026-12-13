@@ -32,12 +32,12 @@ const columns = (onView: (cliente: ClienteMaestro) => void): Column<ClienteMaest
     header: '',
     render: (cliente) => (
       <div className="flex gap-2">
-        <button type="button" onClick={() => onView(cliente)} className={cx(button.secondary, 'flex-none px-3 py-1.5 text-sm')}>
+        <button type="button" onClick={() => onView(cliente)} className={button.small}>
           Ver
         </button>
         <Link
           to={`/clientes/${cliente.idCliente}/ficha`}
-          className={cx(button.secondary, 'flex-none px-3 py-1.5 text-sm')}
+          className={button.small}
         >
           Ficha 360°
         </Link>
@@ -57,19 +57,19 @@ function ClienteDetalle({
     <>
     <dl className="mt-2 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
       <div>
-        <dt className="text-xs uppercase tracking-wide text-muted">ID</dt>
+        <dt className="text-xs font-semibold text-muted">ID</dt>
         <dd className="font-mono">{cliente.idCliente}</dd>
       </div>
       <div>
-        <dt className="text-xs uppercase tracking-wide text-muted">RUT</dt>
+        <dt className="text-xs font-semibold text-muted">RUT</dt>
         <dd>{cliente.rut || '—'}</dd>
       </div>
       <div>
-        <dt className="text-xs uppercase tracking-wide text-muted">Nombre</dt>
+        <dt className="text-xs font-semibold text-muted">Nombre</dt>
         <dd>{cliente.nombre || '—'}</dd>
       </div>
       <div>
-        <dt className="text-xs uppercase tracking-wide text-muted">Email</dt>
+        <dt className="text-xs font-semibold text-muted">Email</dt>
         <dd>{cliente.email ?? '—'}</dd>
       </div>
     </dl>

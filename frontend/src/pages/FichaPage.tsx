@@ -29,7 +29,7 @@ const reembolsoColumns: Column<PostventaReembolso>[] = [
     render: (row) => `$${row.montoReembolsado.toLocaleString('es-CL')}`,
   },
   { key: 'estado', header: 'Estado', render: (row) => row.estado },
-  { key: 'fecha', header: 'Solicitado', render: (row) => formatDateTime(row.fechaSolicitud) },
+  { key: 'fecha', header: 'Solicitado', className: 'whitespace-nowrap', render: (row) => formatDateTime(row.fechaSolicitud) },
 ]
 
 const cobroColumns: Column<CobroEcommerce>[] = [
@@ -37,7 +37,7 @@ const cobroColumns: Column<CobroEcommerce>[] = [
   { key: 'pedido', header: 'Pedido', render: (row) => <span className={table.mono}>#{row.idPedido}</span> },
   { key: 'metodo', header: 'Método', render: (row) => row.metodoPago },
   { key: 'referencia', header: 'Referencia', render: (row) => row.referenciaTransaccion },
-  { key: 'fecha', header: 'Confirmado', render: (row) => formatDateTime(row.fechaConfirmacion) },
+  { key: 'fecha', header: 'Confirmado', className: 'whitespace-nowrap', render: (row) => formatDateTime(row.fechaConfirmacion) },
 ]
 
 /** Ficha 360° del cliente: compras, envíos, reclamos, reembolsos y cobros (2C.3). */
@@ -85,7 +85,7 @@ export function FichaPage() {
     <>
       <PageHeader
         title={`${data.cliente.nombre || 'Cliente'} · Ficha 360°`}
-        description={`RUT ${data.cliente.rut || '—'} · alta ${data.cliente.fechaRegistro ?? '—'}`}
+        description={`RUT ${data.cliente.rut || '—'}, alta ${formatDate(data.cliente.fechaRegistro ?? '')}`}
         actions={
           <Link to="/clientes" className={button.secondary}>
             Volver a clientes
@@ -126,7 +126,7 @@ export function FichaPage() {
           </span>
           <span className={stat.detail}>
             {segmento
-              ? `Satisfacción ${segmento.satisfaccion} · Vigencia ${segmento.vigencia}`
+              ? `Satisfacción ${segmento.satisfaccion}, vigencia ${segmento.vigencia}`
               : 'Sin segmento calculado'}
           </span>
         </div>
@@ -143,7 +143,7 @@ export function FichaPage() {
                   <p className="font-display font-semibold">Pedido #{grupo.idPedido}</p>
                   <p className="text-sm text-muted">
                     {grupo.pedido
-                      ? `${formatDate(grupo.pedido.fechaPedido)} · $${grupo.pedido.montoTotal.toLocaleString('es-CL')} · ${grupo.pedido.estadoNormalizado}`
+                      ? `${formatDate(grupo.pedido.fechaPedido)}, $${grupo.pedido.montoTotal.toLocaleString('es-CL')}, ${grupo.pedido.estadoNormalizado}`
                       : 'Pedido no presente en E-Commerce'}
                   </p>
                 </div>
@@ -159,8 +159,8 @@ export function FichaPage() {
                   <ul className="mt-2 flex flex-col gap-1 text-xs">
                     {grupo.guias.map((guia) => (
                       <li key={guia.idGuia} className="rounded-lg bg-panel px-2 py-1">
-                        Guía {guia.numSeguimiento ?? guia.idGuia} · {guia.estadoActual}
-                        {guia.fechaEmision ? ` · ${formatDate(guia.fechaEmision)}` : ''}
+                        Guía {guia.numSeguimiento ?? guia.idGuia}, {guia.estadoActual}
+                        {guia.fechaEmision ? `, ${formatDate(guia.fechaEmision)}` : ''}
                       </li>
                     ))}
                   </ul>

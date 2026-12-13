@@ -176,7 +176,7 @@ export function ReportesPage() {
               <span className={stat.label}>Clientes potenciales</span>
               <span className={stat.value}>{kpis.data.clientesPotenciales}</span>
               <span className={stat.detail}>
-                {kpis.data.clientesPorSegmento.map((row) => `${row.tramo}: ${row.total}`).join(' · ')}
+                {kpis.data.clientesPorSegmento.map((row) => `${row.tramo}: ${row.total}`).join(', ')}
               </span>
             </div>
             <div className={stat.card}>

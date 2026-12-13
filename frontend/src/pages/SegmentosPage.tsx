@@ -69,31 +69,31 @@ export function SegmentosPage() {
 
       <div className={stat.grid}>
         <div className={stat.card}>
-          <p className="text-xs uppercase tracking-wide text-muted">Tipo de cliente más común</p>
+          <p className="text-xs font-semibold text-muted">Tipo de cliente más común</p>
           <p className="font-display text-2xl font-semibold">{promedio.data?.tipoCliente ?? '—'}</p>
         </div>
         <div className={stat.card}>
-          <p className="text-xs uppercase tracking-wide text-muted">Pedidos (mediana)</p>
+          <p className="text-xs font-semibold text-muted">Pedidos (mediana)</p>
           <p className="font-display text-2xl font-semibold">{promedio.data?.pedidos ?? '—'}</p>
         </div>
         <div className={stat.card}>
-          <p className="text-xs uppercase tracking-wide text-muted">Unidades por pedido (mediana)</p>
+          <p className="text-xs font-semibold text-muted">Unidades por pedido (mediana)</p>
           <p className="font-display text-2xl font-semibold">{promedio.data?.unidadesPorPedido ?? '—'}</p>
         </div>
         <div className={stat.card}>
-          <p className="text-xs uppercase tracking-wide text-muted">Ticket promedio (mediana)</p>
+          <p className="text-xs font-semibold text-muted">Ticket promedio (mediana)</p>
           <p className="font-display text-2xl font-semibold">
             {promedio.data ? `$${promedio.data.ticketPromedio.toLocaleString('es-CL')}` : '—'}
           </p>
         </div>
         <div className={stat.card}>
-          <p className="text-xs uppercase tracking-wide text-muted">Gasto total (mediana)</p>
+          <p className="text-xs font-semibold text-muted">Gasto total (mediana)</p>
           <p className="font-display text-2xl font-semibold">
             {promedio.data ? `$${promedio.data.gastoTotal.toLocaleString('es-CL')}` : '—'}
           </p>
         </div>
         <div className={stat.card}>
-          <p className="text-xs uppercase tracking-wide text-muted">Productos más comprados</p>
+          <p className="text-xs font-semibold text-muted">Productos más comprados</p>
           <p className="text-sm">
             {(promedio.data?.productosMasComprados ?? [])
               .map((producto) => `#${producto.idProducto} (${producto.unidades})`)

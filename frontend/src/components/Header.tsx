@@ -37,6 +37,13 @@ export function Header() {
         </Link>
 
         <nav aria-label="Módulos del CRM" className={header.nav}>
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) => cx(header.navLink, isActive && 'bg-white/15 text-stud')}
+          >
+            Panel
+          </NavLink>
           {mainModules.map((module) => (
             <NavLink
               key={module.id}
@@ -52,33 +59,35 @@ export function Header() {
           <ApiCheckDialog />
           {auth.user ? (
             <div className="flex items-center gap-3">
-              <div className="hidden items-center gap-2.5 sm:flex">
+              <div className="flex items-center gap-2.5">
                 <span
                   aria-hidden="true"
                   className="flex size-9 items-center justify-center rounded-full bg-stud font-display text-sm font-bold text-brick-dark"
                 >
                   {initials(auth.user.username)}
                 </span>
-                <span className="flex flex-col leading-tight text-white">
+                <span className="sr-only sm:hidden">{auth.user.username}</span>
+                <span className="hidden flex-col leading-tight text-white sm:flex">
                   <span className="max-w-40 truncate text-sm font-semibold">{auth.user.username}</span>
                   <span className="text-xs text-white/75">
                     {permissionLabel[auth.user.permission]}
                     {auth.user.tipo === 'empleado' && auth.user.perfil
-                      ? ` · ${auth.user.perfil === 'externo' ? 'Externo (A)' : 'Interno (B)'}`
+                      ? `, ${auth.user.perfil === 'externo' ? 'externo A' : 'interno B'}`
                       : ''}
-                    {auth.user.employeeId ? ` · #${auth.user.employeeId}` : ''}
+                    {auth.user.employeeId ? `, #${auth.user.employeeId}` : ''}
                   </span>
                 </span>
               </div>
               <button
                 type="button"
-                className="rounded-lg border border-white/40 px-3 py-1.5 text-sm font-semibold text-white outline-none transition-colors hover:bg-white hover:text-brick-dark focus-visible:ring-2 focus-visible:ring-stud"
+                className="rounded-lg border border-white/40 px-3 py-1.5 text-xs font-semibold text-white outline-none transition-colors hover:bg-white hover:text-brick-dark focus-visible:ring-2 focus-visible:ring-stud"
                 onClick={() => {
                   auth.logout()
                   navigate('/login', { replace: true })
                 }}
               >
-                Cerrar sesión
+                <span className="hidden sm:inline">Cerrar sesión</span>
+                <span className="sm:hidden">Salir</span>
               </button>
             </div>
           ) : null}

@@ -3,8 +3,6 @@ import { crmId, type CrmModule } from '../data/modules'
 import { card } from '../styles/ui'
 import { Brick } from './Brick'
 
-const STUD_COUNT = 4
-
 type ModuleCardProps = {
   module: CrmModule
   count: number | null | 'error' | undefined
@@ -22,26 +20,21 @@ export function ModuleCard({ module, count }: ModuleCardProps) {
   return (
     <Link
       to={module.path}
-      className="group block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-brick focus-visible:ring-offset-2"
+      className="group block h-full rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-brick focus-visible:ring-offset-2"
     >
       <article id={crmId(module.id)} className={card.base}>
-        <div aria-hidden="true" className={card.studs}>
-          {Array.from({ length: STUD_COUNT }, (_, i) => (
-            <span key={i} className={card.stud} />
-          ))}
-        </div>
-        <div className={card.media}>
-          <Brick color={module.color} />
-        </div>
-        <div className={card.body}>
-          <h2 className={card.title}>{module.name}</h2>
-          <p className={card.text}>{module.description}</p>
-          <div className={card.footer}>
-            <span className={card.count}>{countLabel(module, count)}</span>
-            <span aria-hidden="true" className={card.cta}>
-              Abrir →
-            </span>
+        <div className={card.head}>
+          <div className={card.media}>
+            <Brick color={module.color} />
           </div>
+          <h2 className={card.title}>{module.name}</h2>
+        </div>
+        <p className={card.text}>{module.description}</p>
+        <div className={card.footer}>
+          <span className={card.count}>{countLabel(module, count)}</span>
+          <span aria-hidden="true" className={card.cta}>
+            Abrir
+          </span>
         </div>
       </article>
     </Link>

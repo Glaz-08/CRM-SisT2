@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { formatDate, todayInSantiago } from '../api/date'
+import { formatDate, formatDateTime, todayInSantiago } from '../api/date'
 import { endpoints } from '../api/endpoints'
 import { opcionesClientes, opcionesInteracciones } from '../api/pickers'
 import { useAuth } from '../auth/AuthContext'
@@ -141,6 +141,7 @@ export function SeguimientosPage() {
     {
       key: 'fecha',
       header: 'Programado',
+      className: 'whitespace-nowrap',
       render: (row) => formatDate(row.fechaProgramada),
     },
     {
@@ -192,7 +193,7 @@ export function SeguimientosPage() {
             void detail.run(row.idSeguimientoCrm)
             void historial.run(row.idSeguimientoCrm)
           }}
-          className={cx(button.secondary, 'flex-none px-3 py-1.5 text-sm')}
+          className={button.small}
         >
           Ver
         </button>
@@ -482,47 +483,47 @@ function SeguimientoDetail({
     <div className="flex flex-col gap-4">
       <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
         <div>
-          <dt className="text-xs uppercase tracking-wide text-muted">Interacción</dt>
+          <dt className="text-xs font-semibold text-muted">Interacción</dt>
           <dd className="font-mono">#{seguimiento.idInteraccion}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wide text-muted">Cliente</dt>
+          <dt className="text-xs font-semibold text-muted">Cliente</dt>
           <dd className="font-mono">{seguimiento.interaccion?.idCliente ?? '—'}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wide text-muted">Responsable</dt>
+          <dt className="text-xs font-semibold text-muted">Responsable</dt>
           <dd className="font-mono">{seguimiento.interaccion?.idEmpleado ?? '—'}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wide text-muted">Fecha programada</dt>
+          <dt className="text-xs font-semibold text-muted">Fecha programada</dt>
           <dd>{formatDate(seguimiento.fechaProgramada)}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wide text-muted">Estado</dt>
+          <dt className="text-xs font-semibold text-muted">Estado</dt>
           <dd>
             <StatusBadge estado={estado?.codigo ?? 'pendiente'} />
           </dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wide text-muted">Acción del catálogo</dt>
+          <dt className="text-xs font-semibold text-muted">Acción del catálogo</dt>
           <dd>{accion?.nombre ?? (seguimiento.idAccion ? `Acción ${seguimiento.idAccion}` : '—')}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wide text-muted">Prioridad</dt>
+          <dt className="text-xs font-semibold text-muted">Prioridad</dt>
           <dd>{seguimiento.prioridad}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wide text-muted">Vencimiento</dt>
+          <dt className="text-xs font-semibold text-muted">Vencimiento</dt>
           <dd>{seguimiento.fechaVencimiento ? formatDate(seguimiento.fechaVencimiento) : '—'}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wide text-muted">Asignado / intentos</dt>
+          <dt className="text-xs font-semibold text-muted">Asignado / intentos</dt>
           <dd>
             {seguimiento.idEmpleadoAsignado ?? '—'} · {seguimiento.intentos}
           </dd>
         </div>
         <div className="sm:col-span-2">
-          <dt className="text-xs uppercase tracking-wide text-muted">Acción requerida</dt>
+          <dt className="text-xs font-semibold text-muted">Acción requerida</dt>
           <dd className="leading-relaxed">{seguimiento.accionRequerida}</dd>
         </div>
       </dl>
@@ -539,7 +540,7 @@ function SeguimientoDetail({
                   {cambio.estadoAnterior ?? 'inicial'} → {cambio.estadoNuevo}
                 </p>
                 <p className="text-xs text-muted">
-                  {new Date(cambio.fecha).toLocaleString()} · responsable {cambio.responsable}
+                  {formatDateTime(cambio.fecha)}, responsable {cambio.responsable}
                 </p>
               </li>
             ))}

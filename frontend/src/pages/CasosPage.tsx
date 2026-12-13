@@ -20,7 +20,7 @@ type Consulta = { idCliente: number; filtros: ListCasosFilters }
 
 const columns = (onGrafo: (row: CasoCliente) => void): Column<CasoCliente>[] => [
   { key: 'id', header: 'Caso', render: (row) => <span className="font-mono text-xs">#{row.idInteraccion}</span> },
-  { key: 'fecha', header: 'Fecha', render: (row) => formatDate(row.fecha) },
+  { key: 'fecha', header: 'Fecha', className: 'whitespace-nowrap', render: (row) => formatDate(row.fecha) },
   { key: 'tipo', header: 'Proceso', render: (row) => `${row.tipoNombre} (${row.familia})` },
   { key: 'canal', header: 'Canal', render: (row) => row.canal },
   {
@@ -51,7 +51,7 @@ const columns = (onGrafo: (row: CasoCliente) => void): Column<CasoCliente>[] => 
       <button
         type="button"
         onClick={() => onGrafo(row)}
-        className={cx(button.secondary, 'flex-none px-3 py-1.5 text-sm')}
+        className={button.small}
       >
         Grafo
       </button>

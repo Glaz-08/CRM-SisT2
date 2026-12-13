@@ -35,14 +35,14 @@ function StatusItem({ label, okLabel, loading, error, ok, onRetry }: StatusItemP
   const status = loading ? 'Verificando…' : healthy ? okLabel : 'No disponible'
 
   return (
-    <div className="flex flex-1 items-center gap-3 rounded-2xl bg-panel px-4 py-3">
+    <div className="flex flex-1 items-center gap-3 rounded-xl border border-line bg-white px-4 py-3">
       <span aria-hidden="true" className={cx('size-2.5 shrink-0 rounded-full', tone)} />
       <div className="flex flex-1 flex-col leading-tight">
-        <span className="font-display text-xs uppercase tracking-wide text-muted">{label}</span>
-        <span className="font-display font-semibold text-ink">{status}</span>
+        <span className="text-xs font-semibold text-muted">{label}</span>
+        <span className="font-display font-bold text-ink">{status}</span>
       </div>
       {!loading && !healthy && (
-        <button type="button" onClick={onRetry} className={cx(button.secondary, 'flex-none px-3 py-1.5 text-sm')}>
+        <button type="button" onClick={onRetry} className={button.small}>
           Reintentar
         </button>
       )}
@@ -93,7 +93,7 @@ export function DashboardPage() {
 
       <section className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <h2 className="font-display text-2xl font-semibold text-ink">Módulos</h2>
+          <h2 className="font-display text-2xl font-extrabold tracking-tight text-ink">Módulos</h2>
           <p className={text.lead}>Accede a cada área de trabajo del CRM.</p>
         </div>
 
@@ -116,15 +116,15 @@ export function DashboardPage() {
       </section>
 
       <section className="flex flex-col gap-3 border-t border-panel-strong pt-6">
-        <h2 className="font-display text-lg font-semibold text-ink">Herramientas</h2>
+        <h2 className="font-display text-lg font-extrabold tracking-tight text-ink">Herramientas</h2>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {toolModules.map((module) => (
             <li key={module.id}>
               <Link
                 to={module.path}
-                className="flex h-full flex-col gap-1 rounded-2xl border border-panel-strong bg-white px-4 py-3 outline-none transition-colors hover:border-brick/40 hover:bg-panel/50 focus-visible:ring-2 focus-visible:ring-brick"
+                className="flex h-full flex-col gap-1 rounded-xl border border-line bg-white px-4 py-3 outline-none transition-colors hover:border-brick/40 hover:bg-panel/50 focus-visible:ring-2 focus-visible:ring-brick"
               >
-                <span className="font-display font-semibold text-ink">{module.name}</span>
+                <span className="font-display font-bold text-ink">{module.name}</span>
                 <span className="text-sm text-muted">{module.description}</span>
               </Link>
             </li>

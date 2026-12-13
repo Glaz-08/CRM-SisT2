@@ -79,7 +79,7 @@ const columns = (
     header: 'ID',
     render: (row) => <span className={table.mono}>{row.idInteraccion}</span>,
   },
-  { key: 'fecha', header: 'Fecha', render: (row) => formatDate(row.fecha) },
+  { key: 'fecha', header: 'Fecha', className: 'whitespace-nowrap', render: (row) => formatDate(row.fecha) },
   { key: 'cliente', header: 'Cliente', render: (row) => <span className={table.mono}>{row.idCliente}</span> },
   { key: 'empleado', header: 'Responsable', render: (row) => <span className={table.mono}>{row.idEmpleado}</span> },
   { key: 'canal', header: 'Canal', render: (row) => nombreCanal(canales, row.idCanal) },
@@ -98,7 +98,7 @@ const columns = (
     key: 'actions',
     header: '',
     render: (row) => (
-      <button type="button" onClick={() => onView(row)} className={cx(button.secondary, 'flex-none px-3 py-1.5 text-sm')}>
+      <button type="button" onClick={() => onView(row)} className={button.small}>
         Ver
       </button>
     ),
@@ -465,28 +465,28 @@ function InteraccionDetail({
     <div className="flex flex-col gap-4">
       <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
         <div>
-          <dt className="text-xs uppercase tracking-wide text-muted">Cliente</dt>
+          <dt className="text-xs font-semibold text-muted">Cliente</dt>
           <dd className="font-mono">{interaccion.idCliente}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wide text-muted">Responsable</dt>
+          <dt className="text-xs font-semibold text-muted">Responsable</dt>
           <dd className="font-mono">{interaccion.idEmpleado}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wide text-muted">Fecha</dt>
+          <dt className="text-xs font-semibold text-muted">Fecha</dt>
           <dd>{formatDate(interaccion.fecha)}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wide text-muted">Canal</dt>
+          <dt className="text-xs font-semibold text-muted">Canal</dt>
           <dd>{nombreCanal(canales, interaccion.idCanal)}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wide text-muted">Tipo</dt>
+          <dt className="text-xs font-semibold text-muted">Tipo</dt>
           <dd>{tipos.find((tipo) => tipo.idTipo === interaccion.idTipo)?.nombre ?? `Tipo ${interaccion.idTipo}`}</dd>
         </div>
         {interaccion.idResultado != null && (
           <div>
-            <dt className="text-xs uppercase tracking-wide text-muted">Resultado</dt>
+            <dt className="text-xs font-semibold text-muted">Resultado</dt>
             <dd>
               {resultados.find((resultado) => resultado.idResultado === interaccion.idResultado)?.nombre ??
                 `Resultado ${interaccion.idResultado}`}
@@ -494,7 +494,7 @@ function InteraccionDetail({
           </div>
         )}
         <div className="sm:col-span-2">
-          <dt className="text-xs uppercase tracking-wide text-muted">Detalle</dt>
+          <dt className="text-xs font-semibold text-muted">Detalle</dt>
           <dd className="leading-relaxed">{interaccion.detalle}</dd>
         </div>
       </dl>

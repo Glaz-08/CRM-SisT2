@@ -8,28 +8,40 @@
  * Las combinaciones de clases reutilizables viven en src/styles/ui.ts.
  */
 @theme {
-  --color-brick: #e8312f;
-  --color-brick-dark: #a8161b;
-  --color-stud: #ffc629;
+  --color-brick: #c8102e;
+  --color-brick-dark: #94101f;
+  --color-stud: #f2b705;
   --color-ink: #1d2433;
   --color-muted: #5b6577;
-  --color-panel: #e9edf2;
-  --color-panel-strong: #c9d2dc;
-  --color-search: #a3a6ab;
+  --color-panel: #f4f5f7;
+  --color-panel-strong: #d9dee5;
+  --color-canvas: #f7f7f5;
+  --color-line: #e3e6ea;
 
-  --color-lego-red: #d9262c;
-  --color-lego-blue: #1f5fae;
-  --color-lego-yellow: #f5b70f;
-  --color-lego-green: #2b8a45;
-  --color-lego-orange: #f07a1d;
+  --color-lego-red: #c8102e;
+  --color-lego-blue: #245f9e;
+  --color-lego-yellow: #d09a12;
+  --color-lego-green: #2c7a4b;
+  --color-lego-orange: #c4661e;
 
-  --font-display: 'Fredoka Variable', 'Fredoka', ui-rounded, system-ui, sans-serif;
+  --font-brand: 'Fredoka Variable', 'Fredoka', ui-rounded, system-ui, sans-serif;
+  --font-display: 'Nunito Variable', 'Nunito', system-ui, sans-serif;
   --font-body: 'Nunito Variable', 'Nunito', system-ui, sans-serif;
 }
 
 @layer base {
   html {
-    @apply bg-white font-body text-ink antialiased;
+    @apply bg-canvas font-body text-ink antialiased;
+  }
+
+  body {
+    @apply min-h-screen;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
 
   code {
