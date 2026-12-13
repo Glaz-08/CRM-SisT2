@@ -18,6 +18,7 @@ SQL_FILES=(
   database/migrations/20261213_encuesta_recepcion.sql
   database/migrations/20261213_historial_origen.sql
   database/migrations/20261213_segmentacion.sql
+  database/migrations/20261213_parametros_potencial.sql
   database/init/03_external_stubs.sql
   database/init/02_demo_data.sql
   database/init/04_demo_full.sql

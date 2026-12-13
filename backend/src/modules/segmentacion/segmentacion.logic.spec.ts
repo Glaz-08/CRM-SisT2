@@ -9,13 +9,29 @@ import {
   mediana,
   parametrosDesde,
   type MetricasCliente,
+  type Umbrales,
 } from './segmentacion.logic';
 
 const parametros = parametrosDesde([
-  { clave: 'dias_inactividad', valor: 90 },
-  { clave: 'dias_cliente_nuevo', valor: 7 },
-  { clave: 'min_pedidos_clasificacion', valor: 3 },
+  { clave: 'dias_cliente_nuevo', valor: 30, modo: 'FIJO' },
+  { clave: 'dias_umbral_inactividad', valor: 90, modo: 'FIJO' },
+  { clave: 'min_ordenes_recurrente', valor: 2, modo: 'FIJO' },
+  { clave: 'umbral_ticket_bajo', valor: 20000, modo: 'FIJO' },
+  { clave: 'umbral_ticket_alto', valor: 50000, modo: 'FIJO' },
+  { clave: 'umbral_volumen_bajo', valor: 2, modo: 'FIJO' },
+  { clave: 'umbral_volumen_alto', valor: 5, modo: 'FIJO' },
+  { clave: 'umbral_frecuencia_baja', valor: 1, modo: 'FIJO' },
+  { clave: 'umbral_frecuencia_alta', valor: 2, modo: 'FIJO' },
 ]);
+
+const umbrales: Umbrales = {
+  ticketBajo: 20000,
+  ticketAlto: 50000,
+  volumenBajo: 2,
+  volumenAlto: 5,
+  frecuenciaBaja: 1,
+  frecuenciaAlta: 2,
+};
 
 const metricas = (parcial: Partial<MetricasCliente> = {}): MetricasCliente => ({
   pedidos: 4,
@@ -34,25 +50,37 @@ const metricas = (parcial: Partial<MetricasCliente> = {}): MetricasCliente => ({
 });
 
 describe('parametrosDesde', () => {
-  it('usa los valores del catálogo y deja defaults para claves faltantes', () => {
-    const p = parametrosDesde([
-      { clave: 'ticket_alto', valor: '40000' },
-    ]);
-    expect(p.ticketAlto).toBe(40000);
-    expect(p.diasInactividad).toBe(90);
-    expect(p.pesoSatisfaccion).toBe(0.35);
+  it('usa los pesos y defaults aprobados 35/30/20/15', () => {
+    const p = parametrosDesde([{ clave: 'umbral_ticket_alto', valor: '40000' }]);
+    expect(p.umbralTicketAlto).toBe(40000);
+    expect(p.pesoPoderAdquisitivo).toBe(0.35);
+    expect(p.pesoSatisfaccion).toBe(0.3);
+    expect(p.pesoFrecuencia).toBe(0.2);
+    expect(p.pesoVolumen).toBe(0.15);
+    expect(p.vigenciaActivo).toBe(1);
+    expect(p.vigenciaSinCompras).toBe(0);
+    expect(p.umbralPotencialMedio).toBe(55);
+    expect(p.umbralPotencialAlto).toBe(80);
   });
 });
 
 describe('clasificación por dimensiones (2D.3)', () => {
-  it('exige el mínimo de pedidos para satisfacción, volumen y poder', () => {
-    const pocos = metricas({ pedidos: 2 });
+  it('exige el mínimo de órdenes recurentes para satisfacción, volumen y poder', () => {
+    const pocos = metricas({ pedidos: 1 });
     expect(clasificarSatisfaccion(pocos, parametros)).toBe('Sin datos');
-    expect(clasificarVolumen(pocos, parametros)).toBe('Sin datos');
-    expect(clasificarPoderAdquisitivo(pocos, parametros)).toBe('Sin datos');
+    expect(clasificarVolumen(pocos, parametros, umbrales)).toBe('Sin datos');
+    expect(clasificarPoderAdquisitivo(pocos, parametros, umbrales)).toBe(
+      'Sin datos',
+    );
   });
 
-  it('castiga tasa de reclamos y entregas fallidas', () => {
+  it('puntúa satisfacción con reclamos, atrasos y horas de resolución', () => {
+    expect(clasificarSatisfaccion(metricas(), parametros)).toBe(
+      'muy_satisfecho',
+    );
+    expect(
+      clasificarSatisfaccion(metricas({ reclamos: 1 }), parametros),
+    ).toBe('satisfecho');
     expect(
       clasificarSatisfaccion(
         metricas({
@@ -62,63 +90,106 @@ describe('clasificación por dimensiones (2D.3)', () => {
         }),
         parametros,
       ),
-    ).toBe('Baja');
-    expect(
-      clasificarSatisfaccion(metricas({ entregasFallidas: 5 }), parametros),
-    ).toBe('Media');
-    expect(clasificarSatisfaccion(metricas(), parametros)).toBe('Alta');
+    ).toBe('insatisfecho');
   });
 
   it('clasifica volumen, frecuencia y poder con sus umbrales', () => {
-    expect(clasificarVolumen(metricas({ unidades: 20 }), parametros)).toBe('Alta');
-    expect(clasificarVolumen(metricas({ unidades: 8 }), parametros)).toBe('Media');
-    expect(clasificarVolumen(metricas({ unidades: 4 }), parametros)).toBe('Baja');
-
     expect(
-      clasificarFrecuencia(metricas({ primeraCompra: '2026-11-01' }), parametros, '2026-12-13'),
+      clasificarVolumen(metricas({ unidades: 20 }), parametros, umbrales),
     ).toBe('Alta');
     expect(
-      clasificarFrecuencia(metricas({ pedidos: 2, primeraCompra: '2026-01-01' }), parametros, '2026-12-13'),
-    ).toBe('Baja');
-
-    expect(clasificarPoderAdquisitivo(metricas(), parametros)).toBe('Alta');
-    expect(
-      clasificarPoderAdquisitivo(metricas({ ticketPromedio: 25000 }), parametros),
+      clasificarVolumen(metricas({ unidades: 8 }), parametros, umbrales),
     ).toBe('Media');
     expect(
-      clasificarPoderAdquisitivo(metricas({ ticketPromedio: 5000 }), parametros),
+      clasificarVolumen(metricas({ unidades: 4 }), parametros, umbrales),
+    ).toBe('Baja');
+
+    expect(
+      clasificarFrecuencia(
+        metricas({ primeraCompra: '2026-11-01' }),
+        umbrales,
+        '2026-12-13',
+      ),
+    ).toBe('Alta');
+    expect(
+      clasificarFrecuencia(
+        metricas({ pedidos: 2, primeraCompra: '2026-01-01' }),
+        umbrales,
+        '2026-12-13',
+      ),
+    ).toBe('Baja');
+
+    expect(
+      clasificarPoderAdquisitivo(metricas(), parametros, umbrales),
+    ).toBe('Alta');
+    expect(
+      clasificarPoderAdquisitivo(
+        metricas({ ticketPromedio: 25000 }),
+        parametros,
+        umbrales,
+      ),
+    ).toBe('Media');
+    expect(
+      clasificarPoderAdquisitivo(
+        metricas({ ticketPromedio: 5000 }),
+        parametros,
+        umbrales,
+      ),
     ).toBe('Baja');
   });
 
-  it('clasifica vigencia con Nuevo, Activo, Inactivo y Sin compras (P5)', () => {
+  it('aplica la precedencia Sin compras → Nuevo → Activo → Inactivo', () => {
     expect(
-      clasificarVigencia(metricas({ pedidos: 0, ultimaCompra: null }), parametros, '2026-12-13'),
+      clasificarVigencia(
+        metricas({ pedidos: 0, ultimaCompra: null }),
+        parametros,
+        '2026-12-13',
+      ),
     ).toBe('Sin compras');
     expect(
       clasificarVigencia(
-        metricas({ fechaRegistro: '2026-12-10', ultimaCompra: '2026-12-10' }),
+        metricas({ primeraCompra: '2026-12-10', ultimaCompra: '2026-12-10' }),
         parametros,
         '2026-12-13',
       ),
     ).toBe('Nuevo');
     expect(
-      clasificarVigencia(metricas({ ultimaCompra: '2026-12-01' }), parametros, '2026-12-13'),
+      clasificarVigencia(
+        metricas({ ultimaCompra: '2026-12-01' }),
+        parametros,
+        '2026-12-13',
+      ),
     ).toBe('Activo');
     expect(
-      clasificarVigencia(metricas({ ultimaCompra: '2026-01-01' }), parametros, '2026-12-13'),
+      clasificarVigencia(
+        metricas({ ultimaCompra: '2026-01-01' }),
+        parametros,
+        '2026-12-13',
+      ),
+    ).toBe('Inactivo');
+  });
+
+  it('no considera activo a quien no alcanza las órdenes recurrentes', () => {
+    expect(
+      clasificarVigencia(
+        metricas({ pedidos: 1, primeraCompra: '2026-01-01', ultimaCompra: '2026-12-01' }),
+        parametros,
+        '2026-12-13',
+      ),
     ).toBe('Inactivo');
   });
 });
 
 describe('índice de potencial (2D.4)', () => {
-  it('aplica los pesos 35/35/20/10', () => {
+  it('aplica los pesos 35/30/20/15 y W_vig', () => {
     expect(
       indicePotencial(
         {
-          satisfaccion: 'Alta',
+          satisfaccion: 'muy_satisfecho',
           volumen: 'Alta',
           poderAdquisitivo: 'Alta',
           frecuencia: 'Alta',
+          vigencia: 'Activo',
         },
         parametros,
       ),
@@ -127,27 +198,81 @@ describe('índice de potencial (2D.4)', () => {
     expect(
       indicePotencial(
         {
-          satisfaccion: 'Alta',
+          satisfaccion: 'satisfecho',
           volumen: 'Media',
-          poderAdquisitivo: 'Baja',
-          frecuencia: 'Sin datos',
+          poderAdquisitivo: 'Alta',
+          frecuencia: 'Baja',
+          vigencia: 'Activo',
         },
         parametros,
       ),
-    ).toBe(60);
+    ).toBe(66);
+
+    expect(
+      indicePotencial(
+        {
+          satisfaccion: 'muy_satisfecho',
+          volumen: 'Alta',
+          poderAdquisitivo: 'Alta',
+          frecuencia: 'Alta',
+          vigencia: 'Nuevo',
+        },
+        parametros,
+      ),
+    ).toBe(80);
+
+    expect(
+      indicePotencial(
+        {
+          satisfaccion: 'muy_satisfecho',
+          volumen: 'Alta',
+          poderAdquisitivo: 'Alta',
+          frecuencia: 'Alta',
+          vigencia: 'Sin compras',
+        },
+        parametros,
+      ),
+    ).toBe(0);
   });
 
   it('calcula el segmento completo y su tramo', () => {
-    const segmento = calcularSegmento(metricas(), parametros, '2026-12-13');
+    const segmento = calcularSegmento(
+      metricas(),
+      parametros,
+      umbrales,
+      '2026-12-13',
+    );
     expect(segmento).toMatchObject({
-      satisfaccion: 'Alta',
+      satisfaccion: 'muy_satisfecho',
       volumen: 'Media',
       poderAdquisitivo: 'Alta',
       vigencia: 'Activo',
       indicePotencial: 78,
-      tramo: 'alto',
+      tramo: 'medio',
       esPotencial: true,
     });
+  });
+
+  it('bloquea como potencial a un cliente insatisfecho', () => {
+    const segmento = calcularSegmento(
+      metricas({
+        pedidos: 6,
+        unidades: 30,
+        reclamos: 2,
+        entregasFallidas: 1,
+        diasResolucionPromedio: 5,
+        primeraCompra: '2026-10-01',
+        ultimaCompra: '2026-12-10',
+      }),
+      parametros,
+      umbrales,
+      '2026-12-13',
+    );
+    expect(segmento.satisfaccion).toBe('insatisfecho');
+    expect(segmento.indicePotencial).toBeGreaterThanOrEqual(
+      parametros.umbralPotencialMedio,
+    );
+    expect(segmento.esPotencial).toBe(false);
   });
 });
 

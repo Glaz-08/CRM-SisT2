@@ -34,7 +34,11 @@ import type {
   LogisticaTrackingResponse,
   MockEventsResponse,
   MockReceiverResponse,
+  ParametrosPotencial,
+  PreviewParametros,
   ResumenReporte,
+  RespuestaParametros,
+  ResultadoParametros,
   SegmentoCliente,
   RespuestaEncuesta,
   Seguimiento,
@@ -255,6 +259,15 @@ export const endpoints = {
     clientes: () => apiClient.get<SegmentoCliente[]>('/segmentacion/clientes'),
     clientePromedio: () =>
       apiClient.get<ClientePromedio>('/segmentacion/cliente-promedio'),
+    parametros: () =>
+      apiClient.get<RespuestaParametros>('/segmentacion/parametros'),
+    previsualizarParametros: (parametros: Partial<ParametrosPotencial>) =>
+      apiClient.post<PreviewParametros>(
+        '/segmentacion/parametros/preview',
+        parametros,
+      ),
+    actualizarParametros: (parametros: Partial<ParametrosPotencial>) =>
+      apiClient.patch<ResultadoParametros>('/segmentacion/parametros', parametros),
     recalcular: () =>
       apiClient.post<{ clientes: number; fecha: string }>('/segmentacion/recalcular'),
   },

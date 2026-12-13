@@ -6,10 +6,18 @@ import { SegmentacionService } from './segmentacion.service';
 
 function makeService() {
   const query = jest.fn((sql: string) => {
+    if (sql.includes('FROM crm.parametro_hist')) {
+      return Promise.resolve([
+        {
+          fecha: '2026-12-13T12:00:00.000Z',
+          responsable: 'Empleado #29',
+        },
+      ]);
+    }
     if (sql.includes('FROM crm.parametro')) {
       return Promise.resolve([
-        { clave: 'dias_inactividad', valor: '90' },
-        { clave: 'min_pedidos_clasificacion', valor: '3' },
+        { clave: 'dias_umbral_inactividad', valor: '90', modo: 'FIJO' },
+        { clave: 'min_ordenes_recurrente', valor: '2', modo: 'FIJO' },
       ]);
     }
     if (sql.includes("t.codigo = 'entrega_fallida'")) {
@@ -69,7 +77,12 @@ function makeService() {
     }
     return Promise.resolve([]);
   });
-  const dataSource = { query } as unknown as DataSource;
+  const dataSource = {
+    query,
+    transaction: async (
+      callback: (manager: { query: typeof query }) => Promise<unknown>,
+    ) => callback({ query }),
+  } as unknown as DataSource;
   const maestros = {
     findAllClientes: jest.fn().mockResolvedValue([
       {
@@ -148,5 +161,76 @@ describe('SegmentacionService', () => {
       tipoCliente: 'Persona',
       productosMasComprados: [{ idProducto: 3, unidades: 10 }],
     });
+  });
+
+  it('devuelve los parámetros y la última actualización auditable', async () => {
+    const { service } = makeService();
+
+    await expect(service.getParametros()).resolves.toMatchObject({
+      parametros: { pesoPoderAdquisitivo: 0.35, umbralPotencialAlto: 80 },
+      ultimaActualizacion: {
+        fecha: '2026-12-13T12:00:00.000Z',
+        responsable: 'Empleado #29',
+      },
+    });
+  });
+
+  it('previsualiza sin guardar ni auditar (vista previa)', async () => {
+    const { service, query } = makeService();
+
+    const preview = await service.previsualizarParametros({
+      umbralPotencialMedio: 70,
+    });
+
+    expect(preview.clientes).toHaveLength(2);
+    expect(preview.pierdenPotencial).toBe(1);
+    expect(
+      query.mock.calls.some(([sql]) =>
+        String(sql).startsWith('INSERT INTO crm.parametro'),
+      ),
+    ).toBe(false);
+  });
+
+  it('rechaza pesos que no suman 100%', async () => {
+    const { service, query } = makeService();
+
+    await expect(
+      service.actualizarParametros(
+        { pesoPoderAdquisitivo: 0.5 },
+        'Empleado #29',
+      ),
+    ).rejects.toThrow('Los pesos deben sumar 100%');
+    expect(
+      query.mock.calls.some(([sql]) =>
+        String(sql).startsWith('INSERT INTO crm.parametro'),
+      ),
+    ).toBe(false);
+  });
+
+  it('guarda el cambio y escribe la auditoría en una transacción', async () => {
+    const { service, query } = makeService();
+
+    const resultado = await service.actualizarParametros(
+      { umbralPotencialAlto: 90 },
+      'Empleado #29',
+    );
+
+    expect(resultado).toMatchObject({
+      cambios: 1,
+      clientes: 2,
+      parametros: { umbralPotencialAlto: 90 },
+    });
+    const historial = query.mock.calls.filter(([sql]) =>
+      String(sql).startsWith('INSERT INTO crm.parametro_hist'),
+    );
+    expect(historial).toHaveLength(1);
+    expect(historial[0][1]).toEqual([
+      'umbral_potencial_alto',
+      80,
+      90,
+      null,
+      null,
+      'Empleado #29',
+    ]);
   });
 });

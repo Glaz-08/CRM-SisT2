@@ -2,6 +2,18 @@ import { Injectable, Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { MaestroNoDisponibleError } from '../../common/ports/maestro.port';
 
+/**
+ * `pg` entrega las columnas `date` como Date a medianoche local; `String(date)`
+ * no es ISO y rompe los cálculos de días. Se normaliza a `YYYY-MM-DD`.
+ */
+const fechaSolo = (valor: unknown): string | null => {
+  if (!valor) return null;
+  const fecha = valor instanceof Date ? valor : new Date(String(valor));
+  return Number.isNaN(fecha.getTime())
+    ? null
+    : fecha.toISOString().slice(0, 10);
+};
+
 export type EstadoPedidoEcom =
   | 'recibida'
   | 'pendiente'
@@ -102,7 +114,7 @@ export class EcommerceReadAdapter {
     return {
       idPedido: Number(fila.id_pedido),
       idCliente: Number(fila.id_cliente),
-      fechaPedido: String(fila.fecha_pedido),
+      fechaPedido: fechaSolo(fila.fecha_pedido) ?? '',
       montoTotal: Number(fila.monto_total),
       estado: String(fila.estado ?? ''),
       estadoNormalizado: normalizarEstadoPedido(String(fila.estado ?? '')),
@@ -174,8 +186,8 @@ export class EcommerceReadAdapter {
       pedidos: Number(fila.pedidos),
       unidades: Number(fila.unidades),
       gastoTotal: Number(fila.gasto),
-      primeraCompra: fila.primera ? String(fila.primera) : null,
-      ultimaCompra: fila.ultima ? String(fila.ultima) : null,
+      primeraCompra: fechaSolo(fila.primera),
+      ultimaCompra: fechaSolo(fila.ultima),
     }));
   }
 

@@ -2,9 +2,25 @@ import {
   calcularSegmento,
   parametrosDesde,
   type MetricasCliente,
+  type Umbrales,
 } from './segmentacion.logic';
 
-const parametros = parametrosDesde([]);
+const parametros = parametrosDesde([
+  { clave: 'umbral_ticket_bajo', valor: 20000, modo: 'FIJO' },
+  { clave: 'umbral_ticket_alto', valor: 50000, modo: 'FIJO' },
+  { clave: 'umbral_volumen_bajo', valor: 2, modo: 'FIJO' },
+  { clave: 'umbral_volumen_alto', valor: 5, modo: 'FIJO' },
+  { clave: 'umbral_frecuencia_baja', valor: 1, modo: 'FIJO' },
+  { clave: 'umbral_frecuencia_alta', valor: 2, modo: 'FIJO' },
+]);
+const umbrales: Umbrales = {
+  ticketBajo: 20000,
+  ticketAlto: 50000,
+  volumenBajo: 2,
+  volumenAlto: 5,
+  frecuenciaBaja: 1,
+  frecuenciaAlta: 2,
+};
 
 const base: MetricasCliente = {
   pedidos: 4,
@@ -34,24 +50,30 @@ describe('Casos de ejemplo de segmentación', () => {
       ultimaCompra: '2026-12-10',
     };
 
-    const segmento = calcularSegmento(clienteAlto, parametros, '2026-12-13');
+    const segmento = calcularSegmento(
+      clienteAlto,
+      parametros,
+      umbrales,
+      '2026-12-13',
+    );
 
     expect(segmento).toMatchObject({
-      satisfaccion: 'Alta',
+      satisfaccion: 'muy_satisfecho',
       volumen: 'Alta',
       frecuencia: 'Alta',
       poderAdquisitivo: 'Alta',
+      vigencia: 'Activo',
       indicePotencial: 100,
       tramo: 'alto',
       esPotencial: true,
     });
   });
 
-  it('cliente de potencial medio: 56 puntos, tramo medio', () => {
+  it('cliente de potencial medio: 58 puntos, tramo medio', () => {
     const clienteMedio: MetricasCliente = {
       ...base,
       pedidos: 3,
-      unidades: 6,
+      unidades: 18,
       ticketPromedio: 25000,
       gastoTotal: 75000,
       reclamos: 1,
@@ -59,20 +81,26 @@ describe('Casos de ejemplo de segmentación', () => {
       ultimaCompra: '2026-12-01',
     };
 
-    const segmento = calcularSegmento(clienteMedio, parametros, '2026-12-13');
+    const segmento = calcularSegmento(
+      clienteMedio,
+      parametros,
+      umbrales,
+      '2026-12-13',
+    );
 
     expect(segmento).toMatchObject({
-      satisfaccion: 'Media',
-      volumen: 'Media',
+      satisfaccion: 'satisfecho',
+      volumen: 'Alta',
       frecuencia: 'Baja',
       poderAdquisitivo: 'Media',
-      indicePotencial: 56,
+      vigencia: 'Activo',
+      indicePotencial: 58,
       tramo: 'medio',
-      esPotencial: false,
+      esPotencial: true,
     });
   });
 
-  it('cliente de bajo potencial: 20 puntos, tramo bajo', () => {
+  it('cliente de bajo potencial inactivo aplica W_vig 0.4: 8 puntos', () => {
     const clienteBajo: MetricasCliente = {
       ...base,
       pedidos: 3,
@@ -83,17 +111,23 @@ describe('Casos de ejemplo de segmentación', () => {
       entregasFallidas: 1,
       diasResolucionPromedio: 5,
       primeraCompra: '2026-01-01',
-      ultimaCompra: '2026-12-01',
+      ultimaCompra: '2026-01-01',
     };
 
-    const segmento = calcularSegmento(clienteBajo, parametros, '2026-12-13');
+    const segmento = calcularSegmento(
+      clienteBajo,
+      parametros,
+      umbrales,
+      '2026-12-13',
+    );
 
     expect(segmento).toMatchObject({
-      satisfaccion: 'Baja',
+      satisfaccion: 'insatisfecho',
       volumen: 'Baja',
       frecuencia: 'Baja',
       poderAdquisitivo: 'Baja',
-      indicePotencial: 20,
+      vigencia: 'Inactivo',
+      indicePotencial: 8,
       tramo: 'bajo',
       esPotencial: false,
     });

@@ -511,6 +511,71 @@ export interface ClientePromedio {
   productosMasComprados: { idProducto: number; unidades: number }[]
 }
 
+export type ModoUmbral = 'FIJO' | 'PERCENTIL'
+
+/** Modelo editable del índice de potencial (`crm.parametro`). */
+export interface ParametrosPotencial {
+  pesoPoderAdquisitivo: number
+  pesoSatisfaccion: number
+  pesoFrecuencia: number
+  pesoVolumen: number
+  vigenciaActivo: number
+  vigenciaNuevo: number
+  vigenciaInactivo: number
+  vigenciaSinCompras: number
+  diasClienteNuevo: number
+  diasUmbralInactividad: number
+  minOrdenesRecurrente: number
+  umbralTicketBajo: number
+  umbralTicketAlto: number
+  modoUmbralTicket: ModoUmbral
+  umbralVolumenBajo: number
+  umbralVolumenAlto: number
+  modoUmbralVolumen: ModoUmbral
+  umbralFrecuenciaBaja: number
+  umbralFrecuenciaAlta: number
+  modoUmbralFrecuencia: ModoUmbral
+  maxReclamosMuySatisfecho: number
+  maxHorasResolucionSatisfecho: number
+  maxTasaAtrasoSatisfecho: number
+  umbralPotencialMedio: number
+  umbralPotencialAlto: number
+  bloqueoInsatisfecho: boolean
+}
+
+export interface RespuestaParametros {
+  parametros: ParametrosPotencial
+  ultimaActualizacion: { fecha: string; responsable: string } | null
+}
+
+export interface PreviewPotencialCliente {
+  idCliente: number
+  nombre: string
+  indiceActual: number
+  indiceNuevo: number
+  tramoActual: 'alto' | 'medio' | 'bajo'
+  tramoNuevo: 'alto' | 'medio' | 'bajo'
+  esPotencialActual: boolean
+  esPotencialNuevo: boolean
+  vigencia: string
+}
+
+export interface PreviewParametros {
+  cambios: number
+  suben: number
+  bajan: number
+  iguales: number
+  nuevosPotenciales: number
+  pierdenPotencial: number
+  clientes: PreviewPotencialCliente[]
+}
+
+export interface ResultadoParametros extends RespuestaParametros {
+  clientes: number
+  fecha: string
+  cambios: number
+}
+
 /** KPIs nuevos de la fase 3 (tarea 3C.1). */
 export interface IndicadorPorcentaje {
   numerador: number

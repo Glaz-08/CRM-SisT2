@@ -172,13 +172,26 @@ exponen completos en `GET /api/catalogos`.
 | `nombre` | text | no | — | Etiqueta visible |
 | `activo` | boolean | no | default `true` | Disponible en formularios |
 
-## `crm.parametro` y `crm.cliente_segmento`
+## `crm.parametro`, `crm.parametro_hist` y `crm.cliente_segmento`
 
-`crm.parametro` guarda umbrales y pesos de segmentación (`clave`, `valor`,
-`descripcion`). `crm.cliente_segmento` guarda una fila por cliente con métricas
-(pedidos, unidades, ticket, gasto, reclamos, entregas fallidas), las 5
-dimensiones, `indice_potencial`, `tramo`, `es_potencial` y `fecha_calculo`.
-La recalcula `POST /segmentacion/recalcular` y la tarea diaria.
+`crm.parametro` guarda el modelo editable (`clave`, `valor`, `descripcion`,
+`modo`). `modo` es `FIJO` o `PERCENTIL` (P33/P66 de los compradores) y aplica a
+los pares de ticket, volumen y frecuencia. El set completo son los pesos
+aditivos 35/30/20/15, los multiplicadores `W_vig`, las ventanas de vigencia, los
+umbrales por métrica, las reglas de satisfacción y los cortes de potencial
+(medio 55, alto 80, bloqueo de insatisfechos). La precedencia de vigencia es
+Sin compras → Nuevo → Activo → Inactivo.
+
+`crm.parametro_hist` audita cada cambio: `clave`, `valor_anterior`,
+`valor_nuevo`, `modo_anterior`, `modo_nuevo`, `fecha` y `responsable`. Se escribe
+en la misma transacción que el cambio; la vista previa no audita.
+
+`crm.cliente_segmento` guarda una fila por cliente con métricas (pedidos,
+unidades, ticket, gasto, reclamos, entregas fallidas), las 5 dimensiones,
+`indice_potencial`, `tramo`, `es_potencial` y `fecha_calculo`. La recalcula
+`POST /segmentacion/recalcular`, la tarea diaria y cada `PATCH
+/segmentacion/parametros`. El índice es
+`W_vig × (w_P·P + w_S·S + w_F·F + w_V·V)`.
 
 ## Cambios en `master.cliente`
 

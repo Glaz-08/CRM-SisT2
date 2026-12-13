@@ -310,12 +310,29 @@ clientes potenciales y reactivados. Ver `docs/powerbi-kpis.md`.
 |---|---|---|
 | GET | `/segmentacion/clientes` | Segmentos e índice de potencial por cliente |
 | GET | `/segmentacion/cliente-promedio` | Medianas, tipo más común y productos top |
+| GET | `/segmentacion/parametros` | Pesos, multiplicadores de vigencia, umbrales y última auditoría |
+| POST | `/segmentacion/parametros/preview` | Calcula el efecto de un cambio sin guardarlo (`CRM_ANALISTA`, `CRM_ADMIN`, `Administrador`) |
+| PATCH | `/segmentacion/parametros` | Guarda el cambio, escribe auditoría y recalcula (`CRM_ANALISTA`, `CRM_ADMIN`, `Administrador`) |
 | POST | `/segmentacion/recalcular` | Recalcula y guarda los segmentos (`agente`) |
 
-Dimensiones por cliente: `satisfaccion`, `volumen`, `frecuencia`,
-`poder_adquisitivo` y `vigencia`; más `indice_potencial` (35/35/20/10),
-`tramo` (`alto|medio|bajo`) y `es_potencial`. Los umbrales viven en
-`crm.parametro`.
+Dimensiones por cliente: `satisfaccion` (`muy_satisfecho`, `satisfecho`,
+`insatisfecho`, `Sin datos`), `volumen`, `frecuencia`, `poder_adquisitivo` y
+`vigencia`; más `indice_potencial`, `tramo` (`alto|medio|bajo`) y
+`es_potencial`.
+
+Fórmula del índice, con `P` poder adquisitivo, `S` satisfacción, `F`
+frecuencia y `V` volumen:
+
+```text
+Score = W_vig × (w_P·P + w_S·S + w_F·F + w_V·V)
+```
+
+Los pesos aditivos deben sumar 100% (por defecto 35/30/20/15); los
+multiplicadores `W_vig` van de 0 a 1 (Activo 1.0, Nuevo 0.8, Inactivo 0.4, Sin
+compras 0.0). La precedencia de vigencia es Sin compras → Nuevo → Activo →
+Inactivo. Los umbrales de ticket, volumen y frecuencia usan `PERCENTIL`
+(P33/P66 de los compradores) o `FIJO` como override. Todo vive en
+`crm.parametro` y cada cambio queda en `crm.parametro_hist`.
 
 ## Reportes
 
