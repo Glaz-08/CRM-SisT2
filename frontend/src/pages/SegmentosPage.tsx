@@ -105,7 +105,7 @@ function NumeroField({
 
 /** Cliente promedio, segmentos, índice de potencial y modelo editable (3B.1/3B.2). */
 export function SegmentosPage() {
-  const { user } = useAuth()
+  const { user, canWrite } = useAuth()
   const segmentos = useApiResource(() => endpoints.segmentacion.clientes(), [])
   const promedio = useApiResource(() => endpoints.segmentacion.clientePromedio(), [])
   const parametros = useApiResource(() => endpoints.segmentacion.parametros(), [])
@@ -263,14 +263,16 @@ export function SegmentosPage() {
                 Editar modelo
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => void recalcularAhora()}
-              disabled={recalcular.pending}
-              className={cx(button.secondary, 'flex-none')}
-            >
-              {recalcular.pending ? 'Recalculando…' : 'Recalcular'}
-            </button>
+            {canWrite && (
+              <button
+                type="button"
+                onClick={() => void recalcularAhora()}
+                disabled={recalcular.pending}
+                className={cx(button.secondary, 'flex-none')}
+              >
+                {recalcular.pending ? 'Recalculando…' : 'Recalcular'}
+              </button>
+            )}
           </div>
         }
       >
