@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { formatDate, formatDateTime, todayInSantiago } from '../api/date'
 import { endpoints } from '../api/endpoints'
@@ -17,6 +17,7 @@ import { DateInput } from '../components/ui/DateInput'
 import { DetailModal } from '../components/ui/DetailModal'
 import { EntityPicker } from '../components/ui/EntityPicker'
 import { Field } from '../components/ui/Field'
+import { FlujoCaso } from '../components/ui/FlujoCaso'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
 import { SectionNav } from '../components/ui/SectionNav'
@@ -338,6 +339,7 @@ export function SeguimientosPage() {
 
       <DetailModal
         open={detail.pending || !!detail.error || !!detail.data}
+        size="xl"
         title={detail.data ? `Seguimiento #${detail.data.idSeguimientoCrm}` : 'Detalle de seguimiento'}
         onClose={detail.reset}
       >
@@ -487,6 +489,7 @@ function SeguimientoDetail({
   clienteNombre: (id: number | null | undefined) => string
   empleadoNombre: (id: number | null | undefined) => string
 }) {
+  const [tab, setTab] = useState<'flujo' | 'datos'>('flujo')
   const estado = catalogos?.estadosSeguimiento.find(
     (item) => item.idEstado === seguimiento.idEstado,
   )
@@ -496,83 +499,142 @@ function SeguimientoDetail({
   )
   const nombreResponsable = (valor: string) =>
     /^\d+$/.test(valor) ? empleadoNombre(Number(valor)) : valor
+  const ultimoCambio = historial.at(-1)
+  const fechaVence = seguimiento.fechaVencimiento ?? seguimiento.fechaProgramada
+
+  useEffect(() => {
+    setTab('flujo')
+  }, [seguimiento.idSeguimientoCrm])
 
   return (
-    <div className="flex flex-col gap-4">
-      <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-        <div>
-          <dt className="text-xs font-semibold text-muted">Interacción</dt>
-          <dd className="font-mono">#{seguimiento.idInteraccion}</dd>
+    <div className="flex flex-col gap-5">
+      <header className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <StatusBadge estado={estado?.codigo ?? 'pendiente'} />
+          <span className="rounded-full bg-panel px-2.5 py-0.5 font-display text-xs font-bold text-ink">
+            Prioridad {seguimiento.prioridad}
+          </span>
+          <span className="rounded-full bg-panel px-2.5 py-0.5 font-display text-xs font-bold text-ink">
+            Vence {formatDate(fechaVence)}
+          </span>
+          <span className="rounded-full bg-panel px-2.5 py-0.5 font-display text-xs font-bold text-ink">
+            {seguimiento.intentos} intento(s)
+          </span>
         </div>
-        <div>
-          <dt className="text-xs font-semibold text-muted">Cliente</dt>
-          <dd>{clienteNombre(seguimiento.interaccion?.idCliente)}</dd>
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
+          <p>
+            <span className="text-xs font-semibold text-muted">Cliente: </span>
+            {clienteNombre(seguimiento.interaccion?.idCliente)}
+          </p>
+          <p>
+            <span className="text-xs font-semibold text-muted">Responsable: </span>
+            {empleadoNombre(seguimiento.interaccion?.idEmpleado)}
+          </p>
         </div>
-        <div>
-          <dt className="text-xs font-semibold text-muted">Responsable</dt>
-          <dd>{empleadoNombre(seguimiento.interaccion?.idEmpleado)}</dd>
-        </div>
-        <div>
-          <dt className="text-xs font-semibold text-muted">Fecha programada</dt>
-          <dd>{formatDate(seguimiento.fechaProgramada)}</dd>
-        </div>
-        <div>
-          <dt className="text-xs font-semibold text-muted">Estado</dt>
-          <dd>
-            <StatusBadge estado={estado?.codigo ?? 'pendiente'} />
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs font-semibold text-muted">Acción del catálogo</dt>
-          <dd>{accion?.nombre ?? (seguimiento.idAccion ? `Acción ${seguimiento.idAccion}` : '—')}</dd>
-        </div>
-        <div>
-          <dt className="text-xs font-semibold text-muted">Prioridad</dt>
-          <dd>{seguimiento.prioridad}</dd>
-        </div>
-        <div>
-          <dt className="text-xs font-semibold text-muted">Vencimiento</dt>
-          <dd>{seguimiento.fechaVencimiento ? formatDate(seguimiento.fechaVencimiento) : '—'}</dd>
-        </div>
-        <div>
-          <dt className="text-xs font-semibold text-muted">Asignado / intentos</dt>
-          <dd>
-            {empleadoNombre(seguimiento.idEmpleadoAsignado)} · {seguimiento.intentos}
-          </dd>
-        </div>
-        <div className="sm:col-span-2">
-          <dt className="text-xs font-semibold text-muted">Acción requerida</dt>
-          <dd className="leading-relaxed">{seguimiento.accionRequerida}</dd>
-        </div>
-      </dl>
+        <p className="text-sm text-muted">
+          {ultimoCambio ? (
+            <>
+              Último cambio:{' '}
+              <span className="font-semibold text-ink">
+                {ultimoCambio.estadoAnterior ?? 'inicial'} → {ultimoCambio.estadoNuevo}
+              </span>{' '}
+              · {formatDateTime(ultimoCambio.fecha)} ·{' '}
+              {nombreResponsable(ultimoCambio.responsable)}
+            </>
+          ) : (
+            'Sin cambios de estado registrados.'
+          )}
+        </p>
+        <p className="line-clamp-2 text-sm leading-relaxed text-ink">
+          {seguimiento.accionRequerida}
+        </p>
+      </header>
 
-      <div className="flex flex-col gap-2">
-        <h3 className="font-display text-base font-semibold text-ink">Historial de estados</h3>
-        {historial.length === 0 ? (
-          <p className="text-sm text-muted">Sin cambios de estado registrados.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {historial.map((cambio) => (
-              <li key={cambio.idHist} className="rounded-xl bg-white p-3 text-sm">
-                <p className="font-display font-semibold">
-                  {cambio.estadoAnterior ?? 'inicial'} → {cambio.estadoNuevo}
-                </p>
-                <p className="text-xs text-muted">
-                  {formatDateTime(cambio.fecha)}, responsable {nombreResponsable(cambio.responsable)}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Vista del seguimiento">
+        <button
+          type="button"
+          role="tab"
+          id="seguimiento-tab-flujo"
+          aria-controls="seguimiento-panel-flujo"
+          aria-selected={tab === 'flujo'}
+          onClick={() => setTab('flujo')}
+          className={tab === 'flujo' ? button.tabActive : button.tab}
+        >
+          Flujo del caso
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="seguimiento-tab-datos"
+          aria-controls="seguimiento-panel-datos"
+          aria-selected={tab === 'datos'}
+          onClick={() => setTab('datos')}
+          className={tab === 'datos' ? button.tabActive : button.tab}
+        >
+          Datos
+        </button>
       </div>
 
-      {seguimiento.interaccion && (
-        <div className="rounded-xl bg-white p-3 text-sm">
-          <p className="font-display font-semibold">Interacción de origen</p>
-          <p className="mt-1 text-muted">
-            {formatDate(seguimiento.interaccion.fecha)} · {canal?.nombre ?? `Canal ${seguimiento.interaccion.idCanal}`}
-          </p>
-          <p className="mt-1 leading-relaxed">{seguimiento.interaccion.detalle}</p>
+      {tab === 'flujo' ? (
+        <div
+          role="tabpanel"
+          id="seguimiento-panel-flujo"
+          aria-labelledby="seguimiento-tab-flujo"
+        >
+          <FlujoCaso
+            idCliente={seguimiento.interaccion?.idCliente}
+            idCaso={seguimiento.idInteraccion}
+            enabled={tab === 'flujo'}
+          />
+        </div>
+      ) : (
+        <div
+          role="tabpanel"
+          id="seguimiento-panel-datos"
+          aria-labelledby="seguimiento-tab-datos"
+          className="flex flex-col gap-4"
+        >
+          <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-xs font-semibold text-muted">ID de interacción</dt>
+              <dd className="font-mono">#{seguimiento.idInteraccion}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-muted">Acción del catálogo</dt>
+              <dd>{accion?.nombre ?? (seguimiento.idAccion ? `Acción ${seguimiento.idAccion}` : '—')}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-muted">Empleado asignado</dt>
+              <dd>{empleadoNombre(seguimiento.idEmpleadoAsignado)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-muted">Intentos</dt>
+              <dd>{seguimiento.intentos}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-muted">Fecha programada</dt>
+              <dd>{formatDate(seguimiento.fechaProgramada)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-muted">Vencimiento</dt>
+              <dd>{seguimiento.fechaVencimiento ? formatDate(seguimiento.fechaVencimiento) : '—'}</dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="text-xs font-semibold text-muted">Acción requerida completa</dt>
+              <dd className="leading-relaxed">{seguimiento.accionRequerida}</dd>
+            </div>
+          </dl>
+
+          {seguimiento.interaccion && (
+            <div className="rounded-xl bg-panel p-3 text-sm">
+              <p className="font-display font-semibold">Interacción de origen</p>
+              <p className="mt-1 text-muted">
+                {formatDate(seguimiento.interaccion.fecha)} ·{' '}
+                {canal?.nombre ?? `Canal ${seguimiento.interaccion.idCanal}`}
+              </p>
+              <p className="mt-1 leading-relaxed">{seguimiento.interaccion.detalle}</p>
+            </div>
+          )}
         </div>
       )}
     </div>

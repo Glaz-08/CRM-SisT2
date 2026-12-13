@@ -3,18 +3,17 @@ import { formatDate } from '../api/date'
 import { endpoints } from '../api/endpoints'
 import { opcionesClientes } from '../api/pickers'
 import type { CasoCliente, ListCasosFilters } from '../api/types'
-import { ApiErrorMessage, LoadingState } from '../components/ui/AsyncState'
+import { ApiErrorMessage } from '../components/ui/AsyncState'
 import { DataTable, type Column } from '../components/ui/DataTable'
 import { DateInput } from '../components/ui/DateInput'
-import { DetailModal } from '../components/ui/DetailModal'
 import { EntityPicker } from '../components/ui/EntityPicker'
 import { Field } from '../components/ui/Field'
-import { GrafoCaso } from '../components/ui/GrafoCaso'
+import { FlujoCasoModal } from '../components/ui/FlujoCasoModal'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
 import { SectionNav } from '../components/ui/SectionNav'
 import { StatusBadge } from '../components/ui/StatusBadge'
-import { useApiAction, useApiResource } from '../hooks/useApiResource'
+import { useApiResource } from '../hooks/useApiResource'
 import { button, form } from '../styles/ui'
 import { cx } from '../styles/cx'
 
@@ -74,13 +73,9 @@ export function CasosPage() {
   const [consulta, setConsulta] = useState<Consulta | null>(null)
   const [casoGrafo, setCasoGrafo] = useState<CasoCliente | null>(null)
   const catalogos = useApiResource(() => endpoints.catalogos.list(), [])
-  const grafo = useApiAction((idCliente: number, idCaso: number) =>
-    endpoints.casos.grafo(idCliente, idCaso),
-  )
 
   const abrirGrafo = (caso: CasoCliente) => {
     setCasoGrafo(caso)
-    void grafo.run(consulta?.idCliente ?? caso.idCliente, caso.idInteraccion)
   }
 
   const casos = useApiResource(
@@ -201,27 +196,17 @@ export function CasosPage() {
         />
       </Panel>
 
-      <DetailModal
+      <FlujoCasoModal
         open={!!casoGrafo}
-        size="xl"
+        idCliente={consulta?.idCliente ?? casoGrafo?.idCliente}
+        idCaso={casoGrafo?.idInteraccion}
         title={
           casoGrafo
             ? `Flujo de interacción · Caso #${casoGrafo.idInteraccion}: ${casoGrafo.tipoNombre}`
             : 'Flujo de interacción'
         }
-        onClose={() => {
-          setCasoGrafo(null)
-          grafo.reset()
-        }}
-      >
-        {grafo.pending ? (
-          <LoadingState label="Cargando flujo de interacción…" />
-        ) : grafo.error ? (
-          <ApiErrorMessage error={grafo.error} />
-        ) : grafo.data ? (
-          <GrafoCaso grafo={grafo.data} />
-        ) : null}
-      </DetailModal>
+        onClose={() => setCasoGrafo(null)}
+      />
     </>
   )
 }

@@ -8,12 +8,11 @@ import {
   LoadingState,
 } from '../components/ui/AsyncState'
 import { DataTable, type Column } from '../components/ui/DataTable'
-import { DetailModal } from '../components/ui/DetailModal'
-import { GrafoCaso } from '../components/ui/GrafoCaso'
+import { FlujoCasoModal } from '../components/ui/FlujoCasoModal'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
 import { SectionNav } from '../components/ui/SectionNav'
-import { useApiAction, useApiResource } from '../hooks/useApiResource'
+import { useApiResource } from '../hooks/useApiResource'
 import { button, feedback, stat, table } from '../styles/ui'
 import type {
   CasoCliente,
@@ -86,12 +85,10 @@ export function FichaPage() {
         : Promise.resolve([]),
     [idCliente],
   )
-  const grafo = useApiAction((idCaso: number) => endpoints.casos.grafo(idCliente, idCaso))
   const [casoGrafo, setCasoGrafo] = useState<CasoCliente | null>(null)
 
   const abrirGrafo = (caso: CasoCliente) => {
     setCasoGrafo(caso)
-    void grafo.run(caso.idInteraccion)
   }
 
   if (ficha.loading) {
@@ -302,27 +299,17 @@ export function FichaPage() {
         </Panel>
       </div>
 
-      <DetailModal
+      <FlujoCasoModal
         open={casoGrafo !== null}
-        size="xl"
+        idCliente={idCliente}
+        idCaso={casoGrafo?.idInteraccion}
         title={
           casoGrafo
             ? `Flujo de interacción · Caso #${casoGrafo.idInteraccion}: ${casoGrafo.tipoNombre}`
             : 'Flujo de interacción'
         }
-        onClose={() => {
-          setCasoGrafo(null)
-          grafo.reset()
-        }}
-      >
-        {grafo.pending ? (
-          <LoadingState label="Cargando flujo de interacción…" />
-        ) : grafo.error ? (
-          <ApiErrorMessage error={grafo.error} />
-        ) : grafo.data ? (
-          <GrafoCaso grafo={grafo.data} />
-        ) : null}
-      </DetailModal>
+        onClose={() => setCasoGrafo(null)}
+      />
     </>
   )
 }
