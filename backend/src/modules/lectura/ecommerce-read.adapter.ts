@@ -31,6 +31,20 @@ export interface EcomDetallePedido {
   precioUnitario: number;
 }
 
+export interface ResumenComprasCliente {
+  idCliente: number;
+  pedidos: number;
+  unidades: number;
+  gastoTotal: number;
+  primeraCompra: string | null;
+  ultimaCompra: string | null;
+}
+
+export interface ProductoMasComprado {
+  idProducto: number;
+  unidades: number;
+}
+
 export interface EcomCarrito {
   idCarrito: number;
   idCliente: number;
@@ -137,6 +151,51 @@ export class EcommerceReadAdapter {
     }));
   }
 
+  /** Totales por cliente para segmentación (tarea 2D.2). */
+  async findResumenComprasPorCliente(): Promise<ResumenComprasCliente[]> {
+    const filas = await this.query<Record<string, unknown>>(
+      `SELECT p.id_cliente,
+              count(*)::int AS pedidos,
+              COALESCE(sum(d.unidades), 0)::int AS unidades,
+              COALESCE(sum(p.monto_total), 0)::float8 AS gasto,
+              MIN(p.fecha_pedido) AS primera,
+              MAX(p.fecha_pedido) AS ultima
+         FROM ecommerce_ventas.ecom_pedido p
+         LEFT JOIN (
+           SELECT id_pedido, sum(cantidad)::int AS unidades
+             FROM ecommerce_ventas.ecom_detalle_pedido
+            GROUP BY id_pedido
+         ) d ON d.id_pedido = p.id_pedido
+        GROUP BY p.id_cliente`,
+    );
+
+    return filas.map((fila) => ({
+      idCliente: Number(fila.id_cliente),
+      pedidos: Number(fila.pedidos),
+      unidades: Number(fila.unidades),
+      gastoTotal: Number(fila.gasto),
+      primeraCompra: fila.primera ? String(fila.primera) : null,
+      ultimaCompra: fila.ultima ? String(fila.ultima) : null,
+    }));
+  }
+
+  /** Productos más comprados para el cliente promedio (tarea 2D.5). */
+  async findProductosMasComprados(limite = 5): Promise<ProductoMasComprado[]> {
+    const filas = await this.query<Record<string, unknown>>(
+      `SELECT id_producto, sum(cantidad)::int AS unidades
+         FROM ecommerce_ventas.ecom_detalle_pedido
+        GROUP BY id_producto
+        ORDER BY unidades DESC, id_producto ASC
+        LIMIT $1`,
+      [limite],
+    );
+
+    return filas.map((fila) => ({
+      idProducto: Number(fila.id_producto),
+      unidades: Number(fila.unidades),
+    }));
+  }
+
   async findDetalleByPedido(idPedido: number): Promise<EcomDetallePedido[]> {
     const filas = await this.query<Record<string, unknown>>(
       `SELECT id_detalle_ped, id_pedido, id_producto, cantidad, precio_unitario
@@ -178,7 +237,7 @@ export class EcommerceReadAdapter {
     }));
   }
 
-  private async query<T>(sql: string, params: unknown[]): Promise<T[]> {
+  private async query<T>(sql: string, params: unknown[] = []): Promise<T[]> {
     try {
       return await this.dataSource.query<T[]>(sql, params);
     } catch (error) {

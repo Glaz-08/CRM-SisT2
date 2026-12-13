@@ -32,6 +32,14 @@ export interface PostventaKpi {
   fechaTermino: string | null;
 }
 
+export interface MetricasPostventaCliente {
+  idCliente: number;
+  reclamos: number;
+  resueltos: number;
+  diasResolucionPromedio: number | null;
+  diasRecompra: number | null;
+}
+
 export interface PostventaReembolso {
   idReembolso: number;
   idReclamo: number;
@@ -106,6 +114,35 @@ export class PostventaReadAdapter {
     }));
   }
 
+  /** Métricas agregadas por cliente para segmentación (tarea 2D.2). */
+  async findMetricasPorCliente(): Promise<MetricasPostventaCliente[]> {
+    const filas = await this.query<Record<string, unknown>>(
+      `SELECT r.id_cliente,
+              count(DISTINCT r.id_reclamo)::int AS reclamos,
+              count(DISTINCT r.id_reclamo)
+                FILTER (WHERE r.estado IN ('Cerrado', 'Rechazado'))::int AS resueltos,
+              avg(EXTRACT(EPOCH FROM (k.fecha_termino - k.fecha_registro))
+                  / 86400)::float8 AS dias_resolucion,
+              min(p.fecha_pedido - k.fecha_registro::date)
+                FILTER (WHERE p.fecha_pedido > k.fecha_registro::date)::float8
+                AS dias_recompra
+         FROM postventa.reclamo r
+         LEFT JOIN postventa.postventa_datos_kpi k USING (id_reclamo)
+         LEFT JOIN ecommerce_ventas.ecom_pedido p
+           ON p.id_cliente = r.id_cliente
+        GROUP BY r.id_cliente`,
+    );
+
+    return filas.map((fila) => ({
+      idCliente: Number(fila.id_cliente),
+      reclamos: Number(fila.reclamos ?? 0),
+      resueltos: Number(fila.resueltos ?? 0),
+      diasResolucionPromedio:
+        fila.dias_resolucion == null ? null : Number(fila.dias_resolucion),
+      diasRecompra: fila.dias_recompra == null ? null : Number(fila.dias_recompra),
+    }));
+  }
+
   async findKpiByReclamo(idReclamo: number): Promise<PostventaKpi | null> {
     const filas = await this.query<Record<string, unknown>>(
       `SELECT id_reclamo, id_venta, id_cliente, tipo_solicitud, estado_actual,
@@ -155,7 +192,7 @@ export class PostventaReadAdapter {
     }));
   }
 
-  private async query<T>(sql: string, params: unknown[]): Promise<T[]> {
+  private async query<T>(sql: string, params: unknown[] = []): Promise<T[]> {
     try {
       return await this.dataSource.query<T[]>(sql, params);
     } catch (error) {

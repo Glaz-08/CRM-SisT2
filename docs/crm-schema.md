@@ -152,6 +152,14 @@ exponen completos en `GET /api/catalogos`.
 | `nombre` | text | no | — | Etiqueta visible |
 | `activo` | boolean | no | default `true` | Disponible en formularios |
 
+## `crm.parametro` y `crm.cliente_segmento`
+
+`crm.parametro` guarda umbrales y pesos de segmentación (`clave`, `valor`,
+`descripcion`). `crm.cliente_segmento` guarda una fila por cliente con métricas
+(pedidos, unidades, ticket, gasto, reclamos, entregas fallidas), las 5
+dimensiones, `indice_potencial`, `tramo`, `es_potencial` y `fecha_calculo`.
+La recalcula `POST /segmentacion/recalcular` y la tarea diaria.
+
 ## Cambios en `master.cliente`
 
 `20261213_clientes_tipo.sql` agrega dos columnas con default para no romper los

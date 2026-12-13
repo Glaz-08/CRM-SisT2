@@ -259,6 +259,19 @@ Filtros opcionales de `GET /historial/cliente/:idCliente` (tarea 2C.4):
 
 Cada fila trae `origen` y `origenId`. Orden: fecha descendente y luego ID descendente.
 
+## Segmentación
+
+| Método | Ruta | Uso |
+|---|---|---|
+| GET | `/segmentacion/clientes` | Segmentos e índice de potencial por cliente |
+| GET | `/segmentacion/cliente-promedio` | Medianas, tipo más común y productos top |
+| POST | `/segmentacion/recalcular` | Recalcula y guarda los segmentos (`agente`) |
+
+Dimensiones por cliente: `satisfaccion`, `volumen`, `frecuencia`,
+`poder_adquisitivo` y `vigencia`; más `indice_potencial` (35/35/20/10),
+`tramo` (`alto|medio|bajo`) y `es_potencial`. Los umbrales viven en
+`crm.parametro`.
+
 ## Reportes
 
 ### `GET /reportes/resumen`

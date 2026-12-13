@@ -17,6 +17,7 @@ SQL_FILES=(
   database/migrations/20261213_seguimiento_resultado.sql
   database/migrations/20261213_encuesta_recepcion.sql
   database/migrations/20261213_historial_origen.sql
+  database/migrations/20261213_segmentacion.sql
   database/init/02_demo_data.sql
 )
 
