@@ -54,6 +54,19 @@ FROM postventa.reclamo r
 WHERE r.id_cliente = 1
   AND NOT EXISTS (SELECT 1 FROM postventa.reembolso re WHERE re.id_reclamo = r.id_reclamo);
 
+INSERT INTO postventa.devolucion
+  (id_reclamo, id_detalle_ped, id_producto, cantidad, fecha_devolucion, motivo)
+SELECT r.id_reclamo, 1, 101, 1, CURRENT_DATE - 5, 'Producto con piezas faltantes'
+FROM postventa.reclamo r
+WHERE r.id_cliente = 1
+  AND NOT EXISTS (SELECT 1 FROM postventa.devolucion d WHERE d.id_reclamo = r.id_reclamo);
+
+INSERT INTO postventa.cambio_producto (id_reclamo, id_producto_nuevo, justificacion)
+SELECT r.id_reclamo, 102, 'Cambio por talla incorrecta'
+FROM postventa.reclamo r
+WHERE r.id_cliente = 1
+  AND NOT EXISTS (SELECT 1 FROM postventa.cambio_producto c WHERE c.id_reclamo = r.id_reclamo);
+
 INSERT INTO crm.cliente_segmento
   (id_cliente, pedidos, unidades, unidades_por_pedido, ticket_promedio,
    gasto_total, reclamos, tasa_reclamos, entregas_fallidas, dias_recompra,
@@ -84,13 +97,17 @@ WHERE i.id_cliente = 1
 
 -- Caso de reclamo creado automáticamente para el demo.
 INSERT INTO crm.interaccion_crm
-  (id_cliente, id_empleado, fecha, id_canal, id_tipo, origen_tipo, origen_id, detalle)
+  (id_cliente, id_empleado, fecha, id_canal, id_tipo, origen_tipo, origen_id,
+   detalle, id_estado)
 SELECT 1, 10, CURRENT_DATE - 1, c.id_canal, t.id_tipo, 'reclamo',
-       r.id_reclamo::text, 'Reclamo #' || r.id_reclamo || ' creado en Postventa'
-FROM crm.canal c, crm.tipo_interaccion t, postventa.reclamo r
+       r.id_reclamo::text, 'Reclamo #' || r.id_reclamo || ' creado en Postventa',
+       ei.id_estado
+FROM crm.canal c, crm.tipo_interaccion t, postventa.reclamo r,
+     crm.estado_interaccion ei
 WHERE c.codigo = 'sistema'
   AND t.codigo = 'reclamo_creado'
   AND r.id_cliente = 1
+  AND ei.codigo = 'registrada'
   AND NOT EXISTS (
     SELECT 1 FROM crm.interaccion_crm x
     WHERE x.origen_tipo = 'reclamo' AND x.origen_id = r.id_reclamo::text

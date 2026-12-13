@@ -1,5 +1,6 @@
 import {
   calcularSegmento,
+  categoriaComercial,
   clasificarFrecuencia,
   clasificarPoderAdquisitivo,
   clasificarSatisfaccion,
@@ -273,6 +274,39 @@ describe('índice de potencial (2D.4)', () => {
       parametros.umbralPotencialMedio,
     );
     expect(segmento.esPotencial).toBe(false);
+  });
+});
+
+describe('categoriaComercial (D6)', () => {
+  it('premium para tramo alto y potencial, gold para medio, básico el resto', () => {
+    expect(categoriaComercial({ tramo: 'alto', esPotencial: true })).toBe(
+      'premium',
+    );
+    expect(categoriaComercial({ tramo: 'medio', esPotencial: true })).toBe(
+      'gold',
+    );
+    expect(categoriaComercial({ tramo: 'bajo', esPotencial: false })).toBe(
+      'basico',
+    );
+  });
+
+  it('un tramo alto bloqueado por insatisfacción queda básico', () => {
+    expect(categoriaComercial({ tramo: 'alto', esPotencial: false })).toBe(
+      'basico',
+    );
+    expect(categoriaComercial({ tramo: 'medio', esPotencial: false })).toBe(
+      'basico',
+    );
+  });
+
+  it('el segmento calculado expone su categoría', () => {
+    const segmento = calcularSegmento(
+      metricas(),
+      parametros,
+      umbrales,
+      '2026-12-13',
+    );
+    expect(segmento.categoriaComercial).toBe('gold');
   });
 });
 

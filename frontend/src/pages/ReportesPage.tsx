@@ -196,6 +196,67 @@ export function ReportesPage() {
               <span className={stat.value}>{kpis.data.clientesReactivados}</span>
               <span className={stat.detail}>Compraron tras más de 90 días</span>
             </div>
+            <div className={stat.card}>
+              <span className={stat.label}>LTV promedio</span>
+              <span className={stat.value}>
+                {kpis.data.ltvPromedio === null ? '—' : `$${kpis.data.ltvPromedio.toLocaleString('es-CL')}`}
+              </span>
+              <span className={stat.detail}>Gasto total acumulado por cliente</span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>Ticket promedio global</span>
+              <span className={stat.value}>
+                {kpis.data.ticketPromedioGlobal === null ? '—' : `$${kpis.data.ticketPromedioGlobal.toLocaleString('es-CL')}`}
+              </span>
+              <span className={stat.detail}>Valor promedio de compra</span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>Tasa de recompra</span>
+              <span className={stat.value}>{kpis.data.tasaRecompra.porcentaje ?? '—'}%</span>
+              <span className={stat.detail}>
+                {kpis.data.tasaRecompra.numerador} de {kpis.data.tasaRecompra.denominador} clientes
+              </span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>Churn (inactivos)</span>
+              <span className={stat.value}>{kpis.data.tasaChurn.porcentaje ?? '—'}%</span>
+              <span className={stat.detail}>Clientes inactivos sobre la cartera</span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>Clientes recuperados</span>
+              <span className={stat.value}>{kpis.data.clientesRecuperados}</span>
+              <span className={stat.detail}>Estado «Recuperado» del ciclo de vida</span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>Devoluciones / 100 pedidos</span>
+              <span className={stat.value}>{kpis.data.tasaDevolucion ?? '—'}</span>
+              <span className={stat.detail}>Postventa sobre E-Commerce</span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>Cambios / 100 pedidos</span>
+              <span className={stat.value}>{kpis.data.tasaCambio ?? '—'}</span>
+              <span className={stat.detail}>Postventa sobre E-Commerce</span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>Ventas por categoría</span>
+              <span className={stat.value}>
+                {kpis.data.ventasPorCategoria.length === 0 ? '—' : ''}
+              </span>
+              <span className={stat.detail}>
+                {kpis.data.ventasPorCategoria
+                  .map((row) => `${row.categoria}: $${row.total.toLocaleString('es-CL')}`)
+                  .join(' · ') || 'Sin datos'}
+              </span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>Ventas B2C / B2B</span>
+              <span className={stat.value} />
+              <span className={stat.detail}>
+                {kpis.data.ventasPorTipoCliente
+                  .map((row) => `${row.tipo}: $${row.total.toLocaleString('es-CL')}`)
+                  .join(' · ') || 'Sin datos'}
+              </span>
+            </div>
           </div>
         )}
       </Panel>

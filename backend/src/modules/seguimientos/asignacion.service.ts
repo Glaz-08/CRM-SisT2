@@ -86,9 +86,26 @@ export class AsignacionService {
         GROUP BY s.id_empleado_asignado`,
       [candidatos],
     );
+    // Suma las interacciones abiertas para que la carga del ejecutivo sea real.
+    const cargasInteracciones = await manager.query<
+      { id_empleado: number; abiertos: number }[]
+    >(
+      `SELECT i.id_empleado_asignado AS id_empleado,
+              count(*)::int AS abiertos
+         FROM crm.interaccion_crm i
+         JOIN crm.estado_interaccion e ON e.id_estado = i.id_estado
+        WHERE e.codigo IN ('asignada', 'en_gestion')
+          AND i.id_empleado_asignado = ANY($1)
+        GROUP BY i.id_empleado_asignado`,
+      [candidatos],
+    );
     const carga = new Map(
       cargas.map((fila) => [Number(fila.id_empleado), Number(fila.abiertos)]),
     );
+    for (const fila of cargasInteracciones) {
+      const id = Number(fila.id_empleado);
+      carga.set(id, (carga.get(id) ?? 0) + Number(fila.abiertos));
+    }
 
     return candidatos.sort(
       (a, b) => (carga.get(a) ?? 0) - (carga.get(b) ?? 0) || a - b,

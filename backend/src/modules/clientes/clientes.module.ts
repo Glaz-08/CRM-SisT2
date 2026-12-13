@@ -11,6 +11,7 @@ import {
   EMPLEADO_MAESTRO_PORT,
 } from '../../common/ports/maestro.port';
 import { HistorialModule } from '../historial/historial.module';
+import { ClienteEstadoService } from './cliente-estado.service';
 import { ClientesController } from './clientes.controller';
 import { ClientesListener } from './clientes.listener';
 import { ClientesService } from './clientes.service';
@@ -93,6 +94,7 @@ function selectEmpleadoAdapter(
   providers: [
     MaestrosService,
     ClientesService,
+    ClienteEstadoService,
     ClientesListener,
     MockClienteMaestroAdapter,
     HttpClienteMaestroAdapter,
@@ -121,6 +123,6 @@ function selectEmpleadoAdapter(
       useFactory: selectEmpleadoAdapter,
     },
   ],
-  exports: [MaestrosService, CLIENTE_MAESTRO_PORT, EMPLEADO_MAESTRO_PORT],
+  exports: [MaestrosService, ClienteEstadoService, CLIENTE_MAESTRO_PORT, EMPLEADO_MAESTRO_PORT],
 })
 export class ClientesModule {}

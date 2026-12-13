@@ -19,6 +19,8 @@ describe('CatalogosService', () => {
       repo([{ idResultado: 1 }]),
       repo([{ idAccion: 1 }]),
       repo([{ idEstado: 1 }]),
+      repo([{ idEstado: 1 }]),
+      repo([{ idEstado: 1 }]),
       repo([{ idRegla: 1 }]),
     );
 
@@ -32,6 +34,8 @@ describe('CatalogosService', () => {
       'resultados',
       'acciones',
       'estadosSeguimiento',
+      'estadosInteraccion',
+      'estadosCliente',
       'reglas',
     ]);
     expect(result.categorias).toEqual(categorias);
@@ -48,6 +52,8 @@ describe('CatalogosService', () => {
       repo([]),
       repo([]),
       estados,
+      repo([]),
+      repo([]),
       repo([]),
     );
 

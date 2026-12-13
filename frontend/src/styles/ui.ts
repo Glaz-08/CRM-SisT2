@@ -139,6 +139,14 @@ export const badge = {
   en_proceso: 'bg-lego-blue/15 text-lego-blue',
   completado: 'bg-lego-green/15 text-lego-green',
   cancelado: 'bg-brick/15 text-brick-dark',
+  registrada: 'bg-panel text-muted',
+  asignada: 'bg-lego-blue/15 text-lego-blue',
+  en_gestion: 'bg-lego-yellow/20 text-ink',
+  cerrada: 'bg-lego-green/15 text-lego-green',
+  nuevo: 'bg-lego-blue/15 text-lego-blue',
+  activo: 'bg-lego-green/15 text-lego-green',
+  inactivo: 'bg-panel text-muted',
+  recuperado: 'bg-lego-yellow/20 text-ink',
   neutral: 'bg-panel text-muted',
 } as const
 

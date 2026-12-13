@@ -120,6 +120,39 @@ export class EstadoSeguimiento {
   activo: boolean;
 }
 
+@Entity({ name: 'estado_interaccion' })
+export class EstadoInteraccion {
+  @PrimaryGeneratedColumn('identity', { name: 'id_estado' })
+  idEstado: number;
+
+  @Column()
+  codigo: string;
+
+  @Column()
+  nombre: string;
+
+  @Column({ name: 'es_terminal', default: false })
+  esTerminal: boolean;
+
+  @Column({ default: true })
+  activo: boolean;
+}
+
+@Entity({ name: 'estado_cliente' })
+export class EstadoCliente {
+  @PrimaryGeneratedColumn('identity', { name: 'id_estado' })
+  idEstado: number;
+
+  @Column()
+  codigo: string;
+
+  @Column()
+  nombre: string;
+
+  @Column({ default: true })
+  activo: boolean;
+}
+
 @Entity({ name: 'regla_seguimiento' })
 export class ReglaSeguimiento {
   @PrimaryGeneratedColumn('identity', { name: 'id_regla' })

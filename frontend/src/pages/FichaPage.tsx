@@ -12,11 +12,14 @@ import { FlujoCasoModal } from '../components/ui/FlujoCasoModal'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
 import { SectionNav } from '../components/ui/SectionNav'
+import { StatusBadge } from '../components/ui/StatusBadge'
 import { useApiResource } from '../hooks/useApiResource'
 import { button, feedback, stat, table } from '../styles/ui'
 import type {
   CasoCliente,
   CobroEcommerce,
+  PostventaCambio,
+  PostventaDevolucion,
   PostventaReclamo,
   PostventaReembolso,
 } from '../api/types'
@@ -47,6 +50,36 @@ const cobroColumns: Column<CobroEcommerce>[] = [
   { key: 'referencia', header: 'Referencia', render: (row) => row.referenciaTransaccion },
   { key: 'fecha', header: 'Confirmado', className: 'whitespace-nowrap', render: (row) => formatDateTime(row.fechaConfirmacion) },
 ]
+
+const devolucionColumns: Column<PostventaDevolucion>[] = [
+  { key: 'id', header: 'Devolución', render: (row) => <span className={table.mono}>#{row.idDevolucion}</span> },
+  { key: 'producto', header: 'Producto', render: (row) => <span className={table.mono}>#{row.idProducto}</span> },
+  { key: 'cantidad', header: 'Cantidad', render: (row) => row.cantidad },
+  { key: 'motivo', header: 'Motivo', render: (row) => row.motivo },
+  { key: 'estado', header: 'Estado', render: (row) => row.estadoReclamo },
+  { key: 'fecha', header: 'Fecha', className: 'whitespace-nowrap', render: (row) => formatDate(row.fechaDevolucion) },
+]
+
+const cambioColumns: Column<PostventaCambio>[] = [
+  { key: 'id', header: 'Cambio', render: (row) => <span className={table.mono}>#{row.idCambio}</span> },
+  { key: 'producto', header: 'Producto nuevo', render: (row) => <span className={table.mono}>#{row.idProductoNuevo}</span> },
+  { key: 'justificacion', header: 'Justificación', render: (row) => row.justificacion },
+  { key: 'estado', header: 'Estado', render: (row) => row.estadoReclamo },
+]
+
+const ORIGEN_LABEL: Record<string, string> = {
+  'E-Commerce': 'E-Commerce',
+  Postventa: 'Postventa',
+  Logística: 'Logística',
+  Finanzas: 'Finanzas',
+  CRM: 'CRM',
+}
+
+const CATEGORIA_LABEL: Record<string, string> = {
+  premium: 'Premium',
+  gold: 'Gold',
+  basico: 'Básico',
+}
 
 const casoColumns = (
   onGrafo: (caso: CasoCliente) => void,
@@ -83,6 +116,13 @@ export function FichaPage() {
       Number.isInteger(idCliente) && idCliente > 0
         ? endpoints.casos.byCliente(idCliente, {})
         : Promise.resolve([]),
+    [idCliente],
+  )
+  const estado = useApiResource(
+    () =>
+      Number.isInteger(idCliente) && idCliente > 0
+        ? endpoints.clientes.estado(idCliente)
+        : Promise.resolve(null),
     [idCliente],
   )
   const [casoGrafo, setCasoGrafo] = useState<CasoCliente | null>(null)
@@ -137,10 +177,13 @@ export function FichaPage() {
 
       <SectionNav
         items={[
+          { id: 'ficha-historial', label: 'Historial' },
           { id: 'ficha-compras', label: 'Compras y envíos' },
           { id: 'ficha-casos', label: 'Casos' },
           { id: 'ficha-reclamos', label: 'Reclamos' },
           { id: 'ficha-reembolsos', label: 'Reembolsos' },
+          { id: 'ficha-devoluciones', label: 'Devoluciones' },
+          { id: 'ficha-cambios', label: 'Cambios' },
           { id: 'ficha-cobros', label: 'Cobros' },
           { id: 'ficha-carritos', label: 'Carritos' },
         ]}
@@ -183,7 +226,54 @@ export function FichaPage() {
               : 'Sin segmento calculado'}
           </span>
         </div>
+        <div className={stat.card}>
+          <span className={stat.label}>Categoría</span>
+          <span className={stat.value}>
+            {segmento
+              ? (CATEGORIA_LABEL[segmento.categoriaComercial] ?? segmento.categoriaComercial)
+              : '—'}
+          </span>
+          <span className={stat.detail}>Premium/Gold/Básico por potencial</span>
+        </div>
+        <div className={stat.card}>
+          <span className={stat.label}>Estado del cliente</span>
+          <span className={stat.value}>
+            {estado.data?.estado ? <StatusBadge estado={estado.data.estado} /> : '—'}
+          </span>
+          <span className={stat.detail}>Ciclo de vida Nuevo → Activo → Inactivo → Recuperado</span>
+        </div>
       </div>
+
+      <Panel
+        title="Historial consolidado"
+        id="ficha-historial"
+        description="Línea de tiempo única: compras, envíos, reclamos, cambios, devoluciones, cobros, interacciones y seguimientos."
+      >
+        {data.historial.length === 0 ? (
+          <p className={feedback.info}>Sin eventos para este cliente.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {data.historial.map((evento, index) => (
+              <li
+                key={`${evento.idOrigen}-${evento.tipo}-${index}`}
+                className="flex flex-wrap items-center gap-3 rounded-xl bg-white p-3 text-sm"
+              >
+                <span className="font-mono text-xs text-muted">
+                  {evento.fecha ? formatDate(evento.fecha) : '—'}
+                </span>
+                <span className="font-display text-xs font-bold uppercase">
+                  {evento.tipo}
+                </span>
+                <span className="text-xs text-muted">
+                  {ORIGEN_LABEL[evento.origen] ?? evento.origen}
+                </span>
+                <span className="flex-1">{evento.detalle}</span>
+                {evento.estado && <StatusBadge estado={evento.estado} />}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
 
       <Panel
         title="Casos y flujos"
@@ -271,6 +361,26 @@ export function FichaPage() {
             loading={false}
             emptyMessage="Sin reembolsos."
             caption="Reembolsos del cliente"
+          />
+        </Panel>
+        <Panel title="Devoluciones" id="ficha-devoluciones">
+          <DataTable
+            columns={devolucionColumns}
+            rows={data.devoluciones}
+            getRowKey={(row) => row.idDevolucion}
+            loading={false}
+            emptyMessage="Sin devoluciones."
+            caption="Devoluciones del cliente"
+          />
+        </Panel>
+        <Panel title="Cambios" id="ficha-cambios">
+          <DataTable
+            columns={cambioColumns}
+            rows={data.cambios}
+            getRowKey={(row) => row.idCambio}
+            loading={false}
+            emptyMessage="Sin cambios."
+            caption="Cambios del cliente"
           />
         </Panel>
         <Panel title="Cobros" id="ficha-cobros">

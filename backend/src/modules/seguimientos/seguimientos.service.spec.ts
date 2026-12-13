@@ -67,6 +67,7 @@ function makeService() {
       if (entity === EstadoSeguimiento) return estadoRepo;
       return segRepo;
     }),
+    query: jest.fn().mockResolvedValue([]),
   };
   const dataSource = {
     transaction: jest.fn((callback: (m: unknown) => unknown) =>

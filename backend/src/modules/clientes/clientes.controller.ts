@@ -11,6 +11,7 @@ import { CurrentUser } from '../../auth/current-user.decorator';
 import { Roles } from '../../auth/roles.decorator';
 import type { AuthenticatedUser } from '../../auth/auth.types';
 import type { ClienteMaestro } from '../../common/ports/maestro.port';
+import { ClienteEstadoService } from './cliente-estado.service';
 import { ClientesService, type ClienteCreado } from './clientes.service';
 import { CreateClienteDto } from './dto/create-cliente.dto';
 import { MaestrosService } from './maestros.service';
@@ -21,6 +22,7 @@ export class ClientesController {
   constructor(
     private readonly maestrosService: MaestrosService,
     private readonly clientesService: ClientesService,
+    private readonly clienteEstado: ClienteEstadoService,
   ) {}
 
   @Roles('agente')
@@ -37,6 +39,12 @@ export class ClientesController {
   @Get('rut/:rut')
   findByRut(@Param('rut') rut: string): Promise<ClienteMaestro> {
     return this.maestrosService.findClienteByRut(rut);
+  }
+
+  @Roles('agente', 'consulta', 'cliente')
+  @Get(':id/estado')
+  findEstado(@Param('id', ParseIntPipe) id: number) {
+    return this.clienteEstado.getEstado(id);
   }
 
   @Roles('agente', 'consulta', 'cliente')

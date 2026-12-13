@@ -125,8 +125,10 @@ export class EncuestasService {
       const [interaccion] = await manager.query<{ id_interaccion: number }[]>(
         `INSERT INTO crm.interaccion_crm
            (id_cliente, id_empleado, fecha, id_canal, id_tipo, id_resultado,
-            origen_tipo, origen_id, detalle)
-         VALUES ($1, $2, $3, $4, $5, $6, 'pedido', $7, $8)
+            origen_tipo, origen_id, detalle, id_estado, id_empleado_asignado)
+         VALUES ($1, $2, $3, $4, $5, $6, 'pedido', $7, $8,
+                 (SELECT id_estado FROM crm.estado_interaccion WHERE codigo = 'asignada'),
+                 $2)
          RETURNING id_interaccion`,
         [
           idCliente,

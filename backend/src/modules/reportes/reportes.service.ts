@@ -47,6 +47,18 @@ export interface KpisCrm {
   clientesPorSegmento: { tramo: string; total: number }[];
   clientesPotenciales: number;
   clientesReactivados: number;
+  ltvPromedio: number | null;
+  ticketPromedioGlobal: number | null;
+  tasaRecompra: IndicadorPorcentaje;
+  tasaChurn: IndicadorPorcentaje;
+  clientesRecuperados: number;
+  ventasPorCategoria: { categoria: string; total: number }[];
+  clientesPorCategoria: { categoria: string; total: number }[];
+  ventasPorTipoCliente: { tipo: string; total: number }[];
+  cotizacionesPorEstado: { estado: string; total: number }[];
+  clientesPorEstadoCicloVida: { estado: string; total: number }[];
+  tasaDevolucion: number | null;
+  tasaCambio: number | null;
 }
 
 function indicador(numerador: number, denominador: number): IndicadorPorcentaje {
@@ -122,8 +134,28 @@ export class ReportesService {
 
   /** KPIs de la fase 3: plazos, encuestas, CSAT, reclamos y segmentos. */
   async kpis(): Promise<KpisCrm> {
-    const [plazo, tiempo, encuestas, csat, reclamos, segmentos, potenciales, reactivados] =
-      await Promise.all([
+    const [
+      plazo,
+      tiempo,
+      encuestas,
+      csat,
+      reclamos,
+      segmentos,
+      potenciales,
+      reactivados,
+      ltv,
+      ticketGlobal,
+      recompra,
+      churn,
+      recuperados,
+      ventasPorCategoria,
+      clientesPorCategoria,
+      ventasPorTipo,
+      cotizaciones,
+      porEstadoVida,
+      devoluciones,
+      cambios,
+    ] = await Promise.all([
         this.dataSource.query<{ en_plazo: number; total: number }[]>(`
           SELECT count(*) FILTER (
                    WHERE t.venc IS NULL OR t.completado_en <= t.venc
@@ -196,12 +228,96 @@ export class ReportesService {
              AND previa IS NOT NULL
              AND fecha_pedido - previa > 90
         `),
+        this.safeQuery<{ promedio: number | null }[]>(`
+          SELECT round(avg(gasto_total)::numeric, 2)::float AS promedio
+            FROM crm.cliente_segmento
+        `),
+        this.safeQuery<{ promedio: number | null }[]>(`
+          SELECT round(avg(ticket_promedio)::numeric, 2)::float AS promedio
+            FROM crm.cliente_segmento
+           WHERE pedidos > 0
+        `),
+        this.safeQuery<{ recurrentes: number; compradores: number }[]>(`
+          SELECT count(*) FILTER (WHERE pedidos >= 2)::int AS recurrentes,
+                 count(*) FILTER (WHERE pedidos >= 1)::int AS compradores
+            FROM crm.cliente_segmento
+        `),
+        this.safeQuery<{ inactivos: number; total: number }[]>(`
+          SELECT count(*) FILTER (WHERE ec.codigo = 'inactivo')::int AS inactivos,
+                 count(*)::int AS total
+            FROM crm.cliente_estado ce
+            JOIN crm.estado_cliente ec ON ec.id_estado = ce.id_estado
+        `),
+        this.safeQuery<{ total: number }[]>(`
+          SELECT count(*)::int AS total
+            FROM crm.cliente_estado ce
+            JOIN crm.estado_cliente ec ON ec.id_estado = ce.id_estado
+           WHERE ec.codigo = 'recuperado'
+        `),
+        this.safeQuery<{ categoria: string; total: number }[]>(`
+          SELECT CASE
+                   WHEN es_potencial AND tramo = 'alto' THEN 'premium'
+                   WHEN es_potencial AND tramo = 'medio' THEN 'gold'
+                   ELSE 'basico'
+                 END AS categoria,
+                 round(sum(gasto_total)::numeric, 2)::float AS total
+            FROM crm.cliente_segmento
+           GROUP BY 1
+           ORDER BY 1
+        `),
+        this.safeQuery<{ categoria: string; total: number }[]>(`
+          SELECT CASE
+                   WHEN es_potencial AND tramo = 'alto' THEN 'premium'
+                   WHEN es_potencial AND tramo = 'medio' THEN 'gold'
+                   ELSE 'basico'
+                 END AS categoria,
+                 count(*)::int AS total
+            FROM crm.cliente_segmento
+           GROUP BY 1
+           ORDER BY 1
+        `),
+        this.safeQuery<{ tipo: string; total: number }[]>(`
+          SELECT tc.nombre AS tipo, round(sum(cs.gasto_total)::numeric, 2)::float AS total
+            FROM crm.cliente_segmento cs
+            JOIN master.cliente c ON c.id_cliente = cs.id_cliente
+            JOIN crm.tipo_cliente tc ON tc.id_tipo_cliente = c.id_tipo_cliente
+           GROUP BY tc.nombre
+           ORDER BY tc.nombre
+        `),
+        this.safeQuery<{ estado: string; total: number }[]>(`
+          SELECT ei.codigo AS estado, count(*)::int AS total
+            FROM crm.interaccion_crm i
+            JOIN crm.tipo_interaccion t ON t.id_tipo = i.id_tipo
+            JOIN crm.estado_interaccion ei ON ei.id_estado = i.id_estado
+           WHERE t.codigo = 'solicitud_cotizacion'
+           GROUP BY ei.codigo
+           ORDER BY ei.codigo
+        `),
+        this.safeQuery<{ estado: string; total: number }[]>(`
+          SELECT ec.codigo AS estado, count(*)::int AS total
+            FROM crm.cliente_estado ce
+            JOIN crm.estado_cliente ec ON ec.id_estado = ce.id_estado
+           GROUP BY ec.codigo
+           ORDER BY ec.codigo
+        `),
+        this.safeQuery<{ devoluciones: number; pedidos: number }[]>(`
+          SELECT (SELECT count(*) FROM postventa.devolucion)::int AS devoluciones,
+                 (SELECT count(*) FROM ecommerce_ventas.ecom_pedido)::int AS pedidos
+        `),
+        this.safeQuery<{ cambios: number; pedidos: number }[]>(`
+          SELECT (SELECT count(*) FROM postventa.cambio_producto)::int AS cambios,
+                 (SELECT count(*) FROM ecommerce_ventas.ecom_pedido)::int AS pedidos
+        `),
       ]);
 
     const plazoFila = plazo[0] ?? { en_plazo: 0, total: 0 };
     const encuestasFila = encuestas[0] ?? { respondidas: 0, total: 0 };
     const csatFila = csat[0] ?? { bien: 0, respondidas: 0 };
     const reclamosFila = reclamos[0];
+    const recompraFila = recompra[0] ?? { recurrentes: 0, compradores: 0 };
+    const churnFila = churn[0] ?? { inactivos: 0, total: 0 };
+    const devolucionesFila = devoluciones[0];
+    const cambiosFila = cambios[0];
 
     return {
       generadoEn: new Date().toISOString(),
@@ -225,12 +341,40 @@ export class ReportesService {
       clientesPorSegmento: segmentos,
       clientesPotenciales: Number(potenciales[0]?.total ?? 0),
       clientesReactivados: Number(reactivados[0]?.total ?? 0),
+      ltvPromedio: ltv[0]?.promedio ?? null,
+      ticketPromedioGlobal: ticketGlobal[0]?.promedio ?? null,
+      tasaRecompra: indicador(
+        Number(recompraFila.recurrentes),
+        Number(recompraFila.compradores),
+      ),
+      tasaChurn: indicador(Number(churnFila.inactivos), Number(churnFila.total)),
+      clientesRecuperados: Number(recuperados[0]?.total ?? 0),
+      ventasPorCategoria: ventasPorCategoria,
+      clientesPorCategoria: clientesPorCategoria,
+      ventasPorTipoCliente: ventasPorTipo,
+      cotizacionesPorEstado: cotizaciones,
+      clientesPorEstadoCicloVida: porEstadoVida,
+      tasaDevolucion:
+        devolucionesFila && Number(devolucionesFila.pedidos) > 0
+          ? Math.round(
+              (Number(devolucionesFila.devoluciones) /
+                Number(devolucionesFila.pedidos)) *
+                10000,
+            ) / 100
+          : null,
+      tasaCambio:
+        cambiosFila && Number(cambiosFila.pedidos) > 0
+          ? Math.round(
+              (Number(cambiosFila.cambios) / Number(cambiosFila.pedidos)) * 10000,
+            ) / 100
+          : null,
     };
   }
 
   private async safeQuery<T>(sql: string): Promise<T> {
     try {
-      return await this.dataSource.query<T>(sql);
+      const filas = await this.dataSource.query<T>(sql);
+      return (filas ?? []) as unknown as T;
     } catch {
       return [] as unknown as T;
     }

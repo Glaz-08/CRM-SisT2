@@ -19,6 +19,9 @@ SQL_FILES=(
   database/migrations/20261213_historial_origen.sql
   database/migrations/20261213_segmentacion.sql
   database/migrations/20261213_parametros_potencial.sql
+  database/migrations/20261214_interaccion_estado_asignacion.sql
+  database/migrations/20261214_tipificacion_comercial.sql
+  database/migrations/20261214_cliente_ciclo_vida.sql
   database/init/03_external_stubs.sql
   database/init/02_demo_data.sql
   database/init/04_demo_full.sql
