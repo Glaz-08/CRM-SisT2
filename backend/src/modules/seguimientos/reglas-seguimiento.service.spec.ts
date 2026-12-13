@@ -36,6 +36,7 @@ function makeManager(regla: unknown) {
       .mockResolvedValue({ idAccion: 2, nombre: 'Llamar al cliente' }),
   };
   const manager = {
+    query: jest.fn().mockResolvedValue([]),
     getRepository: jest.fn((entity: unknown) => {
       if (entity === ReglaSeguimiento) return reglaRepo;
       if (entity === EstadoSeguimiento) return estadoRepo;
@@ -44,7 +45,16 @@ function makeManager(regla: unknown) {
       return undefined;
     }),
   };
-  return { manager: manager as unknown as EntityManager, qb, segRepo, reglaRepo };
+  const asignacion = {
+    elegir: jest.fn().mockResolvedValue(28),
+  };
+  return {
+    manager: manager as unknown as EntityManager,
+    qb,
+    segRepo,
+    reglaRepo,
+    asignacion,
+  };
 }
 
 const contexto = {
@@ -76,12 +86,11 @@ describe('ReglasSeguimientoService', () => {
   };
 
   it('crea el seguimiento con acción, plazo, prioridad y ejecutivo', async () => {
-    const { manager, segRepo } = makeManager(regla);
+    const { manager, segRepo, asignacion } = makeManager(regla);
 
-    const creado = await new ReglasSeguimientoService().aplicar(
-      manager,
-      contexto,
-    );
+    const creado = await new ReglasSeguimientoService(
+      asignacion as never,
+    ).aplicar(manager, contexto);
 
     expect(creado).toMatchObject({
       idInteraccion: 5,
@@ -92,29 +101,48 @@ describe('ReglasSeguimientoService', () => {
       idAccion: 2,
       prioridad: 'alta',
       idEstado: 1,
-      idEmpleadoAsignado: 8,
+      idEmpleadoAsignado: 28,
     });
     expect(segRepo.save).toHaveBeenCalledTimes(1);
   });
 
   it('no crea nada si no hay regla para el tipo/resultado', async () => {
-    const { manager, segRepo } = makeManager(null);
+    const { manager, segRepo, asignacion } = makeManager(null);
 
     await expect(
-      new ReglasSeguimientoService().aplicar(manager, contexto),
+      new ReglasSeguimientoService(asignacion as never).aplicar(
+        manager,
+        contexto,
+      ),
     ).resolves.toBeNull();
     expect(segRepo.save).not.toHaveBeenCalled();
   });
 
   it('prefiere la regla con resultado exacto sobre la genérica', async () => {
-    const { manager, qb } = makeManager(regla);
+    const { manager, qb, asignacion } = makeManager(regla);
 
-    await new ReglasSeguimientoService().aplicar(manager, contexto);
+    await new ReglasSeguimientoService(asignacion as never).aplicar(
+      manager,
+      contexto,
+    );
 
     expect(qb.orderBy).toHaveBeenCalledWith('r.idResultado IS NULL', 'ASC');
     expect(qb.andWhere).toHaveBeenCalledWith(
       '(r.idResultado = :idResultado OR r.idResultado IS NULL)',
       { idResultado: 7 },
     );
+  });
+
+  it('no duplica una acción que ya está abierta en la interacción', async () => {
+    const { manager, segRepo, asignacion } = makeManager(regla);
+    (manager.query as jest.Mock).mockResolvedValue([{ existe: 1 }]);
+
+    await expect(
+      new ReglasSeguimientoService(asignacion as never).aplicar(
+        manager,
+        contexto,
+      ),
+    ).resolves.toBeNull();
+    expect(segRepo.save).not.toHaveBeenCalled();
   });
 });

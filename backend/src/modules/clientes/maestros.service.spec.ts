@@ -19,8 +19,10 @@ function buildService() {
     findAll: jest.fn(),
     findById: jest.fn(),
     findByRut: jest.fn(),
+    findByEmail: jest.fn(),
   };
   const empleados: jest.Mocked<EmpleadoMaestroPort> = {
+    findAll: jest.fn(),
     findById: jest.fn(),
   };
 

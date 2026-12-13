@@ -29,6 +29,9 @@ export class Seguimiento {
   @Column({ name: 'id_estado', type: 'integer' })
   idEstado: number;
 
+  @Column({ name: 'id_resultado', type: 'integer', nullable: true })
+  idResultado: number | null;
+
   @Column({ name: 'id_accion', type: 'integer', nullable: true })
   idAccion: number | null;
 

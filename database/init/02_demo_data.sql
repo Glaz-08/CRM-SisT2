@@ -22,3 +22,14 @@ WHERE c.codigo = 'sistema'
   AND t.codigo = 'entrega'
   AND r.codigo = 'contactado'
   AND NOT EXISTS (SELECT 1 FROM crm.interaccion_crm WHERE id_cliente = 1);
+
+-- Seguimiento pendiente vencido: lo usa la tarea 2A.4 de la demo local.
+INSERT INTO crm.seguimiento_crm
+  (id_interaccion, fecha_programada, accion_requerida, id_estado, prioridad,
+   fecha_vencimiento, id_empleado_asignado, intentos)
+SELECT i.id_interaccion, CURRENT_DATE - 3, 'Llamar al cliente',
+       e.id_estado, 'alta', CURRENT_DATE - 1, 8, 1
+FROM crm.interaccion_crm i, crm.estado_seguimiento e
+WHERE i.id_cliente = 1
+  AND e.codigo = 'pendiente'
+  AND NOT EXISTS (SELECT 1 FROM crm.seguimiento_crm);

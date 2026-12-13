@@ -13,6 +13,7 @@ import { EVENT_PUBLISHER } from '../../common/ports/event-publisher.port';
 import type { EventPublisherPort } from '../../common/ports/event-publisher.port';
 import { todayInTimeZone } from '../../common/validation/date-only.validator';
 import { CatalogosService } from '../catalogos/catalogos.service';
+import { EstadoSeguimiento } from '../catalogos/entities/catalogos.entity';
 import { HistorialService } from '../historial/historial.service';
 import { Interaccion } from '../interacciones/entities/interaccion.entity';
 import { CreateSeguimientoDto } from './dto/create-seguimiento.dto';
@@ -20,6 +21,7 @@ import { ListSeguimientosQueryDto } from './dto/list-seguimientos-query.dto';
 import { UpdateSeguimientoEstadoDto } from './dto/update-seguimiento-estado.dto';
 import { SeguimientoEstadoHist } from './entities/seguimiento-estado-hist.entity';
 import { Seguimiento } from './entities/seguimiento.entity';
+import { ReglasSeguimientoService } from './reglas-seguimiento.service';
 
 /**
  * Gestiona seguimientos y su historial.
@@ -36,6 +38,7 @@ export class SeguimientosService {
     private readonly dataSource: DataSource,
     private readonly historialService: HistorialService,
     private readonly catalogos: CatalogosService,
+    private readonly reglasSeguimiento: ReglasSeguimientoService,
     @Inject(EVENT_PUBLISHER)
     private readonly eventPublisher: EventPublisherPort,
   ) {}
@@ -170,7 +173,30 @@ export class SeguimientosService {
 
       const estadoAnterior = seguimiento.idEstado;
       seguimiento.idEstado = dto.idEstado;
+      if (dto.idResultado != null) {
+        seguimiento.idResultado = dto.idResultado;
+      }
       const saved = await repository.save(seguimiento);
+
+      const estadoNuevo = await manager
+        .getRepository(EstadoSeguimiento)
+        .findOneBy({ idEstado: dto.idEstado });
+
+      // 2A.2: completar con resultado encadena la siguiente regla.
+      if (
+        estadoNuevo?.codigo === 'completado' &&
+        dto.idResultado != null &&
+        seguimiento.interaccion
+      ) {
+        await this.reglasSeguimiento.aplicar(manager, {
+          idTipo: seguimiento.interaccion.idTipo,
+          idResultado: dto.idResultado,
+          idInteraccion: seguimiento.idInteraccion,
+          idCliente: seguimiento.interaccion.idCliente,
+          idEmpleado: seguimiento.interaccion.idEmpleado,
+          fecha: todayInTimeZone(),
+        });
+      }
 
       await manager.getRepository(SeguimientoEstadoHist).save({
         idSeguimiento: id,

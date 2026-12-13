@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { Accion, EstadoSeguimiento, ReglaSeguimiento } from '../catalogos/entities/catalogos.entity';
+import { AsignacionService } from './asignacion.service';
 import { Seguimiento } from './entities/seguimiento.entity';
 
 export interface ContextoRegla {
@@ -25,12 +26,27 @@ export function sumarDias(fecha: string, dias: number): string {
  */
 @Injectable()
 export class ReglasSeguimientoService {
+  constructor(private readonly asignacion: AsignacionService) {}
+
   async aplicar(
     manager: EntityManager,
     contexto: ContextoRegla,
   ): Promise<Seguimiento | null> {
     const regla = await this.buscarRegla(manager, contexto);
     if (!regla) return null;
+
+    // No encadenar dos veces la misma acción abierta para la interacción.
+    const abiertos = await manager.query<{ existe: number }[]>(
+      `SELECT 1 AS existe
+         FROM crm.seguimiento_crm s
+         JOIN crm.estado_seguimiento e ON e.id_estado = s.id_estado
+        WHERE s.id_interaccion = $1
+          AND s.id_accion = $2
+          AND e.codigo IN ('pendiente', 'en_proceso')
+        LIMIT 1`,
+      [contexto.idInteraccion, regla.idAccion],
+    );
+    if (abiertos.length > 0) return null;
 
     const [estado, accion] = await Promise.all([
       manager.getRepository(EstadoSeguimiento).findOneBy({ codigo: 'pendiente' }),
@@ -39,6 +55,11 @@ export class ReglasSeguimientoService {
     if (!estado) return null;
 
     const vencimiento = sumarDias(contexto.fecha, regla.plazoDias);
+    const asignado = await this.asignacion.elegir(
+      manager,
+      contexto.idCliente,
+      regla.perfilEmpleado,
+    );
     const repository = manager.getRepository(Seguimiento);
 
     return repository.save(
@@ -52,7 +73,7 @@ export class ReglasSeguimientoService {
         detalleAccion: accion?.nombre ?? null,
         prioridad: regla.prioridad,
         idEstado: estado.idEstado,
-        idEmpleadoAsignado: contexto.idEmpleado,
+        idEmpleadoAsignado: asignado ?? contexto.idEmpleado,
         intentos: 0,
       }),
     );

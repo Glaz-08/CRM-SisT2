@@ -31,10 +31,17 @@ export class HrModuleEmpleadoAdapter implements EmpleadoMaestroPort {
     return Number.isFinite(raw) && raw > 0 ? raw : 15000;
   }
 
+  async findAll(): Promise<EmpleadoMaestro[]> {
+    return (await this.getUsuarios()).map((usuario) => this.toMaestro(usuario));
+  }
+
   async findById(id: number): Promise<EmpleadoMaestro | null> {
     const usuarios = await this.getUsuarios();
     const usuario = usuarios.find((item) => item.employeeId === id);
-    if (!usuario) return null;
+    return usuario ? this.toMaestro(usuario) : null;
+  }
+
+  private toMaestro(usuario: RrhhModuleUser): EmpleadoMaestro {
     return {
       idEmpleado: usuario.employeeId,
       nombre: usuario.name,

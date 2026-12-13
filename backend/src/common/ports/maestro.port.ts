@@ -34,6 +34,8 @@ export interface ClienteMaestroPort {
 
 /** Puerto de salida para el maestro de empleados. */
 export interface EmpleadoMaestroPort {
+  /** Ejecutivos vigentes del CRM; la fuente real es la API de módulos de RRHH. */
+  findAll(): Promise<EmpleadoMaestro[]>;
   findById(id: number): Promise<EmpleadoMaestro | null>;
 }
 

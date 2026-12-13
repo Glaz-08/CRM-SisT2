@@ -2,10 +2,12 @@ import 'reflect-metadata';
 import { BadRequestException, Logger } from '@nestjs/common';
 import { DataSource, Repository } from 'typeorm';
 import { CatalogosService } from '../catalogos/catalogos.service';
+import { EstadoSeguimiento } from '../catalogos/entities/catalogos.entity';
 import { HistorialService } from '../historial/historial.service';
 import { Interaccion } from '../interacciones/entities/interaccion.entity';
 import { SeguimientoEstadoHist } from './entities/seguimiento-estado-hist.entity';
 import { Seguimiento } from './entities/seguimiento.entity';
+import { ReglasSeguimientoService } from './reglas-seguimiento.service';
 import {
   buildSeguimientoCreadoEvent,
   SeguimientosService,
@@ -15,6 +17,7 @@ const interaccion = {
   idInteraccion: 2,
   idCliente: 1,
   idEmpleado: 1,
+  idTipo: 11,
 } as Interaccion;
 
 const seguimiento = {
@@ -23,6 +26,7 @@ const seguimiento = {
   fechaProgramada: '2026-12-08',
   accionRequerida: 'Llamar al cliente',
   idEstado: 1,
+  idResultado: null,
   idAccion: null,
   detalleAccion: null,
   prioridad: 'media',
@@ -37,6 +41,9 @@ function makeService() {
     findOneBy: jest.fn().mockResolvedValue(interaccion),
   };
   const histRepo = { save: jest.fn().mockResolvedValue({}) };
+  const estadoRepo = {
+    findOneBy: jest.fn().mockResolvedValue({ idEstado: 1, codigo: 'pendiente' }),
+  };
   const segRepo = {
     create: jest.fn().mockImplementation((dto: Partial<Seguimiento>) => ({
       ...dto,
@@ -57,6 +64,7 @@ function makeService() {
     getRepository: jest.fn((entity) => {
       if (entity === Interaccion) return interaccionRepo;
       if (entity === SeguimientoEstadoHist) return histRepo;
+      if (entity === EstadoSeguimiento) return estadoRepo;
       return segRepo;
     }),
   };
@@ -68,6 +76,7 @@ function makeService() {
   const catalogos = {
     idEstadoPorCodigo: jest.fn().mockResolvedValue(1),
   };
+  const reglas = { aplicar: jest.fn().mockResolvedValue(null) };
   const registrar = jest.fn().mockResolvedValue({});
   const publish = jest.fn().mockResolvedValue(undefined);
   const service = new SeguimientosService(
@@ -75,6 +84,7 @@ function makeService() {
     dataSource as unknown as DataSource,
     { registrar } as unknown as HistorialService,
     catalogos as unknown as CatalogosService,
+    reglas as unknown as ReglasSeguimientoService,
     { publish },
   );
   return {
@@ -82,8 +92,10 @@ function makeService() {
     segRepo,
     interaccionRepo,
     histRepo,
+    estadoRepo,
     manager,
     catalogos,
+    reglas,
     registrar,
     publish,
   };
@@ -305,6 +317,34 @@ describe('SeguimientosService', () => {
       }),
       expect.anything(),
     );
+  });
+
+  it('al completar con resultado encadena la siguiente regla', async () => {
+    const { service, estadoRepo, reglas } = makeService();
+    estadoRepo.findOneBy.mockResolvedValue({
+      idEstado: 3,
+      codigo: 'completado',
+    });
+
+    await service.updateEstado(11, { idEstado: 3, idResultado: 7 }, '28');
+
+    expect(reglas.aplicar).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        idTipo: 11,
+        idResultado: 7,
+        idInteraccion: 2,
+        idCliente: 1,
+      }),
+    );
+  });
+
+  it('no encadena si el seguimiento no queda completado', async () => {
+    const { service, reglas } = makeService();
+
+    await service.updateEstado(11, { idEstado: 2, idResultado: 7 }, '28');
+
+    expect(reglas.aplicar).not.toHaveBeenCalled();
   });
 
   it('responde 404 al cambiar el estado de un seguimiento inexistente', async () => {
