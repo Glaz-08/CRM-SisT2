@@ -13,6 +13,7 @@ import type {
 import { useAuth } from '../auth/AuthContext'
 import { ApiErrorMessage, LoadingState } from '../components/ui/AsyncState'
 import { DataTable, type Column } from '../components/ui/DataTable'
+import { DateInput } from '../components/ui/DateInput'
 import { DetailModal } from '../components/ui/DetailModal'
 import { EntityPicker } from '../components/ui/EntityPicker'
 import { Field } from '../components/ui/Field'
@@ -81,21 +82,24 @@ const columns = (
   {
     key: 'id',
     header: 'ID',
+    sortValue: (row) => row.idInteraccion,
     render: (row) => <span className={table.mono}>{row.idInteraccion}</span>,
   },
-  { key: 'fecha', header: 'Fecha', className: 'whitespace-nowrap', render: (row) => formatDate(row.fecha) },
-  { key: 'cliente', header: 'Cliente', render: (row) => clienteNombre(row.idCliente) },
-  { key: 'empleado', header: 'Responsable', render: (row) => empleadoNombre(row.idEmpleado) },
-  { key: 'canal', header: 'Canal', render: (row) => nombreCanal(canales, row.idCanal) },
+  { key: 'fecha', header: 'Fecha', className: 'whitespace-nowrap', sortValue: (row) => row.fecha, render: (row) => formatDate(row.fecha) },
+  { key: 'cliente', header: 'Cliente', sortValue: (row) => clienteNombre(row.idCliente), render: (row) => clienteNombre(row.idCliente) },
+  { key: 'empleado', header: 'Responsable', sortValue: (row) => empleadoNombre(row.idEmpleado), render: (row) => empleadoNombre(row.idEmpleado) },
+  { key: 'canal', header: 'Canal', sortValue: (row) => nombreCanal(canales, row.idCanal), render: (row) => nombreCanal(canales, row.idCanal) },
   {
     key: 'detalle',
     header: 'Detalle',
     className: 'max-w-xs',
+    sortValue: (row) => row.detalle,
     render: (row) => <span className="line-clamp-2">{row.detalle}</span>,
   },
   {
     key: 'seguimientos',
     header: 'Seguimientos',
+    sortValue: (row) => row.seguimientos?.length ?? 0,
     render: (row) => row.seguimientos?.length ?? 0,
   },
   {
@@ -261,21 +265,17 @@ export function InteraccionesPage() {
             </select>
           </Field>
           <Field label="Desde" htmlFor="filter-interaccion-desde">
-            <input
+            <DateInput
               id="filter-interaccion-desde"
-              type="date"
               value={draft.desde}
-              onChange={(event) => setDraft({ ...draft, desde: event.target.value })}
-              className={form.input}
+              onChange={(value) => setDraft({ ...draft, desde: value })}
             />
           </Field>
           <Field label="Hasta" htmlFor="filter-interaccion-hasta">
-            <input
+            <DateInput
               id="filter-interaccion-hasta"
-              type="date"
               value={draft.hasta}
-              onChange={(event) => setDraft({ ...draft, hasta: event.target.value })}
-              className={form.input}
+              onChange={(value) => setDraft({ ...draft, hasta: value })}
             />
           </Field>
           <div className={cx(form.actions, 'sm:col-span-2')}>
@@ -379,14 +379,12 @@ export function InteraccionesPage() {
             />
           </Field>
           <Field label="Fecha" htmlFor="create-interaccion-fecha" hint="Hoy o una fecha posterior.">
-            <input
+            <DateInput
               id="create-interaccion-fecha"
-              type="date"
               required
               min={todayInSantiago()}
               value={createDraft.fecha}
-              onChange={(event) => setCreateDraft({ ...createDraft, fecha: event.target.value })}
-              className={form.input}
+              onChange={(value) => setCreateDraft({ ...createDraft, fecha: value })}
             />
           </Field>
           <Field label="Tipo" htmlFor="create-interaccion-tipo">

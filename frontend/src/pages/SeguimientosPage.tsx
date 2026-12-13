@@ -13,6 +13,7 @@ import {
 } from '../api/types'
 import { ApiErrorMessage, LoadingState } from '../components/ui/AsyncState'
 import { DataTable, type Column } from '../components/ui/DataTable'
+import { DateInput } from '../components/ui/DateInput'
 import { DetailModal } from '../components/ui/DetailModal'
 import { EntityPicker } from '../components/ui/EntityPicker'
 import { Field } from '../components/ui/Field'
@@ -137,22 +138,26 @@ export function SeguimientosPage() {
     {
       key: 'id',
       header: 'ID',
+      sortValue: (row) => row.idSeguimientoCrm,
       render: (row) => <span className={table.mono}>{row.idSeguimientoCrm}</span>,
     },
     {
       key: 'fecha',
       header: 'Programado',
       className: 'whitespace-nowrap',
+      sortValue: (row) => row.fechaProgramada,
       render: (row) => formatDate(row.fechaProgramada),
     },
     {
       key: 'interaccion',
       header: 'Interacción',
+      sortValue: (row) => row.idInteraccion,
       render: (row) => <span className={table.mono}>#{row.idInteraccion}</span>,
     },
     {
       key: 'cliente',
       header: 'Cliente',
+      sortValue: (row) => (row.interaccion ? nombres.cliente(row.interaccion.idCliente) : ''),
       render: (row) =>
         row.interaccion ? nombres.cliente(row.interaccion.idCliente) : '—',
     },
@@ -160,11 +165,14 @@ export function SeguimientosPage() {
       key: 'accion',
       header: 'Acción requerida',
       className: 'max-w-xs',
+      sortValue: (row) => row.accionRequerida,
       render: (row) => <span className="line-clamp-2">{row.accionRequerida}</span>,
     },
     {
       key: 'estado',
       header: 'Estado',
+      sortValue: (row) =>
+        estados.find((estado) => estado.idEstado === row.idEstado)?.nombre ?? '',
       render: (row) => (
         <select
           aria-label={`Cambiar estado del seguimiento ${row.idSeguimientoCrm}`}
@@ -286,21 +294,17 @@ export function SeguimientosPage() {
             </select>
           </Field>
           <Field label="Desde" htmlFor="filter-seguimiento-desde">
-            <input
+            <DateInput
               id="filter-seguimiento-desde"
-              type="date"
               value={draft.desde}
-              onChange={(event) => setDraft({ ...draft, desde: event.target.value })}
-              className={form.input}
+              onChange={(value) => setDraft({ ...draft, desde: value })}
             />
           </Field>
           <Field label="Hasta" htmlFor="filter-seguimiento-hasta">
-            <input
+            <DateInput
               id="filter-seguimiento-hasta"
-              type="date"
               value={draft.hasta}
-              onChange={(event) => setDraft({ ...draft, hasta: event.target.value })}
-              className={form.input}
+              onChange={(value) => setDraft({ ...draft, hasta: value })}
             />
           </Field>
           <div className={cx(form.actions, 'sm:col-span-2')}>
@@ -387,14 +391,14 @@ export function SeguimientosPage() {
             searchPlaceholder="Buscar por ID, detalle o fecha…"
           />
           <Field label="Fecha programada" htmlFor="create-seguimiento-fecha" hint="Hoy o una fecha posterior.">
-            <input
+            <DateInput
               id="create-seguimiento-fecha"
-              type="date"
               required
               min={todayInSantiago()}
               value={createDraft.fechaProgramada}
-              onChange={(event) => setCreateDraft({ ...createDraft, fechaProgramada: event.target.value })}
-              className={form.input}
+              onChange={(value) =>
+                setCreateDraft({ ...createDraft, fechaProgramada: value })
+              }
             />
           </Field>
           <Field label="Acción del catálogo" htmlFor="create-seguimiento-accion-catalogo" hint="Opcional: se guarda junto al texto libre.">
@@ -430,12 +434,12 @@ export function SeguimientosPage() {
             </select>
           </Field>
           <Field label="Vencimiento" htmlFor="create-seguimiento-vencimiento" hint="Opcional.">
-            <input
+            <DateInput
               id="create-seguimiento-vencimiento"
-              type="date"
               value={createDraft.fechaVencimiento}
-              onChange={(event) => setCreateDraft({ ...createDraft, fechaVencimiento: event.target.value })}
-              className={form.input}
+              onChange={(value) =>
+                setCreateDraft({ ...createDraft, fechaVencimiento: value })
+              }
             />
           </Field>
           <Field

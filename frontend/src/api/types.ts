@@ -238,6 +238,11 @@ export interface Historial {
   origenId: string | null
 }
 
+export interface HistorialPagina {
+  items: Historial[]
+  total: number
+}
+
 export interface ListHistorialFilters {
   origen?: 'CRM' | 'E-Commerce' | 'Postventa' | 'Logística'
   tipoEvento?: string

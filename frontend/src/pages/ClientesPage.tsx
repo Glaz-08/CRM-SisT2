@@ -24,10 +24,10 @@ import { cx } from '../styles/cx'
 type SearchMode = 'id' | 'rut'
 
 const columns = (onView: (cliente: ClienteMaestro) => void): Column<ClienteMaestro>[] => [
-  { key: 'id', header: 'ID', render: (cliente) => <span className="font-mono text-xs">{cliente.idCliente}</span> },
-  { key: 'rut', header: 'RUT', render: (cliente) => cliente.rut || '—' },
-  { key: 'nombre', header: 'Nombre', render: (cliente) => cliente.nombre || '—' },
-  { key: 'email', header: 'Email', render: (cliente) => cliente.email ?? '—' },
+  { key: 'id', header: 'ID', sortValue: (cliente) => cliente.idCliente, render: (cliente) => <span className="font-mono text-xs">{cliente.idCliente}</span> },
+  { key: 'rut', header: 'RUT', sortValue: (cliente) => cliente.rut, render: (cliente) => cliente.rut || '—' },
+  { key: 'nombre', header: 'Nombre', sortValue: (cliente) => cliente.nombre, render: (cliente) => cliente.nombre || '—' },
+  { key: 'email', header: 'Email', sortValue: (cliente) => cliente.email, render: (cliente) => cliente.email ?? '—' },
   {
     key: 'actions',
     header: '',

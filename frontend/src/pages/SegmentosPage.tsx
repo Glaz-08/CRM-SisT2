@@ -20,11 +20,12 @@ import { button, feedback, form as formStyle, stat } from '../styles/ui'
 import { cx } from '../styles/cx'
 
 const columns: Column<SegmentoCliente>[] = [
-  { key: 'id', header: 'ID', render: (row) => <span className="font-mono text-xs">{row.idCliente}</span> },
-  { key: 'nombre', header: 'Cliente', render: (row) => row.nombre || '—' },
+  { key: 'id', header: 'ID', sortValue: (row) => row.idCliente, render: (row) => <span className="font-mono text-xs">{row.idCliente}</span> },
+  { key: 'nombre', header: 'Cliente', sortValue: (row) => row.nombre, render: (row) => row.nombre || '—' },
   {
     key: 'indice',
     header: 'Potencial',
+    sortValue: (row) => row.indicePotencial,
     render: (row) => (
       <span className="font-display font-semibold">
         {row.indicePotencial.toFixed(1)} · {row.tramo}
@@ -32,15 +33,16 @@ const columns: Column<SegmentoCliente>[] = [
       </span>
     ),
   },
-  { key: 'satisfaccion', header: 'Satisfacción', render: (row) => row.satisfaccion.replaceAll('_', ' ') },
-  { key: 'volumen', header: 'Volumen', render: (row) => row.volumen },
-  { key: 'frecuencia', header: 'Frecuencia', render: (row) => row.frecuencia },
-  { key: 'poder', header: 'Poder adq.', render: (row) => row.poderAdquisitivo },
-  { key: 'vigencia', header: 'Vigencia', render: (row) => row.vigencia },
-  { key: 'pedidos', header: 'Pedidos', render: (row) => row.pedidos },
+  { key: 'satisfaccion', header: 'Satisfacción', sortValue: (row) => row.satisfaccion, render: (row) => row.satisfaccion.replaceAll('_', ' ') },
+  { key: 'volumen', header: 'Volumen', sortValue: (row) => row.volumen, render: (row) => row.volumen },
+  { key: 'frecuencia', header: 'Frecuencia', sortValue: (row) => row.frecuencia, render: (row) => row.frecuencia },
+  { key: 'poder', header: 'Poder adq.', sortValue: (row) => row.poderAdquisitivo, render: (row) => row.poderAdquisitivo },
+  { key: 'vigencia', header: 'Vigencia', sortValue: (row) => row.vigencia, render: (row) => row.vigencia },
+  { key: 'pedidos', header: 'Pedidos', sortValue: (row) => row.pedidos, render: (row) => row.pedidos },
   {
     key: 'ticket',
     header: 'Ticket prom.',
+    sortValue: (row) => row.ticketPromedio,
     render: (row) => `$${row.ticketPromedio.toLocaleString('es-CL')}`,
   },
 ]

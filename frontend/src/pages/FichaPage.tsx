@@ -52,10 +52,10 @@ const cobroColumns: Column<CobroEcommerce>[] = [
 const casoColumns = (
   onGrafo: (caso: CasoCliente) => void,
 ): Column<CasoCliente>[] => [
-  { key: 'id', header: 'Caso', render: (row) => <span className={table.mono}>#{row.idInteraccion}</span> },
-  { key: 'fecha', header: 'Fecha', className: 'whitespace-nowrap', render: (row) => formatDate(row.fecha) },
-  { key: 'proceso', header: 'Proceso', render: (row) => `${row.tipoNombre} (${row.familia})` },
-  { key: 'estado', header: 'Estado', render: (row) => (row.estado ? row.estado.replaceAll('_', ' ') : '—') },
+  { key: 'id', header: 'Caso', sortValue: (row) => row.idInteraccion, render: (row) => <span className={table.mono}>#{row.idInteraccion}</span> },
+  { key: 'fecha', header: 'Fecha', className: 'whitespace-nowrap', sortValue: (row) => row.fecha, render: (row) => formatDate(row.fecha) },
+  { key: 'proceso', header: 'Proceso', sortValue: (row) => row.tipoNombre, render: (row) => `${row.tipoNombre} (${row.familia})` },
+  { key: 'estado', header: 'Estado', sortValue: (row) => row.estado, render: (row) => (row.estado ? row.estado.replaceAll('_', ' ') : '—') },
   {
     key: 'actions',
     header: '',

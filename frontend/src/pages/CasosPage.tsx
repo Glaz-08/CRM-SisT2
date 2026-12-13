@@ -5,6 +5,7 @@ import { opcionesClientes } from '../api/pickers'
 import type { CasoCliente, ListCasosFilters } from '../api/types'
 import { ApiErrorMessage, LoadingState } from '../components/ui/AsyncState'
 import { DataTable, type Column } from '../components/ui/DataTable'
+import { DateInput } from '../components/ui/DateInput'
 import { DetailModal } from '../components/ui/DetailModal'
 import { EntityPicker } from '../components/ui/EntityPicker'
 import { Field } from '../components/ui/Field'
@@ -20,24 +21,27 @@ import { cx } from '../styles/cx'
 type Consulta = { idCliente: number; filtros: ListCasosFilters }
 
 const columns = (onGrafo: (row: CasoCliente) => void): Column<CasoCliente>[] => [
-  { key: 'id', header: 'Caso', render: (row) => <span className="font-mono text-xs">#{row.idInteraccion}</span> },
-  { key: 'fecha', header: 'Fecha', className: 'whitespace-nowrap', render: (row) => formatDate(row.fecha) },
-  { key: 'tipo', header: 'Proceso', render: (row) => `${row.tipoNombre} (${row.familia})` },
-  { key: 'canal', header: 'Canal', render: (row) => row.canal },
+  { key: 'id', header: 'Caso', sortValue: (row) => row.idInteraccion, render: (row) => <span className="font-mono text-xs">#{row.idInteraccion}</span> },
+  { key: 'fecha', header: 'Fecha', className: 'whitespace-nowrap', sortValue: (row) => row.fecha, render: (row) => formatDate(row.fecha) },
+  { key: 'tipo', header: 'Proceso', sortValue: (row) => row.tipoNombre, render: (row) => `${row.tipoNombre} (${row.familia})` },
+  { key: 'canal', header: 'Canal', sortValue: (row) => row.canal, render: (row) => row.canal },
   {
     key: 'resultado',
     header: 'Resultado',
+    sortValue: (row) => row.resultado,
     render: (row) => row.resultado ?? '—',
   },
   {
     key: 'estado',
     header: 'Estado',
+    sortValue: (row) => row.estado,
     render: (row) => (row.estado ? <StatusBadge estado={row.estado} /> : '—'),
   },
   {
     key: 'detalle',
     header: 'Detalle',
     className: 'max-w-xs',
+    sortValue: (row) => row.detalle,
     render: (row) => <span className="line-clamp-2">{row.detalle}</span>,
   },
   {
@@ -157,21 +161,17 @@ export function CasosPage() {
             </select>
           </Field>
           <Field label="Desde" htmlFor="casos-desde">
-            <input
+            <DateInput
               id="casos-desde"
-              type="date"
               value={desde}
-              onChange={(event) => setDesde(event.target.value)}
-              className={form.input}
+              onChange={setDesde}
             />
           </Field>
           <Field label="Hasta" htmlFor="casos-hasta">
-            <input
+            <DateInput
               id="casos-hasta"
-              type="date"
               value={hasta}
-              onChange={(event) => setHasta(event.target.value)}
-              className={form.input}
+              onChange={setHasta}
             />
           </Field>
           <div className={cx(form.actions, 'sm:col-span-2')}>

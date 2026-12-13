@@ -297,6 +297,14 @@ Filtros opcionales de `GET /historial/cliente/:idCliente` (tarea 2C.4):
 | `tipoEvento` | texto | `interaccion_reclamo_creado`, `seguimiento_creado`, etc. |
 | `idPedido` | entero | Agrupa/filtra por `origen_id` |
 | `desde`, `hasta` | `YYYY-MM-DD` | Rango de fechas |
+| `limit` | entero 1–100 | Tamaño de página; por defecto 50 |
+| `offset` | entero ≥ 0 | Desplazamiento de página |
+
+Ambos endpoints devuelven una página con el total:
+
+```json
+{ "items": [ { "idHistorial": 205 } ], "total": 125 }
+```
 
 Cada fila trae `origen` y `origenId`. Orden: fecha descendente y luego ID descendente.
 

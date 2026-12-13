@@ -10,6 +10,8 @@ export type Column<T> = {
   header: ReactNode
   render: (row: T) => ReactNode
   className?: string
+  /** Valor para ordenar la columna; si falta, la cabecera no es clicable. */
+  sortValue?: (row: T) => string | number | null | undefined
 }
 
 type DataTableProps<T> = {
@@ -47,6 +49,10 @@ export function DataTable<T>({
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(0)
   const [porPagina, setPorPagina] = useState(pageSize)
+  const [orden, setOrden] = useState<{
+    key: string
+    direction: 'asc' | 'desc'
+  } | null>(null)
 
   const filtradas = useMemo(() => {
     const texto = query.trim().toLowerCase()
@@ -56,9 +62,32 @@ export function DataTable<T>({
     )
   }, [rows, query, searchable])
 
-  const totalPaginas = Math.max(1, Math.ceil(filtradas.length / porPagina))
+  const ordenadas = useMemo(() => {
+    if (!orden) return filtradas
+    const columna = columns.find((column) => column.key === orden.key)
+    if (!columna?.sortValue) return filtradas
+    const factor = orden.direction === 'asc' ? 1 : -1
+    return [...filtradas].sort((a, b) => {
+      const valorA = columna.sortValue?.(a)
+      const valorB = columna.sortValue?.(b)
+      if (valorA == null && valorB == null) return 0
+      if (valorA == null) return 1
+      if (valorB == null) return -1
+      if (typeof valorA === 'number' && typeof valorB === 'number') {
+        return (valorA - valorB) * factor
+      }
+      return (
+        String(valorA).localeCompare(String(valorB), 'es', {
+          numeric: true,
+          sensitivity: 'base',
+        }) * factor
+      )
+    })
+  }, [filtradas, columns, orden])
+
+  const totalPaginas = Math.max(1, Math.ceil(ordenadas.length / porPagina))
   const pagina = Math.min(page, totalPaginas - 1)
-  const visibles = filtradas.slice(
+  const visibles = ordenadas.slice(
     pagina * porPagina,
     (pagina + 1) * porPagina,
   )
@@ -103,7 +132,7 @@ export function DataTable<T>({
               </select>
             </label>
             <span className="text-xs text-muted">
-              {filtradas.length} registro(s)
+              {ordenadas.length} registro(s)
             </span>
           </div>
         </div>
@@ -119,15 +148,53 @@ export function DataTable<T>({
             {caption && <caption className="sr-only">{caption}</caption>}
             <thead className={table.head}>
               <tr>
-                {columns.map((column) => (
-                  <th
-                    key={column.key}
-                    scope="col"
-                    className={cx(table.th, column.className)}
-                  >
-                    {column.header}
-                  </th>
-                ))}
+                {columns.map((column) => {
+                  const activa = orden?.key === column.key
+                  return (
+                    <th
+                      key={column.key}
+                      scope="col"
+                      className={cx(table.th, column.className)}
+                      aria-sort={
+                        activa
+                          ? orden.direction === 'asc'
+                            ? 'ascending'
+                            : 'descending'
+                          : undefined
+                      }
+                    >
+                      {column.sortValue ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOrden((actual) =>
+                              actual?.key === column.key
+                                ? {
+                                    key: column.key,
+                                    direction:
+                                      actual.direction === 'asc' ? 'desc' : 'asc',
+                                  }
+                                : { key: column.key, direction: 'asc' },
+                            )
+                            setPage(0)
+                          }}
+                          className="inline-flex items-center gap-1 text-left outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brick"
+                        >
+                          {column.header}
+                          <span aria-hidden="true" className="text-[10px]">
+                            {activa
+                              ? orden.direction === 'asc'
+                                ? '↑'
+                                : '↓'
+                              : '↕'}
+                          </span>
+                        </button>
+                      ) : (
+                        column.header
+                      )}
+                    </th>
+                  )
+                })}
               </tr>
             </thead>
             <tbody className={table.body}>

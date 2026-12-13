@@ -4,6 +4,7 @@ import { endpoints } from '../api/endpoints'
 import { opcionesClientes } from '../api/pickers'
 import type { Historial, ListHistorialFilters } from '../api/types'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/AsyncState'
+import { DateInput } from '../components/ui/DateInput'
 import { EntityPicker } from '../components/ui/EntityPicker'
 import { Field } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
@@ -15,6 +16,8 @@ import { badge, button, feedback, form, timeline } from '../styles/ui'
 import { cx } from '../styles/cx'
 
 type Consulta = { idCliente: number | null; filtros: ListHistorialFilters }
+
+const PAGE_SIZE = 20
 
 const ORIGENES: NonNullable<ListHistorialFilters['origen']>[] = [
   'CRM',
@@ -46,15 +49,21 @@ export function HistorialPage() {
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
   const [consulta, setConsulta] = useState<Consulta>({ idCliente: null, filtros: {} })
-  const [limite, setLimite] = useState(30)
+  const [pagina, setPagina] = useState(0)
   const [formError, setFormError] = useState<string | null>(null)
 
   const historial = useApiResource(
-    () =>
-      consulta.idCliente
-        ? endpoints.historial.byCliente(consulta.idCliente, consulta.filtros)
-        : endpoints.historial.list(),
-    [consulta],
+    () => {
+      const paginacion = { limit: PAGE_SIZE, offset: pagina * PAGE_SIZE }
+      return consulta.idCliente
+        ? endpoints.historial.byCliente(
+            consulta.idCliente,
+            consulta.filtros,
+            paginacion,
+          )
+        : endpoints.historial.list(paginacion)
+    },
+    [consulta, pagina],
   )
 
   const envios = useApiResource(
@@ -92,7 +101,7 @@ export function HistorialPage() {
         hasta: hasta || undefined,
       },
     })
-    setLimite(30)
+    setPagina(0)
   }
 
   const limpiar = () => {
@@ -104,11 +113,13 @@ export function HistorialPage() {
     setHasta('')
     setFormError(null)
     setConsulta({ idCliente: null, filtros: {} })
-    setLimite(30)
+    setPagina(0)
   }
 
-  const eventosVisibles = (historial.data ?? []).slice(0, limite)
-  const grupos = agrupar(eventosVisibles)
+  const eventos = historial.data?.items ?? []
+  const total = historial.data?.total ?? 0
+  const totalPaginas = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const grupos = agrupar(eventos)
 
   return (
     <>
@@ -172,21 +183,17 @@ export function HistorialPage() {
             />
           </Field>
           <Field label="Desde" htmlFor="historial-desde">
-            <input
+            <DateInput
               id="historial-desde"
-              type="date"
               value={desde}
-              onChange={(event) => setDesde(event.target.value)}
-              className={form.input}
+              onChange={setDesde}
             />
           </Field>
           <Field label="Hasta" htmlFor="historial-hasta">
-            <input
+            <DateInput
               id="historial-hasta"
-              type="date"
               value={hasta}
-              onChange={(event) => setHasta(event.target.value)}
-              className={form.input}
+              onChange={setHasta}
             />
           </Field>
           <div className={cx(form.actions, 'sm:col-span-2')}>
@@ -200,7 +207,7 @@ export function HistorialPage() {
         </form>
         <p className={feedback.info}>
           {consulta.idCliente
-            ? `Cliente ${consulta.idCliente} · ${historial.data?.length ?? 0} evento(s)`
+            ? `Cliente ${consulta.idCliente} · ${historial.data?.total ?? 0} evento(s)`
             : 'Mostrando el historial global.'}
         </p>
       </Panel>
@@ -241,7 +248,7 @@ export function HistorialPage() {
       <Panel
         title="Eventos"
         id="historial-eventos"
-        description={historial.data ? `${historial.data.length} evento(s), agrupados por pedido.` : undefined}
+        description={historial.data ? `${total} evento(s), agrupados por pedido.` : undefined}
       >
         {historial.loading && <LoadingState />}
         {!historial.loading && historial.error && (
@@ -272,20 +279,34 @@ export function HistorialPage() {
             ))}
           </div>
         )}
-        {historial.data && historial.data.length > 0 && (
+        {total > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs text-muted">
             <span>
-              Mostrando {eventosVisibles.length} de {historial.data.length} evento(s).
+              Mostrando {eventos.length} de {total} evento(s).
             </span>
-            {eventosVisibles.length < historial.data.length && (
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setLimite((actual) => actual + 30)}
-                className={button.secondary}
+                disabled={pagina === 0}
+                onClick={() => setPagina((actual) => Math.max(0, actual - 1))}
+                className={button.small}
               >
-                Mostrar 30 más
+                Anterior
               </button>
-            )}
+              <span>
+                Página {pagina + 1} de {totalPaginas}
+              </span>
+              <button
+                type="button"
+                disabled={pagina >= totalPaginas - 1}
+                onClick={() =>
+                  setPagina((actual) => Math.min(totalPaginas - 1, actual + 1))
+                }
+                className={button.small}
+              >
+                Siguiente
+              </button>
+            </div>
           </div>
         )}
       </Panel>

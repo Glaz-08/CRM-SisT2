@@ -9,12 +9,18 @@ function makeService() {
     orderBy: jest.fn().mockReturnThis(),
     addOrderBy: jest.fn().mockReturnThis(),
     andWhere: jest.fn().mockReturnThis(),
-    getMany: jest.fn().mockResolvedValue([]),
+    take: jest.fn().mockReturnThis(),
+    skip: jest.fn().mockReturnThis(),
+    getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
   };
-  const repo = { createQueryBuilder: jest.fn(() => qb) };
+  const repo = {
+    createQueryBuilder: jest.fn(() => qb),
+    findAndCount: jest.fn().mockResolvedValue([[], 0]),
+  };
   return {
     service: new HistorialService(repo as unknown as Repository<Historial>),
     qb,
+    repo,
   };
 }
 
@@ -49,6 +55,26 @@ describe('HistorialService.findByCliente', () => {
     expect(qb.andWhere).toHaveBeenCalledWith('h.fecha <= :hasta', {
       hasta: '2026-12-31',
     });
+  });
+
+  it('aplica limit y offset con topes', async () => {
+    const { service, qb } = makeService();
+
+    await service.findByCliente(1, { limit: 20, offset: 40 });
+
+    expect(qb.take).toHaveBeenCalledWith(20);
+    expect(qb.skip).toHaveBeenCalledWith(40);
+  });
+
+  it('pagina el historial global y devuelve el total', async () => {
+    const { service, repo } = makeService();
+
+    await expect(
+      service.findAll({ limit: 20, offset: 40 }),
+    ).resolves.toEqual({ items: [], total: 0 });
+    expect(repo.findAndCount).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 20, skip: 40 }),
+    );
   });
 
   it('rechaza un rango invertido', async () => {

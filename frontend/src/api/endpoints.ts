@@ -24,7 +24,7 @@ import type {
   GrafoCaso,
   HealthDbResponse,
   HealthResponse,
-  Historial,
+  HistorialPagina,
   IngestEventResponse,
   Interaccion,
   ListInteraccionesFilters,
@@ -214,15 +214,27 @@ export const endpoints = {
   },
 
   historial: {
-    list: () => apiClient.get<Historial[]>('/historial'),
-    byCliente: (clienteId: number, filters: ListHistorialFilters = {}) =>
-      apiClient.get<Historial[]>(
+    list: (paginacion: { limit?: number; offset?: number } = {}) =>
+      apiClient.get<HistorialPagina>(
+        `/historial${buildQuery({
+          limit: paginacion.limit,
+          offset: paginacion.offset,
+        })}`,
+      ),
+    byCliente: (
+      clienteId: number,
+      filters: ListHistorialFilters = {},
+      paginacion: { limit?: number; offset?: number } = {},
+    ) =>
+      apiClient.get<HistorialPagina>(
         `/historial/cliente/${id(clienteId)}${buildQuery({
           origen: filters.origen,
           tipoEvento: filters.tipoEvento,
           idPedido: filters.idPedido,
           desde: filters.desde,
           hasta: filters.hasta,
+          limit: paginacion.limit,
+          offset: paginacion.offset,
         })}`,
       ),
   },

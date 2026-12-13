@@ -4,6 +4,23 @@ import { EntityManager, Repository } from 'typeorm';
 import { ListHistorialQueryDto } from './dto/list-historial-query.dto';
 import { Historial } from './entities/historial.entity';
 
+export interface HistorialPagina {
+  items: Historial[];
+  total: number;
+}
+
+const LIMITE_POR_DEFECTO = 50;
+const LIMITE_MAXIMO = 100;
+
+function paginacion(filtros: Pick<ListHistorialQueryDto, 'limit' | 'offset'>) {
+  const limit = Math.min(
+    Math.max(filtros.limit ?? LIMITE_POR_DEFECTO, 1),
+    LIMITE_MAXIMO,
+  );
+  const offset = Math.max(filtros.offset ?? 0, 0);
+  return { limit, offset };
+}
+
 /** Lee y escribe la vista 360° del cliente en `crm.historial_cliente`. */
 @Injectable()
 export class HistorialService {
@@ -12,22 +29,29 @@ export class HistorialService {
     private readonly historialRepository: Repository<Historial>,
   ) {}
 
-  findAll(): Promise<Historial[]> {
-    return this.historialRepository.find({
+  async findAll(
+    filtros: ListHistorialQueryDto = {},
+  ): Promise<HistorialPagina> {
+    const { limit, offset } = paginacion(filtros);
+    const [items, total] = await this.historialRepository.findAndCount({
       order: { fecha: 'DESC', idHistorial: 'DESC' },
+      take: limit,
+      skip: offset,
     });
+    return { items, total };
   }
 
   async findByCliente(
     idCliente: number,
     filtros: ListHistorialQueryDto = {},
-  ): Promise<Historial[]> {
+  ): Promise<HistorialPagina> {
     if (filtros.desde && filtros.hasta && filtros.desde > filtros.hasta) {
       throw new BadRequestException(
         'El parámetro "desde" no puede ser posterior a "hasta"',
       );
     }
 
+    const { limit, offset } = paginacion(filtros);
     const qb = this.historialRepository
       .createQueryBuilder('h')
       .where('h.idCliente = :idCliente', { idCliente })
@@ -54,7 +78,11 @@ export class HistorialService {
       qb.andWhere('h.fecha <= :hasta', { hasta: filtros.hasta });
     }
 
-    return qb.getMany();
+    const [items, total] = await qb
+      .take(limit)
+      .skip(offset)
+      .getManyAndCount();
+    return { items, total };
   }
 
   /**

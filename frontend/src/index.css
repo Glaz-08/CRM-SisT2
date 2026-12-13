@@ -63,3 +63,13 @@
   opacity: 0;
   pointer-events: none;
 }
+
+/* El DateInput muestra su propio texto dd-mm-aaaa sobre el control nativo. */
+.date-input::-webkit-datetime-edit {
+  opacity: 0;
+}
+
+.date-input::selection {
+  color: transparent;
+  background: transparent;
+}

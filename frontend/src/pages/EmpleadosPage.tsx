@@ -33,10 +33,10 @@ const ejecutivosColumns: Column<EmpleadoMaestro>[] = [
 const columns = (
   nombreEmpleado: (idEmpleado: number) => string,
 ): Column<Awaited<ReturnType<typeof endpoints.empleados.perfiles.list>>[number]>[] => [
-  { key: 'id', header: 'ID empleado', render: (row) => <span className="font-mono text-xs">{row.idEmpleado}</span> },
-  { key: 'nombre', header: 'Empleado', render: (row) => nombreEmpleado(row.idEmpleado) },
-  { key: 'tipo', header: 'Perfil', render: (row) => (row.tipo === 'externo' ? 'Externo (Familia A)' : 'Interno (Familia B)') },
-  { key: 'fecha', header: 'Actualizado', className: 'whitespace-nowrap', render: (row) => formatDate(row.fechaActualizacion) },
+  { key: 'id', header: 'ID empleado', sortValue: (row) => row.idEmpleado, render: (row) => <span className="font-mono text-xs">{row.idEmpleado}</span> },
+  { key: 'nombre', header: 'Empleado', sortValue: (row) => nombreEmpleado(row.idEmpleado), render: (row) => nombreEmpleado(row.idEmpleado) },
+  { key: 'tipo', header: 'Perfil', sortValue: (row) => row.tipo, render: (row) => (row.tipo === 'externo' ? 'Externo (Familia A)' : 'Interno (Familia B)') },
+  { key: 'fecha', header: 'Actualizado', className: 'whitespace-nowrap', sortValue: (row) => row.fechaActualizacion, render: (row) => formatDate(row.fechaActualizacion) },
 ]
 
 /** Asignación de perfiles internos/externos: solo Administrador o CRM_ADMIN. */
