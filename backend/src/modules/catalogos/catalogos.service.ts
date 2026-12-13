@@ -41,6 +41,12 @@ export class CatalogosService {
     private readonly reglas: Repository<ReglaSeguimiento>,
   ) {}
 
+  /** ID del estado (p. ej. "pendiente") según el catálogo cargado. */
+  async idEstadoPorCodigo(codigo: string): Promise<number | null> {
+    const estado = await this.estados.findOne({ where: { codigo } });
+    return estado?.idEstado ?? null;
+  }
+
   async findAll(): Promise<CatalogosResponse> {
     const [categorias, tipos, canales, resultados, acciones, estadosSeguimiento, reglas] =
       await Promise.all([

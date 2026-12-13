@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { endpoints } from '../api/endpoints'
 import { todayInSantiago, formatDate } from '../api/date'
 import type {
+  Canal,
+  CatalogosListado,
   CreateInteraccionDto,
   Interaccion,
   ListInteraccionesFilters,
@@ -21,7 +23,7 @@ import { cx } from '../styles/cx'
 type FilterDraft = {
   idCliente: string
   idEmpleado: string
-  canal: string
+  idCanal: string
   desde: string
   hasta: string
 }
@@ -30,14 +32,15 @@ type CreateDraft = {
   idCliente: string
   idEmpleado: string
   fecha: string
-  canal: string
+  idCanal: string
+  idTipo: string
   detalle: string
 }
 
 const emptyFilters: FilterDraft = {
   idCliente: '',
   idEmpleado: '',
-  canal: '',
+  idCanal: '',
   desde: '',
   hasta: '',
 }
@@ -53,12 +56,19 @@ function makeCreateDraft(employeeId?: number): CreateDraft {
     idCliente: '',
     idEmpleado: employeeId ? String(employeeId) : '',
     fecha: todayInSantiago(),
-    canal: '',
+    idCanal: '',
+    idTipo: '',
     detalle: '',
   }
 }
 
-const columns = (onView: (row: Interaccion) => void): Column<Interaccion>[] => [
+const nombreCanal = (canales: Canal[], id: number): string =>
+  canales.find((canal) => canal.idCanal === id)?.nombre ?? `Canal ${id}`
+
+const columns = (
+  canales: Canal[],
+  onView: (row: Interaccion) => void,
+): Column<Interaccion>[] => [
   {
     key: 'id',
     header: 'ID',
@@ -67,7 +77,7 @@ const columns = (onView: (row: Interaccion) => void): Column<Interaccion>[] => [
   { key: 'fecha', header: 'Fecha', render: (row) => formatDate(row.fecha) },
   { key: 'cliente', header: 'Cliente', render: (row) => <span className={table.mono}>{row.idCliente}</span> },
   { key: 'empleado', header: 'Responsable', render: (row) => <span className={table.mono}>{row.idEmpleado}</span> },
-  { key: 'canal', header: 'Canal', render: (row) => row.canal },
+  { key: 'canal', header: 'Canal', render: (row) => nombreCanal(canales, row.idCanal) },
   {
     key: 'detalle',
     header: 'Detalle',
@@ -109,17 +119,20 @@ export function InteraccionesPage() {
 
   const list = useApiResource(
     () => endpoints.interacciones.list(filters),
-    [filters.idCliente, filters.idEmpleado, filters.canal, filters.desde, filters.hasta],
+    [filters.idCliente, filters.idEmpleado, filters.idCanal, filters.desde, filters.hasta],
   )
   const detail = useApiAction((interaccionId: number) => endpoints.interacciones.byId(interaccionId))
   const create = useApiAction((dto: CreateInteraccionDto) => endpoints.interacciones.create(dto))
+  const catalogos = useApiResource(() => endpoints.catalogos.list(), [])
+  const canales = catalogos.data?.canales ?? []
+  const tipos = catalogos.data?.tipos ?? []
 
   const applyFilters = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setFilters({
       idCliente: optionalId(draft.idCliente),
       idEmpleado: optionalId(draft.idEmpleado),
-      canal: draft.canal.trim() || undefined,
+      idCanal: optionalId(draft.idCanal),
       desde: draft.desde || undefined,
       hasta: draft.hasta || undefined,
     })
@@ -137,23 +150,30 @@ export function InteraccionesPage() {
 
     const idCliente = Number(createDraft.idCliente)
     const idEmpleado = Number(createDraft.idEmpleado)
-    const canal = createDraft.canal.trim()
+    const idCanal = Number(createDraft.idCanal)
+    const idTipo = Number(createDraft.idTipo)
     const detalle = createDraft.detalle.trim()
 
-    if (!Number.isInteger(idCliente) || idCliente < 1 || !Number.isInteger(idEmpleado) || idEmpleado < 1) {
-      setFormError('Los IDs de cliente y empleado deben ser enteros positivos.')
+    if (
+      !Number.isInteger(idCliente) || idCliente < 1 ||
+      !Number.isInteger(idEmpleado) || idEmpleado < 1 ||
+      !Number.isInteger(idCanal) || idCanal < 1 ||
+      !Number.isInteger(idTipo) || idTipo < 1
+    ) {
+      setFormError('Los IDs de cliente, empleado, tipo y canal deben ser enteros positivos.')
       return
     }
 
-    if (!createDraft.fecha || !canal || !detalle) {
-      setFormError('Fecha, canal y detalle son obligatorios.')
+    if (!createDraft.fecha || !detalle) {
+      setFormError('Fecha y detalle son obligatorios.')
       return
     }
 
     const result = await create.run({
       idCliente,
       fecha: createDraft.fecha,
-      canal,
+      idCanal,
+      idTipo,
       detalle,
     })
     if (result) {
@@ -197,13 +217,19 @@ export function InteraccionesPage() {
             />
           </Field>
           <Field label="Canal" htmlFor="filter-interaccion-canal">
-            <input
+            <select
               id="filter-interaccion-canal"
-              value={draft.canal}
-              onChange={(event) => setDraft({ ...draft, canal: event.target.value })}
+              value={draft.idCanal}
+              onChange={(event) => setDraft({ ...draft, idCanal: event.target.value })}
               className={form.input}
-              placeholder="whatsapp"
-            />
+            >
+              <option value="">Todos</option>
+              {canales.map((canal) => (
+                <option key={canal.idCanal} value={canal.idCanal}>
+                  {canal.nombre}
+                </option>
+              ))}
+            </select>
           </Field>
           <Field label="Desde" htmlFor="filter-interaccion-desde">
             <input
@@ -236,7 +262,7 @@ export function InteraccionesPage() {
 
       <Panel title="Listado" description={list.data ? `${list.data.length} ${list.data.length === 1 ? 'interacción' : 'interacciones'}` : undefined}>
         <DataTable
-          columns={columns((row) => void detail.run(row.idInteraccion))}
+          columns={columns(canales, (row) => void detail.run(row.idInteraccion))}
           rows={list.data ?? []}
           getRowKey={(row) => row.idInteraccion}
           loading={list.loading}
@@ -257,7 +283,7 @@ export function InteraccionesPage() {
         ) : detail.error ? (
           <ApiErrorMessage error={detail.error} />
         ) : detail.data ? (
-          <InteraccionDetail interaccion={detail.data} />
+          <InteraccionDetail interaccion={detail.data} catalogos={catalogos.data ?? undefined} />
         ) : null}
       </DetailModal>
 
@@ -305,16 +331,37 @@ export function InteraccionesPage() {
               className={form.input}
             />
           </Field>
-          <Field label="Canal" htmlFor="create-interaccion-canal" hint="Máximo 100 caracteres.">
-            <input
+          <Field label="Tipo" htmlFor="create-interaccion-tipo">
+            <select
+              id="create-interaccion-tipo"
+              required
+              value={createDraft.idTipo}
+              onChange={(event) => setCreateDraft({ ...createDraft, idTipo: event.target.value })}
+              className={form.input}
+            >
+              <option value="">Selecciona un tipo</option>
+              {tipos.map((tipo) => (
+                <option key={tipo.idTipo} value={tipo.idTipo}>
+                  {tipo.nombre}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Canal" htmlFor="create-interaccion-canal">
+            <select
               id="create-interaccion-canal"
               required
-              maxLength={100}
-              value={createDraft.canal}
-              onChange={(event) => setCreateDraft({ ...createDraft, canal: event.target.value })}
+              value={createDraft.idCanal}
+              onChange={(event) => setCreateDraft({ ...createDraft, idCanal: event.target.value })}
               className={form.input}
-              placeholder="whatsapp"
-            />
+            >
+              <option value="">Selecciona un canal</option>
+              {canales.map((canal) => (
+                <option key={canal.idCanal} value={canal.idCanal}>
+                  {canal.nombre}
+                </option>
+              ))}
+            </select>
           </Field>
           <Field label="Detalle" htmlFor="create-interaccion-detalle" hint="Máximo 2000 caracteres." className="sm:col-span-2">
             <textarea
@@ -349,7 +396,20 @@ export function InteraccionesPage() {
   )
 }
 
-function InteraccionDetail({ interaccion }: { interaccion: Interaccion }) {
+function InteraccionDetail({
+  interaccion,
+  catalogos,
+}: {
+  interaccion: Interaccion
+  catalogos?: CatalogosListado
+}) {
+  const canales = catalogos?.canales ?? []
+  const tipos = catalogos?.tipos ?? []
+  const resultados = catalogos?.resultados ?? []
+  const estados = catalogos?.estadosSeguimiento ?? []
+  const nombreEstado = (idEstado: number) =>
+    estados.find((estado) => estado.idEstado === idEstado)?.codigo ?? 'pendiente'
+
   return (
     <div className="flex flex-col gap-4">
       <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
@@ -367,8 +427,21 @@ function InteraccionDetail({ interaccion }: { interaccion: Interaccion }) {
         </div>
         <div>
           <dt className="text-xs uppercase tracking-wide text-muted">Canal</dt>
-          <dd>{interaccion.canal}</dd>
+          <dd>{nombreCanal(canales, interaccion.idCanal)}</dd>
         </div>
+        <div>
+          <dt className="text-xs uppercase tracking-wide text-muted">Tipo</dt>
+          <dd>{tipos.find((tipo) => tipo.idTipo === interaccion.idTipo)?.nombre ?? `Tipo ${interaccion.idTipo}`}</dd>
+        </div>
+        {interaccion.idResultado != null && (
+          <div>
+            <dt className="text-xs uppercase tracking-wide text-muted">Resultado</dt>
+            <dd>
+              {resultados.find((resultado) => resultado.idResultado === interaccion.idResultado)?.nombre ??
+                `Resultado ${interaccion.idResultado}`}
+            </dd>
+          </div>
+        )}
         <div className="sm:col-span-2">
           <dt className="text-xs uppercase tracking-wide text-muted">Detalle</dt>
           <dd className="leading-relaxed">{interaccion.detalle}</dd>
@@ -383,7 +456,7 @@ function InteraccionDetail({ interaccion }: { interaccion: Interaccion }) {
               <li key={seguimiento.idSeguimientoCrm} className="rounded-xl bg-white p-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono text-xs">#{seguimiento.idSeguimientoCrm}</span>
-                  <StatusBadge estado={seguimiento.estado} />
+                  <StatusBadge estado={nombreEstado(seguimiento.idEstado)} />
                 </div>
                 <p className="mt-1">{seguimiento.accionRequerida}</p>
                 <p className="text-xs text-muted">Programado: {formatDate(seguimiento.fechaProgramada)}</p>

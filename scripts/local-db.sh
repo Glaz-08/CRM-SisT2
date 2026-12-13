@@ -11,6 +11,7 @@ SQL_FILES=(
   database/migrations/20261213_empleado_perfil.sql
   database/migrations/20261213_catalogos_schema.sql
   database/migrations/20261213_catalogos_seed.sql
+  database/migrations/20261213_interacciones_tipificadas.sql
   database/init/02_demo_data.sql
 )
 

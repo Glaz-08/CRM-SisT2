@@ -43,10 +43,11 @@ export class ReportesService {
     const [porEstado, tiempoRespuesta, casosAbiertos, porCanal] =
       await Promise.all([
         this.dataSource.query<EstadoRow[]>(`
-          SELECT estado, COUNT(*)::int AS total
-          FROM crm.seguimiento_crm
-          GROUP BY estado
-          ORDER BY estado
+          SELECT e.codigo AS estado, COUNT(*)::int AS total
+          FROM crm.seguimiento_crm s
+          JOIN crm.estado_seguimiento e ON e.id_estado = s.id_estado
+          GROUP BY e.codigo
+          ORDER BY e.codigo
         `),
         this.dataSource.query<TiempoRespuestaRow[]>(`
           SELECT
@@ -55,22 +56,25 @@ export class ReportesService {
           FROM crm.seguimiento_crm s
           JOIN crm.interaccion_crm i
             ON i.id_interaccion = s.id_interaccion
-          WHERE s.estado = 'completado'
+          JOIN crm.estado_seguimiento e ON e.id_estado = s.id_estado
+          WHERE e.codigo = 'completado'
         `),
         this.dataSource.query<CasoAbiertoRow[]>(`
           SELECT i.id_empleado AS "idEmpleado", COUNT(*)::int AS "abiertos"
           FROM crm.seguimiento_crm s
           JOIN crm.interaccion_crm i
             ON i.id_interaccion = s.id_interaccion
-          WHERE s.estado IN ('pendiente', 'en_proceso')
+          JOIN crm.estado_seguimiento e ON e.id_estado = s.id_estado
+          WHERE e.codigo IN ('pendiente', 'en_proceso')
           GROUP BY i.id_empleado
           ORDER BY "abiertos" DESC, i.id_empleado ASC
         `),
         this.dataSource.query<CanalRow[]>(`
-          SELECT canal, COUNT(*)::int AS "total"
-          FROM crm.interaccion_crm
-          GROUP BY canal
-          ORDER BY "total" DESC, canal ASC
+          SELECT c.codigo AS canal, COUNT(*)::int AS "total"
+          FROM crm.interaccion_crm i
+          JOIN crm.canal c ON c.id_canal = i.id_canal
+          GROUP BY c.codigo
+          ORDER BY "total" DESC, c.codigo ASC
         `),
       ]);
 

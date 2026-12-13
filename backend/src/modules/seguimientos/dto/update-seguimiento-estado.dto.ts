@@ -1,9 +1,10 @@
-import { IsIn } from 'class-validator';
-import { ESTADOS_SEGUIMIENTO } from '../seguimiento.constants';
-import type { EstadoSeguimiento } from '../seguimiento.constants';
+import { Type } from 'class-transformer';
+import { IsInt, Min } from 'class-validator';
 
-/** Payload para cambiar el estado de un seguimiento. */
+/** Payload para cambiar el estado de un seguimiento por ID del catálogo. */
 export class UpdateSeguimientoEstadoDto {
-  @IsIn([...ESTADOS_SEGUIMIENTO])
-  estado: EstadoSeguimiento;
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  idEstado: number;
 }

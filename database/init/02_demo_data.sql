@@ -19,8 +19,12 @@ INSERT INTO crm.empleado_perfil (id_empleado, tipo) VALUES
   (10, 'externo')
 ON CONFLICT (id_empleado) DO NOTHING;
 
-INSERT INTO crm.interaccion_crm (id_cliente, id_empleado, fecha, canal, detalle)
-SELECT 1, 10, CURRENT_DATE, c.codigo, 'Entrega detectada por tracking (demo)'
-FROM crm.canal c
+INSERT INTO crm.interaccion_crm
+  (id_cliente, id_empleado, fecha, id_canal, id_tipo, id_resultado, detalle)
+SELECT 1, 10, CURRENT_DATE, c.id_canal, t.id_tipo, r.id_resultado,
+       'Entrega detectada por tracking (demo)'
+FROM crm.canal c, crm.tipo_interaccion t, crm.resultado r
 WHERE c.codigo = 'sistema'
+  AND t.codigo = 'entrega'
+  AND r.codigo = 'contactado'
   AND NOT EXISTS (SELECT 1 FROM crm.interaccion_crm WHERE id_cliente = 1);

@@ -7,7 +7,10 @@ import {
   Patch,
   Post,
   Query,
+  Req,
 } from '@nestjs/common';
+import type { Request } from 'express';
+import type { AuthenticatedUser } from '../../auth/auth.types';
 import { Familia } from '../../auth/familia.decorator';
 import { Roles } from '../../auth/roles.decorator';
 import { CreateSeguimientoDto } from './dto/create-seguimiento.dto';
@@ -43,7 +46,11 @@ export class SeguimientosController {
   updateEstado(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateSeguimientoEstadoDto,
+    @Req() request: Request & { user?: AuthenticatedUser },
   ): Promise<Seguimiento> {
-    return this.seguimientosService.updateEstado(id, dto);
+    const responsable = request.user?.employeeId
+      ? String(request.user.employeeId)
+      : 'Sistema';
+    return this.seguimientosService.updateEstado(id, dto, responsable);
   }
 }

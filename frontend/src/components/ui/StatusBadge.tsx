@@ -1,8 +1,7 @@
-import type { EstadoSeguimiento } from '../../api/types'
 import { badge } from '../../styles/ui'
 import { cx } from '../../styles/cx'
 
-export const ESTADO_LABELS: Record<EstadoSeguimiento, string> = {
+export const ESTADO_LABELS: Record<string, string> = {
   pendiente: 'Pendiente',
   en_proceso: 'En proceso',
   completado: 'Completado',
@@ -10,9 +9,11 @@ export const ESTADO_LABELS: Record<EstadoSeguimiento, string> = {
 }
 
 /** Badge con el color y la etiqueta en español de cada estado de seguimiento. */
-export function StatusBadge({ estado }: { estado: EstadoSeguimiento }) {
+export function StatusBadge({ estado }: { estado: string }) {
+  const colores = badge as Record<string, string>
+  const color = estado in colores ? colores[estado] : badge.neutral
   return (
-    <span className={cx(badge.base, badge[estado])}>
+    <span className={cx(badge.base, color)}>
       {ESTADO_LABELS[estado] ?? estado}
     </span>
   )

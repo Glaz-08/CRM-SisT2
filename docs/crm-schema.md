@@ -1,8 +1,9 @@
 # Esquema `crm`
 
-El CRM es dueño de tres tablas. No crea ni modifica tablas de otros módulos y no usa
-`synchronize`. El DDL de referencia para un PostgreSQL local está en
-`database/init/01_schema.sql`.
+El CRM es dueño de sus tablas (interacción, seguimiento, historial, catálogos y
+perfiles). No crea ni modifica tablas de otros módulos y no usa `synchronize`.
+El DDL de referencia para un PostgreSQL local está en `database/init/01_schema.sql`
+y las migraciones versionadas en `database/migrations/`.
 
 ## Diagrama lógico
 
@@ -12,13 +13,21 @@ erDiagram
     EMPLEADO_MAESTRO_EXTERNO ||--o{ INTERACCION_CRM : "id_empleado"
     CLIENTE_MAESTRO_EXTERNO ||--o{ HISTORIAL_CLIENTE : "id_cliente"
     INTERACCION_CRM ||--o{ SEGUIMIENTO_CRM : "id_interaccion"
+    SEGUIMIENTO_CRM ||--o{ SEGUIMIENTO_ESTADO_HIST : "id_seguimiento"
+    CATALOGO_CANAL ||--o{ INTERACCION_CRM : "id_canal"
+    CATALOGO_TIPO ||--o{ INTERACCION_CRM : "id_tipo"
+    CATALOGO_ESTADO ||--o{ SEGUIMIENTO_CRM : "id_estado"
 
     INTERACCION_CRM {
         int id_interaccion PK
         int id_cliente
         int id_empleado
         date fecha
-        text canal
+        int id_canal FK
+        int id_tipo FK
+        int id_resultado FK
+        text origen_tipo
+        text origen_id
         text detalle
     }
 
@@ -27,7 +36,21 @@ erDiagram
         int id_interaccion FK
         date fecha_programada
         text accion_requerida
-        text estado
+        int id_estado FK
+        int id_accion FK
+        text prioridad
+        date fecha_vencimiento
+        int id_empleado_asignado
+        int intentos
+    }
+
+    SEGUIMIENTO_ESTADO_HIST {
+        int id_hist PK
+        int id_seguimiento FK
+        int id_estado_anterior FK
+        int id_estado_nuevo FK
+        timestamptz fecha
+        text responsable
     }
 
     HISTORIAL_CLIENTE {
@@ -70,7 +93,11 @@ Registra un contacto comercial con un cliente.
 | `id_cliente` | integer | no | — | ID del maestro de clientes |
 | `id_empleado` | integer | no | — | ID del maestro de empleados |
 | `fecha` | date | no | default `CURRENT_DATE` | Fecha del contacto |
-| `canal` | text | no | `btrim(canal) <> ''` | `whatsapp`, `email`, etc. |
+| `id_canal` | integer | no | FK → `crm.canal` | Canal tipificado |
+| `id_tipo` | integer | no | FK → `crm.tipo_interaccion` | Tipo de interacción |
+| `id_resultado` | integer | sí | FK → `crm.resultado` | Resultado del contacto |
+| `origen_tipo` | text | sí | `pedido`, `reclamo`, `guia` | Módulo que originó el contacto |
+| `origen_id` | text | sí | — | ID del pedido/reclamo/guía de origen |
 | `detalle` | text | no | `btrim(detalle) <> ''` | Detalle del contacto |
 
 ## `crm.seguimiento_crm`
@@ -83,17 +110,46 @@ Registra una acción pendiente asociada a una interacción.
 | `id_interaccion` | integer | no | FK → `interaccion_crm` | Interacción origen |
 | `fecha_programada` | date | no | — | Fecha planificada de la acción |
 | `accion_requerida` | text | no | `btrim(accion_requerida) <> ''` | Acción a realizar |
-| `estado` | text | no | check de estados | Estado actual |
+| `id_estado` | integer | no | FK → `crm.estado_seguimiento` | Estado actual |
+| `id_accion` | integer | sí | FK → `crm.accion` | Acción tipificada |
+| `detalle_accion` | text | sí | — | Detalle libre de la acción |
+| `prioridad` | text | no | `baja`, `media`, `alta` (default `media`) | Prioridad |
+| `fecha_vencimiento` | date | sí | — | Vencimiento del seguimiento |
+| `id_empleado_asignado` | integer | sí | — | Ejecutivo asignado |
+| `intentos` | integer | no | default `0` | Intentos de contacto |
+| `id_interaccion_origen` | integer | sí | FK → `interaccion_crm` | Interacción que lo originó |
 
-Estados permitidos:
+Estados del catálogo (`crm.estado_seguimiento`): `pendiente`, `en_proceso`,
+`completado`, `cancelado`, `vencido` y `escalado`.
 
-- `pendiente`
-- `en_proceso`
-- `completado`
-- `cancelado`
+El API resuelve el estado inicial `pendiente` desde el catálogo. Los cambios de
+estado se guardan además en `crm.seguimiento_estado_hist` con fecha y responsable.
 
-El API siempre crea los seguimientos en `pendiente`. No hay transiciones rígidas en
-este sprint: cualquier estado permitido puede asignarse mediante `PATCH`.
+## `crm.seguimiento_estado_hist`
+
+| Columna | Tipo | Nulo | Restricción | Descripción |
+|---|---|---|---|---|
+| `id_hist` | integer | no | PK, identity | Identificador interno |
+| `id_seguimiento` | integer | no | FK → `seguimiento_crm` | Seguimiento afectado |
+| `id_estado_anterior` | integer | sí | FK → `estado_seguimiento` | Estado previo (nulo al crear) |
+| `id_estado_nuevo` | integer | no | FK → `estado_seguimiento` | Estado nuevo |
+| `fecha` | timestamptz | no | default `now()` | Momento del cambio |
+| `responsable` | text | no | — | ID del empleado o `Sistema` |
+
+## Catálogos
+
+`crm.categoria_interaccion`, `crm.tipo_interaccion`, `crm.canal`,
+`crm.resultado`, `crm.accion`, `crm.estado_seguimiento` y
+`crm.regla_seguimiento` se cargan con `20261213_catalogos_seed.sql` y se
+exponen completos en `GET /api/catalogos`.
+
+## `crm.empleado_perfil`
+
+| Columna | Tipo | Nulo | Restricción | Descripción |
+|---|---|---|---|---|
+| `id_empleado` | integer | no | PK | ID del maestro de empleados |
+| `tipo` | text | no | `interno`, `externo` | Familia que gestiona |
+| `fecha_actualizacion` | timestamptz | no | default `now()` | Última asignación |
 
 ## `crm.historial_cliente`
 

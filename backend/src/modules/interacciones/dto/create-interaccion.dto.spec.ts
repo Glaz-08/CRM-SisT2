@@ -17,7 +17,8 @@ describe('CreateInteraccionDto', () => {
     idCliente: 1,
     idEmpleado: 1,
     fecha: '2999-01-01',
-    canal: 'whatsapp',
+    idCanal: 2,
+    idTipo: 11,
     detalle: 'Consulta por despacho',
   };
 
@@ -33,25 +34,28 @@ describe('CreateInteraccionDto', () => {
     expect(dto.idEmpleado).toBe(2);
   });
 
-  it('recorta espacios en canal y detalle', async () => {
+  it('recorta espacios en el detalle', async () => {
     const { dto, errors } = await validatePayload({
       ...validPayload,
-      canal: '  whatsapp  ',
       detalle: '  Consulta  ',
     });
 
     expect(errors).toHaveLength(0);
-    expect(dto.canal).toBe('whatsapp');
     expect(dto.detalle).toBe('Consulta');
   });
 
-  it('rechaza canal vacío después del trim', async () => {
-    const { errors } = await validatePayload({
+  it('rechaza idCanal o idTipo faltantes', async () => {
+    const sinCanal = await validatePayload({
       ...validPayload,
-      canal: '   ',
+      idCanal: undefined,
     });
+    expect(sinCanal.errors.some((error) => error.property === 'idCanal')).toBe(true);
 
-    expect(errors.some((error) => error.property === 'canal')).toBe(true);
+    const sinTipo = await validatePayload({
+      ...validPayload,
+      idTipo: undefined,
+    });
+    expect(sinTipo.errors.some((error) => error.property === 'idTipo')).toBe(true);
   });
 
   it('rechaza detalle vacío', async () => {

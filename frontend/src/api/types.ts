@@ -43,7 +43,11 @@ export interface Interaccion {
   idCliente: number
   idEmpleado: number
   fecha: string
-  canal: string
+  idCanal: number
+  idTipo: number
+  idResultado: number | null
+  origenTipo: 'pedido' | 'reclamo' | 'guia' | null
+  origenId: string | null
   detalle: string
   seguimientos?: Seguimiento[]
 }
@@ -55,7 +59,85 @@ export interface Seguimiento {
   interaccion?: Interaccion
   fechaProgramada: string
   accionRequerida: string
-  estado: EstadoSeguimiento
+  idEstado: number
+  idAccion: number | null
+  detalleAccion: string | null
+  prioridad: 'baja' | 'media' | 'alta'
+  fechaVencimiento: string | null
+  idEmpleadoAsignado: number | null
+  intentos: number
+  idInteraccionOrigen: number | null
+}
+
+/** Catálogos tipificados de `GET /api/catalogos`. */
+export interface CategoriaInteraccion {
+  idCategoria: number
+  codigo: string
+  nombre: string
+  familia: 'A' | 'B'
+  activo: boolean
+}
+
+export interface TipoInteraccion {
+  idTipo: number
+  idCategoria: number
+  codigo: string
+  nombre: string
+  activo: boolean
+}
+
+export interface Canal {
+  idCanal: number
+  codigo: string
+  nombre: string
+  activo: boolean
+}
+
+export interface Resultado {
+  idResultado: number
+  codigo: string
+  nombre: string
+  activo: boolean
+}
+
+export interface Accion {
+  idAccion: number
+  codigo: string
+  nombre: string
+  plazoDias: number
+  prioridad: 'baja' | 'media' | 'alta'
+  activo: boolean
+}
+
+export interface EstadoSeguimientoCatalogo {
+  idEstado: number
+  codigo: string
+  nombre: string
+  esTerminal: boolean
+  activo: boolean
+}
+
+export interface ReglaSeguimiento {
+  idRegla: number
+  idTipo: number
+  idResultado: number | null
+  idAccion: number
+  idEstado: number
+  plazoDias: number
+  prioridad: 'baja' | 'media' | 'alta'
+  perfilEmpleado: 'interno' | 'externo' | null
+  orden: number
+  activo: boolean
+}
+
+export interface CatalogosListado {
+  categorias: CategoriaInteraccion[]
+  tipos: TipoInteraccion[]
+  canales: Canal[]
+  resultados: Resultado[]
+  acciones: Accion[]
+  estadosSeguimiento: EstadoSeguimientoCatalogo[]
+  reglas: ReglaSeguimiento[]
 }
 
 /** Evento de la vista 360° (`HISTORIAL_CLIENTE`), escrito por los listeners del bus interno. */
@@ -97,7 +179,11 @@ export interface CreateInteraccionDto {
   /** Opcional: con AUTH_ENABLED el backend usa employeeId del JWT. */
   idEmpleado?: number
   fecha: string
-  canal: string
+  idCanal: number
+  idTipo: number
+  idResultado?: number
+  origenTipo?: 'pedido' | 'reclamo' | 'guia'
+  origenId?: string
   detalle: string
 }
 
@@ -106,16 +192,22 @@ export interface CreateSeguimientoDto {
   idInteraccion: number
   fechaProgramada: string
   accionRequerida: string
+  idAccion?: number
+  detalleAccion?: string
+  prioridad?: 'baja' | 'media' | 'alta'
+  fechaVencimiento?: string
+  idEmpleadoAsignado?: number
+  idInteraccionOrigen?: number
 }
 
 export interface UpdateSeguimientoEstadoDto {
-  estado: EstadoSeguimiento
+  idEstado: number
 }
 
 export interface ListInteraccionesFilters {
   idCliente?: number
   idEmpleado?: number
-  canal?: string
+  idCanal?: number
   desde?: string
   hasta?: string
 }
@@ -123,7 +215,7 @@ export interface ListInteraccionesFilters {
 export interface ListSeguimientosFilters {
   idInteraccion?: number
   idCliente?: number
-  estado?: EstadoSeguimiento
+  idEstado?: number
   desde?: string
   hasta?: string
 }

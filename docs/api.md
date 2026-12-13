@@ -30,6 +30,24 @@ El CRM no tiene tabla `cliente`. Estos endpoints consultan el puerto configurado
 El modo `db` mapea `correo` a `email`. La búsqueda por RUT ignora puntos y guiones.
 Si el maestro no está configurado o falla, responde `503`.
 
+## Catálogos
+
+### `GET /catalogos`
+
+Devuelve todos los catálogos tipificados para poblar los formularios:
+
+```json
+{
+  "categorias": [{ "idCategoria": 1, "codigo": "automatica", "familia": "A" }],
+  "tipos": [{ "idTipo": 11, "idCategoria": 2, "codigo": "whatsapp" }],
+  "canales": [{ "idCanal": 3, "codigo": "whatsapp", "nombre": "WhatsApp" }],
+  "resultados": [{ "idResultado": 1, "codigo": "contactado" }],
+  "acciones": [{ "idAccion": 1, "codigo": "llamar", "plazoDias": 2 }],
+  "estadosSeguimiento": [{ "idEstado": 1, "codigo": "pendiente" }],
+  "reglas": [{ "idRegla": 1, "idTipo": 2, "idAccion": 1, "idEstado": 1 }]
+}
+```
+
 ## Interacciones
 
 | Método | Ruta | Uso |
@@ -45,7 +63,11 @@ Si el maestro no está configurado o falla, responde `503`.
   "idCliente": 1,
   "idEmpleado": 1,
   "fecha": "2026-10-26",
-  "canal": "whatsapp",
+  "idCanal": 3,
+  "idTipo": 11,
+  "idResultado": 1,
+  "origenTipo": "pedido",
+  "origenId": "1042",
   "detalle": "Consulta por despacho"
 }
 ```
@@ -54,8 +76,9 @@ Validaciones:
 
 - `idCliente` e `idEmpleado`: enteros positivos.
 - `fecha`: `YYYY-MM-DD`, no anterior a hoy en `America/Santiago`.
-- `canal` y `detalle`: se recortan; no pueden quedar vacíos.
-- `canal` máximo 100 caracteres; `detalle` máximo 2000.
+- `idCanal` e `idTipo`: IDs obligatorios de `GET /catalogos`.
+- `idResultado`, `origenTipo` y `origenId`: opcionales.
+- `detalle`: se recorta; no puede quedar vacío; máximo 2000.
 - Si `VALIDAR_CLIENTE=true`, el cliente debe existir en el maestro.
 - Si `VALIDAR_EMPLEADO=true`, el empleado debe existir en el maestro.
 
@@ -73,7 +96,11 @@ Respuesta `201`:
   "idCliente": 1,
   "idEmpleado": 1,
   "fecha": "2026-10-26",
-  "canal": "whatsapp",
+  "idCanal": 3,
+  "idTipo": 11,
+  "idResultado": 1,
+  "origenTipo": "pedido",
+  "origenId": "1042",
   "detalle": "Consulta por despacho"
 }
 ```
@@ -86,7 +113,7 @@ Filtros opcionales por query string:
 |---|---|---|
 | `idCliente` | entero | `1` |
 | `idEmpleado` | entero | `1` |
-| `canal` | texto (case-insensitive) | `whatsapp` |
+| `idCanal` | entero | `3` |
 | `desde` | fecha | `2026-10-01` |
 | `hasta` | fecha | `2026-10-31` |
 
@@ -115,7 +142,13 @@ Devuelve la interacción con su arreglo `seguimientos`. Si no existe, `404`.
 {
   "idInteraccion": 11,
   "fechaProgramada": "2026-10-27",
-  "accionRequerida": "Llamar al cliente"
+  "accionRequerida": "Llamar al cliente",
+  "idAccion": 2,
+  "detalleAccion": "Confirmar disponibilidad",
+  "prioridad": "alta",
+  "fechaVencimiento": "2026-10-29",
+  "idEmpleadoAsignado": 8,
+  "idInteraccionOrigen": 11
 }
 ```
 
@@ -124,7 +157,9 @@ Validaciones:
 - `idInteraccion` debe existir; si no, `404`.
 - `fechaProgramada`: `YYYY-MM-DD`, no anterior a hoy.
 - `accionRequerida`: no vacía, máximo 2000.
-- El servidor fuerza `estado = "pendiente"`.
+- `idAccion`, `detalleAccion`, `prioridad`, `fechaVencimiento`,
+  `idEmpleadoAsignado` e `idInteraccionOrigen`: opcionales.
+- El servidor resuelve `idEstado` desde el catálogo (`codigo = "pendiente"`).
 
 Efectos:
 
@@ -135,17 +170,18 @@ Efectos:
 
 ### `GET /seguimientos`
 
-Filtros opcionales: `idInteraccion`, `idCliente`, `estado`, `desde`, `hasta`.
+Filtros opcionales: `idInteraccion`, `idCliente`, `idEstado`, `desde`, `hasta`.
 
 ### `PATCH /seguimientos/:id/estado`
 
 ```json
-{ "estado": "en_proceso" }
+{ "idEstado": 2 }
 ```
 
-Estados permitidos: `pendiente`, `en_proceso`, `completado`, `cancelado`.
-Un estado fuera del enum responde `400`. Si el estado no cambia, no se escribe
-historial. Si cambia, se registra `seguimiento_actualizado`.
+`idEstado` debe ser un ID del catálogo `estadosSeguimiento` (`GET /catalogos`).
+Si el estado no cambia, no se escribe historial. Si cambia, se inserta en
+`crm.seguimiento_estado_hist` con fecha y responsable, y se registra
+`seguimiento_actualizado` en el historial del cliente.
 
 ## Historial 360°
 

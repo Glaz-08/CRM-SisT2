@@ -2,7 +2,10 @@ import { Repository } from 'typeorm';
 import { CatalogosService } from './catalogos.service';
 
 function repo(rows: unknown[]) {
-  return { find: jest.fn().mockResolvedValue(rows) } as unknown as Repository<never>;
+  return {
+    find: jest.fn().mockResolvedValue(rows),
+    findOne: jest.fn().mockResolvedValue(rows[0] ?? null),
+  } as unknown as Repository<any>;
 }
 
 describe('CatalogosService', () => {
@@ -31,5 +34,23 @@ describe('CatalogosService', () => {
     ]);
     expect(result.categorias).toEqual(categorias);
     expect(result.reglas).toHaveLength(1);
+  });
+
+  it('resuelve el ID de un estado por su código', async () => {
+    const estados = repo([{ idEstado: 7, codigo: 'pendiente' }]);
+    const service = new CatalogosService(
+      repo([]),
+      repo([]),
+      repo([]),
+      repo([]),
+      repo([]),
+      estados,
+      repo([]),
+    );
+
+    await expect(service.idEstadoPorCodigo('pendiente')).resolves.toBe(7);
+    expect(estados.findOne).toHaveBeenCalledWith({
+      where: { codigo: 'pendiente' },
+    });
   });
 });

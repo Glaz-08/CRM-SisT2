@@ -9,7 +9,6 @@ import {
   Between,
   DataSource,
   FindOptionsWhere,
-  ILike,
   LessThanOrEqual,
   MoreThanOrEqual,
   Repository,
@@ -61,7 +60,11 @@ export class InteraccionesService {
           idCliente: dto.idCliente,
           idEmpleado,
           fecha: dto.fecha,
-          canal: dto.canal,
+          idCanal: dto.idCanal,
+          idTipo: dto.idTipo,
+          idResultado: dto.idResultado ?? null,
+          origenTipo: dto.origenTipo ?? null,
+          origenId: dto.origenId ?? null,
           detalle: dto.detalle,
         }),
       );
@@ -71,7 +74,7 @@ export class InteraccionesService {
           idCliente: interaccion.idCliente,
           fecha: interaccion.fecha,
           tipoEvento: 'contacto_comercial',
-          descripcion: `Se registró la interacción #${interaccion.idInteraccion} (${interaccion.canal}): ${interaccion.detalle}`,
+          descripcion: `Se registró la interacción #${interaccion.idInteraccion} (canal ${interaccion.idCanal}): ${interaccion.detalle}`,
         },
         manager,
       );
@@ -96,8 +99,8 @@ export class InteraccionesService {
     if (query.idEmpleado) {
       where.idEmpleado = query.idEmpleado;
     }
-    if (query.canal) {
-      where.canal = ILike(query.canal);
+    if (query.idCanal) {
+      where.idCanal = query.idCanal;
     }
     if (query.desde && query.hasta) {
       where.fecha = Between(query.desde, query.hasta);

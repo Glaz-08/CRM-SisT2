@@ -1,5 +1,6 @@
 import { apiClient, buildQuery } from './client'
 import type {
+  CatalogosListado,
   ClearResponse,
   ClienteMaestro,
   CreateInteraccionDto,
@@ -7,7 +8,6 @@ import type {
   TipoEmpleado,
   CreateSeguimientoDto,
   EmpleadoMaestro,
-  EstadoSeguimiento,
   EventEnvelope,
   HealthDbResponse,
   HealthResponse,
@@ -46,6 +46,10 @@ export const endpoints = {
       apiClient.get<ClienteMaestro>(`/clientes/rut/${rutPath(rut)}`),
   },
 
+  catalogos: {
+    list: () => apiClient.get<CatalogosListado>('/catalogos'),
+  },
+
   empleados: {
     perfiles: {
       list: () => apiClient.get<EmpleadoPerfil[]>('/empleados/perfiles'),
@@ -60,7 +64,7 @@ export const endpoints = {
         `/interacciones${buildQuery({
           idCliente: filters.idCliente,
           idEmpleado: filters.idEmpleado,
-          canal: filters.canal,
+          idCanal: filters.idCanal,
           desde: filters.desde,
           hasta: filters.hasta,
         })}`,
@@ -77,7 +81,7 @@ export const endpoints = {
         `/seguimientos${buildQuery({
           idInteraccion: filters.idInteraccion,
           idCliente: filters.idCliente,
-          estado: filters.estado,
+          idEstado: filters.idEstado,
           desde: filters.desde,
           hasta: filters.hasta,
         })}`,
@@ -86,8 +90,8 @@ export const endpoints = {
       apiClient.get<Seguimiento>(`/seguimientos/${id(seguimientoId)}`),
     create: (dto: CreateSeguimientoDto) =>
       apiClient.post<Seguimiento>('/seguimientos', dto),
-    updateEstado: (seguimientoId: number, estado: EstadoSeguimiento) => {
-      const dto: UpdateSeguimientoEstadoDto = { estado }
+    updateEstado: (seguimientoId: number, idEstado: number) => {
+      const dto: UpdateSeguimientoEstadoDto = { idEstado }
       return apiClient.patch<Seguimiento>(
         `/seguimientos/${id(seguimientoId)}/estado`,
         dto,

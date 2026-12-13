@@ -1,7 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsDateOnly } from '../../../common/validation/date-only.validator';
-import { Trim } from '../../../common/validation/trim.decorator';
-import { IsInt, IsNotEmpty, IsOptional, IsString, Min } from 'class-validator';
+import { IsInt, IsOptional, Min } from 'class-validator';
 
 /** Filtros opcionales para el listado de interacciones. */
 export class ListInteraccionesQueryDto {
@@ -18,10 +17,10 @@ export class ListInteraccionesQueryDto {
   idEmpleado?: number;
 
   @IsOptional()
-  @Trim()
-  @IsString()
-  @IsNotEmpty()
-  canal?: string;
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  idCanal?: number;
 
   @IsOptional()
   @IsDateOnly()

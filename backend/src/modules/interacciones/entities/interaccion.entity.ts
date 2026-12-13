@@ -19,8 +19,20 @@ export class Interaccion {
   @Column({ type: 'date', default: () => 'CURRENT_DATE' })
   fecha: string;
 
-  @Column({ type: 'text' })
-  canal: string;
+  @Column({ name: 'id_canal', type: 'integer' })
+  idCanal: number;
+
+  @Column({ name: 'id_tipo', type: 'integer' })
+  idTipo: number;
+
+  @Column({ name: 'id_resultado', type: 'integer', nullable: true })
+  idResultado: number | null;
+
+  @Column({ name: 'origen_tipo', type: 'text', nullable: true })
+  origenTipo: 'pedido' | 'reclamo' | 'guia' | null;
+
+  @Column({ name: 'origen_id', type: 'text', nullable: true })
+  origenId: string | null;
 
   @Column({ type: 'text' })
   detalle: string;

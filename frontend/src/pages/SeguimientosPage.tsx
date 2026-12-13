@@ -2,9 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { formatDate, todayInSantiago } from '../api/date'
 import { endpoints } from '../api/endpoints'
 import {
-  ESTADOS_SEGUIMIENTO,
+  type CatalogosListado,
   type CreateSeguimientoDto,
-  type EstadoSeguimiento,
   type ListSeguimientosFilters,
   type Seguimiento,
 } from '../api/types'
@@ -14,7 +13,7 @@ import { DetailModal } from '../components/ui/DetailModal'
 import { Field } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
-import { ESTADO_LABELS, StatusBadge } from '../components/ui/StatusBadge'
+import { StatusBadge } from '../components/ui/StatusBadge'
 import { useApiAction, useApiResource } from '../hooks/useApiResource'
 import { button, feedback, form, table } from '../styles/ui'
 import { cx } from '../styles/cx'
@@ -22,7 +21,7 @@ import { cx } from '../styles/cx'
 type FilterDraft = {
   idInteraccion: string
   idCliente: string
-  estado: '' | EstadoSeguimiento
+  idEstado: string
   desde: string
   hasta: string
 }
@@ -31,12 +30,15 @@ type CreateDraft = {
   idInteraccion: string
   fechaProgramada: string
   accionRequerida: string
+  idAccion: string
+  prioridad: 'baja' | 'media' | 'alta'
+  fechaVencimiento: string
 }
 
 const emptyFilters: FilterDraft = {
   idInteraccion: '',
   idCliente: '',
-  estado: '',
+  idEstado: '',
   desde: '',
   hasta: '',
 }
@@ -52,6 +54,9 @@ function makeCreateDraft(): CreateDraft {
     idInteraccion: '',
     fechaProgramada: todayInSantiago(),
     accionRequerida: '',
+    idAccion: '',
+    prioridad: 'media',
+    fechaVencimiento: '',
   }
 }
 
@@ -65,20 +70,25 @@ export function SeguimientosPage() {
 
   const list = useApiResource(
     () => endpoints.seguimientos.list(filters),
-    [filters.idInteraccion, filters.idCliente, filters.estado, filters.desde, filters.hasta],
+    [filters.idInteraccion, filters.idCliente, filters.idEstado, filters.desde, filters.hasta],
   )
   const detail = useApiAction((seguimientoId: number) => endpoints.seguimientos.byId(seguimientoId))
   const create = useApiAction((dto: CreateSeguimientoDto) => endpoints.seguimientos.create(dto))
-  const update = useApiAction((seguimientoId: number, estado: EstadoSeguimiento) =>
-    endpoints.seguimientos.updateEstado(seguimientoId, estado),
+  const update = useApiAction((seguimientoId: number, idEstado: number) =>
+    endpoints.seguimientos.updateEstado(seguimientoId, idEstado),
   )
+  const catalogos = useApiResource(() => endpoints.catalogos.list(), [])
+  const estados = catalogos.data?.estadosSeguimiento ?? []
+  const acciones = catalogos.data?.acciones ?? []
+  const nombreEstado = (idEstado: number) =>
+    estados.find((estado) => estado.idEstado === idEstado)?.codigo ?? 'pendiente'
 
   const applyFilters = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setFilters({
       idInteraccion: optionalId(draft.idInteraccion),
       idCliente: optionalId(draft.idCliente),
-      estado: draft.estado || undefined,
+      idEstado: optionalId(draft.idEstado),
       desde: draft.desde || undefined,
       hasta: draft.hasta || undefined,
     })
@@ -89,12 +99,15 @@ export function SeguimientosPage() {
     setFilters({})
   }
 
-  const changeEstado = async (seguimiento: Seguimiento, estado: EstadoSeguimiento) => {
-    if (estado === seguimiento.estado) return
+  const changeEstado = async (seguimiento: Seguimiento, idEstado: number) => {
+    if (idEstado === seguimiento.idEstado) return
     setSuccessMessage(null)
-    const result = await update.run(seguimiento.idSeguimientoCrm, estado)
+    const result = await update.run(seguimiento.idSeguimientoCrm, idEstado)
     if (result) {
-      setSuccessMessage(`Seguimiento #${result.idSeguimientoCrm} actualizado a "${ESTADO_LABELS[result.estado]}".`)
+      const nombre =
+        estados.find((estado) => estado.idEstado === result.idEstado)?.nombre ??
+        `Estado ${result.idEstado}`
+      setSuccessMessage(`Seguimiento #${result.idSeguimientoCrm} actualizado a "${nombre}".`)
       list.reload()
       if (detail.data?.idSeguimientoCrm === result.idSeguimientoCrm) {
         void detail.run(result.idSeguimientoCrm)
@@ -135,17 +148,17 @@ export function SeguimientosPage() {
       header: 'Estado',
       render: (row) => (
         <div className="flex min-w-36 flex-col gap-2">
-          <StatusBadge estado={row.estado} />
+          <StatusBadge estado={nombreEstado(row.idEstado)} />
           <select
             aria-label={`Cambiar estado del seguimiento ${row.idSeguimientoCrm}`}
-            value={row.estado}
+            value={row.idEstado}
             disabled={update.pending}
-            onChange={(event) => void changeEstado(row, event.target.value as EstadoSeguimiento)}
+            onChange={(event) => void changeEstado(row, Number(event.target.value))}
             className={cx(form.input, 'px-2 py-1 text-xs')}
           >
-            {ESTADOS_SEGUIMIENTO.map((estado) => (
-              <option key={estado} value={estado}>
-                {ESTADO_LABELS[estado]}
+            {estados.map((estado) => (
+              <option key={estado.idEstado} value={estado.idEstado}>
+                {estado.nombre}
               </option>
             ))}
           </select>
@@ -185,10 +198,14 @@ export function SeguimientosPage() {
       return
     }
 
+    const idAccion = optionalId(createDraft.idAccion)
     const result = await create.run({
       idInteraccion,
       fechaProgramada: createDraft.fechaProgramada,
       accionRequerida,
+      idAccion,
+      prioridad: createDraft.prioridad,
+      fechaVencimiento: createDraft.fechaVencimiento || undefined,
     })
 
     if (result) {
@@ -232,16 +249,14 @@ export function SeguimientosPage() {
           <Field label="Estado" htmlFor="filter-seguimiento-estado">
             <select
               id="filter-seguimiento-estado"
-              value={draft.estado}
-              onChange={(event) =>
-                setDraft({ ...draft, estado: event.target.value as '' | EstadoSeguimiento })
-              }
+              value={draft.idEstado}
+              onChange={(event) => setDraft({ ...draft, idEstado: event.target.value })}
               className={form.input}
             >
               <option value="">Todos</option>
-              {ESTADOS_SEGUIMIENTO.map((estado) => (
-                <option key={estado} value={estado}>
-                  {ESTADO_LABELS[estado]}
+              {estados.map((estado) => (
+                <option key={estado.idEstado} value={estado.idEstado}>
+                  {estado.nombre}
                 </option>
               ))}
             </select>
@@ -303,7 +318,7 @@ export function SeguimientosPage() {
         ) : detail.error ? (
           <ApiErrorMessage error={detail.error} />
         ) : detail.data ? (
-          <SeguimientoDetail seguimiento={detail.data} />
+          <SeguimientoDetail seguimiento={detail.data} catalogos={catalogos.data ?? undefined} />
         ) : null}
       </DetailModal>
 
@@ -332,6 +347,47 @@ export function SeguimientosPage() {
               min={todayInSantiago()}
               value={createDraft.fechaProgramada}
               onChange={(event) => setCreateDraft({ ...createDraft, fechaProgramada: event.target.value })}
+              className={form.input}
+            />
+          </Field>
+          <Field label="Acción del catálogo" htmlFor="create-seguimiento-accion-catalogo" hint="Opcional: se guarda junto al texto libre.">
+            <select
+              id="create-seguimiento-accion-catalogo"
+              value={createDraft.idAccion}
+              onChange={(event) => setCreateDraft({ ...createDraft, idAccion: event.target.value })}
+              className={form.input}
+            >
+              <option value="">Sin acción del catálogo</option>
+              {acciones.map((accion) => (
+                <option key={accion.idAccion} value={accion.idAccion}>
+                  {accion.nombre}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Prioridad" htmlFor="create-seguimiento-prioridad">
+            <select
+              id="create-seguimiento-prioridad"
+              value={createDraft.prioridad}
+              onChange={(event) =>
+                setCreateDraft({
+                  ...createDraft,
+                  prioridad: event.target.value as CreateDraft['prioridad'],
+                })
+              }
+              className={form.input}
+            >
+              <option value="baja">Baja</option>
+              <option value="media">Media</option>
+              <option value="alta">Alta</option>
+            </select>
+          </Field>
+          <Field label="Vencimiento" htmlFor="create-seguimiento-vencimiento" hint="Opcional.">
+            <input
+              id="create-seguimiento-vencimiento"
+              type="date"
+              value={createDraft.fechaVencimiento}
+              onChange={(event) => setCreateDraft({ ...createDraft, fechaVencimiento: event.target.value })}
               className={form.input}
             />
           </Field>
@@ -366,7 +422,21 @@ export function SeguimientosPage() {
   )
 }
 
-function SeguimientoDetail({ seguimiento }: { seguimiento: Seguimiento }) {
+function SeguimientoDetail({
+  seguimiento,
+  catalogos,
+}: {
+  seguimiento: Seguimiento
+  catalogos?: CatalogosListado
+}) {
+  const estado = catalogos?.estadosSeguimiento.find(
+    (item) => item.idEstado === seguimiento.idEstado,
+  )
+  const accion = catalogos?.acciones.find((item) => item.idAccion === seguimiento.idAccion)
+  const canal = catalogos?.canales.find(
+    (item) => item.idCanal === seguimiento.interaccion?.idCanal,
+  )
+
   return (
     <div className="flex flex-col gap-4">
       <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
@@ -389,7 +459,25 @@ function SeguimientoDetail({ seguimiento }: { seguimiento: Seguimiento }) {
         <div>
           <dt className="text-xs uppercase tracking-wide text-muted">Estado</dt>
           <dd>
-            <StatusBadge estado={seguimiento.estado} />
+            <StatusBadge estado={estado?.codigo ?? 'pendiente'} />
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs uppercase tracking-wide text-muted">Acción del catálogo</dt>
+          <dd>{accion?.nombre ?? (seguimiento.idAccion ? `Acción ${seguimiento.idAccion}` : '—')}</dd>
+        </div>
+        <div>
+          <dt className="text-xs uppercase tracking-wide text-muted">Prioridad</dt>
+          <dd>{seguimiento.prioridad}</dd>
+        </div>
+        <div>
+          <dt className="text-xs uppercase tracking-wide text-muted">Vencimiento</dt>
+          <dd>{seguimiento.fechaVencimiento ? formatDate(seguimiento.fechaVencimiento) : '—'}</dd>
+        </div>
+        <div>
+          <dt className="text-xs uppercase tracking-wide text-muted">Asignado / intentos</dt>
+          <dd>
+            {seguimiento.idEmpleadoAsignado ?? '—'} · {seguimiento.intentos}
           </dd>
         </div>
         <div className="sm:col-span-2">
@@ -402,7 +490,7 @@ function SeguimientoDetail({ seguimiento }: { seguimiento: Seguimiento }) {
         <div className="rounded-xl bg-white p-3 text-sm">
           <p className="font-display font-semibold">Interacción de origen</p>
           <p className="mt-1 text-muted">
-            {formatDate(seguimiento.interaccion.fecha)} · {seguimiento.interaccion.canal}
+            {formatDate(seguimiento.interaccion.fecha)} · {canal?.nombre ?? `Canal ${seguimiento.interaccion.idCanal}`}
           </p>
           <p className="mt-1 leading-relaxed">{seguimiento.interaccion.detalle}</p>
         </div>

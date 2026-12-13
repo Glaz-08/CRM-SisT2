@@ -12,11 +12,13 @@ import type { EventEnvelope } from '../../common/contracts/events/event-envelope
 import { EVENT_PUBLISHER } from '../../common/ports/event-publisher.port';
 import type { EventPublisherPort } from '../../common/ports/event-publisher.port';
 import { todayInTimeZone } from '../../common/validation/date-only.validator';
+import { CatalogosService } from '../catalogos/catalogos.service';
 import { HistorialService } from '../historial/historial.service';
 import { Interaccion } from '../interacciones/entities/interaccion.entity';
 import { CreateSeguimientoDto } from './dto/create-seguimiento.dto';
 import { ListSeguimientosQueryDto } from './dto/list-seguimientos-query.dto';
 import { UpdateSeguimientoEstadoDto } from './dto/update-seguimiento-estado.dto';
+import { SeguimientoEstadoHist } from './entities/seguimiento-estado-hist.entity';
 import { Seguimiento } from './entities/seguimiento.entity';
 
 /**
@@ -33,12 +35,20 @@ export class SeguimientosService {
     private readonly seguimientosRepository: Repository<Seguimiento>,
     private readonly dataSource: DataSource,
     private readonly historialService: HistorialService,
+    private readonly catalogos: CatalogosService,
     @Inject(EVENT_PUBLISHER)
     private readonly eventPublisher: EventPublisherPort,
   ) {}
 
   /** Crea un seguimiento pendiente y publica `seguimiento.creado` a facturación. */
   async create(dto: CreateSeguimientoDto): Promise<Seguimiento> {
+    const idEstado = await this.catalogos.idEstadoPorCodigo('pendiente');
+    if (idEstado == null) {
+      throw new BadRequestException(
+        'El catálogo crm.estado_seguimiento no tiene el estado "pendiente"',
+      );
+    }
+
     const result = await this.dataSource.transaction(async (manager) => {
       const interaccion = await manager
         .getRepository(Interaccion)
@@ -56,7 +66,13 @@ export class SeguimientosService {
           idInteraccion: dto.idInteraccion,
           fechaProgramada: dto.fechaProgramada,
           accionRequerida: dto.accionRequerida,
-          estado: 'pendiente',
+          idEstado,
+          idAccion: dto.idAccion ?? null,
+          detalleAccion: dto.detalleAccion ?? null,
+          prioridad: dto.prioridad ?? 'media',
+          fechaVencimiento: dto.fechaVencimiento ?? null,
+          idEmpleadoAsignado: dto.idEmpleadoAsignado ?? null,
+          idInteraccionOrigen: dto.idInteraccionOrigen ?? null,
         }),
       );
 
@@ -102,8 +118,8 @@ export class SeguimientosService {
         idCliente: query.idCliente,
       });
     }
-    if (query.estado) {
-      qb.andWhere('s.estado = :estado', { estado: query.estado });
+    if (query.idEstado) {
+      qb.andWhere('s.idEstado = :idEstado', { idEstado: query.idEstado });
     }
     if (query.desde) {
       qb.andWhere('s.fechaProgramada >= :desde', { desde: query.desde });
@@ -135,6 +151,7 @@ export class SeguimientosService {
   async updateEstado(
     id: number,
     dto: UpdateSeguimientoEstadoDto,
+    responsable = 'Sistema',
   ): Promise<Seguimiento> {
     return this.dataSource.transaction(async (manager) => {
       const repository = manager.getRepository(Seguimiento);
@@ -147,20 +164,27 @@ export class SeguimientosService {
         throw new NotFoundException(`Seguimiento ${id} no encontrado`);
       }
 
-      if (seguimiento.estado === dto.estado) {
+      if (seguimiento.idEstado === dto.idEstado) {
         return seguimiento;
       }
 
-      const estadoAnterior = seguimiento.estado;
-      seguimiento.estado = dto.estado;
+      const estadoAnterior = seguimiento.idEstado;
+      seguimiento.idEstado = dto.idEstado;
       const saved = await repository.save(seguimiento);
+
+      await manager.getRepository(SeguimientoEstadoHist).save({
+        idSeguimiento: id,
+        idEstadoAnterior: estadoAnterior,
+        idEstadoNuevo: dto.idEstado,
+        responsable,
+      });
 
       await this.historialService.registrar(
         {
           idCliente: seguimiento.interaccion.idCliente,
           fecha: todayInTimeZone(),
           tipoEvento: 'seguimiento_actualizado',
-          descripcion: `El seguimiento #${id} cambió de "${estadoAnterior}" a "${dto.estado}"`,
+          descripcion: `El seguimiento #${id} cambió del estado ${estadoAnterior} al estado ${dto.idEstado}`,
         },
         manager,
       );
@@ -210,7 +234,7 @@ export function buildSeguimientoCreadoEvent(
       idEmpleado: interaccion.idEmpleado,
       fechaProgramada: seguimiento.fechaProgramada,
       accionRequerida: seguimiento.accionRequerida,
-      estado: seguimiento.estado,
+      idEstado: seguimiento.idEstado,
     },
   };
 }

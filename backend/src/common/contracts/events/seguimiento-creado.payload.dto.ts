@@ -1,13 +1,4 @@
-import {
-  IsIn,
-  IsInt,
-  IsNotEmpty,
-  IsString,
-  MaxLength,
-  Min,
-} from 'class-validator';
-import { ESTADOS_SEGUIMIENTO } from '../../../modules/seguimientos/seguimiento.constants';
-import type { EstadoSeguimiento } from '../../../modules/seguimientos/seguimiento.constants';
+import { IsInt, IsNotEmpty, IsString, MaxLength, Min } from 'class-validator';
 import { IsDateOnly } from '../../validation/date-only.validator';
 
 /** Contrato del evento que el CRM emite hacia facturación. */
@@ -36,6 +27,7 @@ export class SeguimientoCreadoPayloadDto {
   @MaxLength(2000)
   accionRequerida!: string;
 
-  @IsIn([...ESTADOS_SEGUIMIENTO])
-  estado!: EstadoSeguimiento;
+  @IsInt()
+  @Min(1)
+  idEstado!: number;
 }

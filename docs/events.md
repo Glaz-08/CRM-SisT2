@@ -56,7 +56,7 @@ Se publica **después del commit** de la transacción que crea el seguimiento.
     "idEmpleado": 1,
     "fechaProgramada": "2026-10-27",
     "accionRequerida": "Llamar al cliente",
-    "estado": "pendiente"
+    "idEstado": 1
   }
 }
 ```

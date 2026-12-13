@@ -1,8 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsDateOnly } from '../../../common/validation/date-only.validator';
-import { IsIn, IsInt, IsOptional, Min } from 'class-validator';
-import { ESTADOS_SEGUIMIENTO } from '../seguimiento.constants';
-import type { EstadoSeguimiento } from '../seguimiento.constants';
+import { IsInt, IsOptional, Min } from 'class-validator';
 
 /** Filtros opcionales para el listado de seguimientos. */
 export class ListSeguimientosQueryDto {
@@ -19,8 +17,10 @@ export class ListSeguimientosQueryDto {
   idCliente?: number;
 
   @IsOptional()
-  @IsIn([...ESTADOS_SEGUIMIENTO])
-  estado?: EstadoSeguimiento;
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  idEstado?: number;
 
   @IsOptional()
   @IsDateOnly()
