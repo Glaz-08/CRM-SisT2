@@ -1,6 +1,8 @@
 -- Borra SOLO los datos demo de los clientes 40.000.* (interacciones,
 -- seguimientos, historial, encuestas, compras, carrito, reclamos y segmentos).
 -- No toca clientes reales ni sus datos.
+-- Orden importante: reclamo referencia ecom_venta; ecom_venta referencia
+-- ecom_pedido. Se borra de lo dependiente a lo principal.
 BEGIN;
 
 DELETE FROM crm.encuesta_recepcion
@@ -38,7 +40,20 @@ DELETE FROM crm.interaccion_crm
    SELECT id_cliente FROM master.cliente WHERE rut LIKE '40.000.%'
  );
 
-DELETE FROM ecommerce_ventas.ecom_detalle_pedido
+-- Postventa primero: reclamo referencia ecom_venta.
+DELETE FROM postventa.reembolso
+ WHERE id_reclamo IN (
+   SELECT r.id_reclamo
+     FROM postventa.reclamo r
+     JOIN master.cliente c ON c.id_cliente = r.id_cliente
+    WHERE c.rut LIKE '40.000.%'
+ );
+
+DELETE FROM postventa.reclamo
+ WHERE id_cliente IN (SELECT id_cliente FROM master.cliente WHERE rut LIKE '40.000.%');
+
+-- Luego ecom_venta y ecom_pedido.
+DELETE FROM ecommerce_ventas.ecom_venta
  WHERE id_pedido IN (
    SELECT p.id_pedido
      FROM ecommerce_ventas.ecom_pedido p
@@ -46,7 +61,7 @@ DELETE FROM ecommerce_ventas.ecom_detalle_pedido
     WHERE c.rut LIKE '40.000.%'
  );
 
-DELETE FROM ecommerce_ventas.ecom_venta
+DELETE FROM ecommerce_ventas.ecom_detalle_pedido
  WHERE id_pedido IN (
    SELECT p.id_pedido
      FROM ecommerce_ventas.ecom_pedido p
@@ -66,17 +81,6 @@ DELETE FROM ecommerce_ventas.ecom_detalle_carrito
  );
 
 DELETE FROM ecommerce_ventas.ecom_carrito
- WHERE id_cliente IN (SELECT id_cliente FROM master.cliente WHERE rut LIKE '40.000.%');
-
-DELETE FROM postventa.reembolso
- WHERE id_reclamo IN (
-   SELECT r.id_reclamo
-     FROM postventa.reclamo r
-     JOIN master.cliente c ON c.id_cliente = r.id_cliente
-    WHERE c.rut LIKE '40.000.%'
- );
-
-DELETE FROM postventa.reclamo
  WHERE id_cliente IN (SELECT id_cliente FROM master.cliente WHERE rut LIKE '40.000.%');
 
 DELETE FROM crm.cliente_segmento
