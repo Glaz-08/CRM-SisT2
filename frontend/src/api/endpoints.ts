@@ -91,6 +91,7 @@ export const endpoints = {
   },
 
   empleados: {
+    list: () => apiClient.get<EmpleadoMaestro[]>('/empleados'),
     perfiles: {
       list: () => apiClient.get<EmpleadoPerfil[]>('/empleados/perfiles'),
       update: (empleadoId: number, tipo: TipoEmpleado) =>

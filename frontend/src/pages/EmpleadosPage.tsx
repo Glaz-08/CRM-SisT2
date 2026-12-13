@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { endpoints } from '../api/endpoints'
+import { opcionesEmpleados } from '../api/pickers'
 import type { TipoEmpleado } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { ApiErrorMessage } from '../components/ui/AsyncState'
 import { DataTable, type Column } from '../components/ui/DataTable'
+import { EntityPicker } from '../components/ui/EntityPicker'
 import { Field } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
@@ -68,16 +70,16 @@ export function EmpleadosPage() {
         <>
           <Panel title="Asignar perfil" description="El ejecutivo debe existir en RRHH con un rol del CRM.">
             <form onSubmit={submit} className={form.inline}>
-              <Field label="ID del empleado" htmlFor="perfil-empleado" className={form.inlineField}>
-                <input
+              <div className={form.inlineField}>
+                <EntityPicker
                   id="perfil-empleado"
-                  type="number"
-                  min={1}
-                  value={idEmpleado}
-                  onChange={(event) => setIdEmpleado(event.target.value)}
-                  className={form.input}
+                  label="Empleado"
+                  value={idEmpleado ? Number(idEmpleado) : null}
+                  onChange={(id) => setIdEmpleado(id ? String(id) : '')}
+                  fetchOptions={opcionesEmpleados}
+                  searchPlaceholder="Buscar por nombre, cargo o ID…"
                 />
-              </Field>
+              </div>
               <Field label="Perfil" htmlFor="perfil-tipo" className={form.inlineField}>
                 <select
                   id="perfil-tipo"

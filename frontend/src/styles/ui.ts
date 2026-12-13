@@ -122,12 +122,12 @@ export const form = {
 /** Tabla con scroll horizontal para no romper el layout en pantallas angostas. */
 export const table = {
   wrapper: 'w-full overflow-x-auto',
-  root: 'w-full min-w-[42rem] border-collapse text-left text-sm',
-  head: 'border-b border-panel-strong text-xs uppercase tracking-wide text-muted',
-  th: 'whitespace-nowrap px-3 py-2 font-display font-semibold',
+  root: 'w-full min-w-[42rem] border-collapse text-left text-[13px]',
+  head: 'border-b border-panel-strong text-[11px] uppercase tracking-wide text-muted',
+  th: 'whitespace-nowrap px-3 py-1.5 font-display font-semibold',
   body: 'divide-y divide-panel-strong',
   tr: 'align-top transition-colors hover:bg-white/70',
-  td: 'px-3 py-3 text-ink',
+  td: 'px-3 py-2 text-ink',
   muted: 'text-muted',
   mono: 'font-mono text-xs',
 } as const

@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { formatDate } from '../api/date'
 import { endpoints } from '../api/endpoints'
+import { opcionesClientes } from '../api/pickers'
 import type { CasoCliente, ListCasosFilters } from '../api/types'
 import { ApiErrorMessage, LoadingState } from '../components/ui/AsyncState'
 import { DataTable, type Column } from '../components/ui/DataTable'
 import { DetailModal } from '../components/ui/DetailModal'
+import { EntityPicker } from '../components/ui/EntityPicker'
 import { Field } from '../components/ui/Field'
 import { GrafoCaso } from '../components/ui/GrafoCaso'
 import { PageHeader } from '../components/ui/PageHeader'
@@ -108,17 +110,14 @@ export function CasosPage() {
 
       <Panel title="Filtros">
         <form onSubmit={buscar} className={form.grid}>
-          <Field label="ID cliente" htmlFor="casos-cliente">
-            <input
-              id="casos-cliente"
-              type="number"
-              min={1}
-              required
-              value={idCliente}
-              onChange={(event) => setIdCliente(event.target.value)}
-              className={form.input}
-            />
-          </Field>
+          <EntityPicker
+            id="casos-cliente"
+            label="Cliente"
+            hint="Busca por nombre, RUT o ID."
+            value={idCliente ? Number(idCliente) : null}
+            onChange={(id) => setIdCliente(id ? String(id) : '')}
+            fetchOptions={opcionesClientes}
+          />
           <Field label="Proceso" htmlFor="casos-proceso">
             <select
               id="casos-proceso"

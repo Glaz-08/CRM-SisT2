@@ -2,10 +2,12 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type { ClienteMaestro, CreateClienteDto, SegmentoCliente } from '../api/types'
 import { endpoints } from '../api/endpoints'
+import { opcionesClientes } from '../api/pickers'
 import { useAuth } from '../auth/AuthContext'
 import { ApiErrorMessage, LoadingState } from '../components/ui/AsyncState'
 import { DataTable, type Column } from '../components/ui/DataTable'
 import { DetailModal } from '../components/ui/DetailModal'
+import { EntityPicker } from '../components/ui/EntityPicker'
 import { Field } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
@@ -241,21 +243,28 @@ export function ClientesPage() {
               <option value="rut">RUT</option>
             </select>
           </Field>
-          <Field
-            label={mode === 'id' ? 'ID del cliente' : 'RUT'}
-            htmlFor="clientes-search-value"
-            className={form.inlineField}
-          >
-            <input
-              id="clientes-search-value"
-              type={mode === 'id' ? 'number' : 'text'}
-              min={mode === 'id' ? 1 : undefined}
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              placeholder={mode === 'id' ? '1' : '11.111.111-1'}
-              className={form.input}
-            />
-          </Field>
+          {mode === 'id' ? (
+            <div className={form.inlineField}>
+              <EntityPicker
+                id="clientes-search-value"
+                label="Cliente"
+                value={value ? Number(value) : null}
+                onChange={(id) => setValue(id ? String(id) : '')}
+                fetchOptions={opcionesClientes}
+              />
+            </div>
+          ) : (
+            <Field label="RUT" htmlFor="clientes-search-value" className={form.inlineField}>
+              <input
+                id="clientes-search-value"
+                type="text"
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+                placeholder="11.111.111-1"
+                className={form.input}
+              />
+            </Field>
+          )}
           <button type="submit" disabled={lookup.pending || !value.trim()} className={cx(button.primary, 'flex-none')}>
             {lookup.pending ? 'Buscando…' : 'Buscar'}
           </button>

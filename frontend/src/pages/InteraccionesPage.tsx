@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { endpoints } from '../api/endpoints'
+import { opcionesClientes, opcionesEmpleados } from '../api/pickers'
 import { todayInSantiago, formatDate } from '../api/date'
 import type {
   Canal,
@@ -12,6 +13,7 @@ import { useAuth } from '../auth/AuthContext'
 import { ApiErrorMessage, LoadingState } from '../components/ui/AsyncState'
 import { DataTable, type Column } from '../components/ui/DataTable'
 import { DetailModal } from '../components/ui/DetailModal'
+import { EntityPicker } from '../components/ui/EntityPicker'
 import { Field } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
@@ -214,28 +216,20 @@ export function InteraccionesPage() {
 
       <Panel title="Filtros">
         <form onSubmit={applyFilters} className={form.grid}>
-          <Field label="ID cliente" htmlFor="filter-interaccion-cliente">
-            <input
-              id="filter-interaccion-cliente"
-              type="number"
-              min={1}
-              value={draft.idCliente}
-              onChange={(event) => setDraft({ ...draft, idCliente: event.target.value })}
-              className={form.input}
-              placeholder="1"
-            />
-          </Field>
-          <Field label="ID empleado" htmlFor="filter-interaccion-empleado">
-            <input
-              id="filter-interaccion-empleado"
-              type="number"
-              min={1}
-              value={draft.idEmpleado}
-              onChange={(event) => setDraft({ ...draft, idEmpleado: event.target.value })}
-              className={form.input}
-              placeholder="1"
-            />
-          </Field>
+          <EntityPicker
+            id="filter-interaccion-cliente"
+            label="Cliente"
+            value={draft.idCliente ? Number(draft.idCliente) : null}
+            onChange={(id) => setDraft({ ...draft, idCliente: id ? String(id) : '' })}
+            fetchOptions={opcionesClientes}
+          />
+          <EntityPicker
+            id="filter-interaccion-empleado"
+            label="Responsable"
+            value={draft.idEmpleado ? Number(draft.idEmpleado) : null}
+            onChange={(id) => setDraft({ ...draft, idEmpleado: id ? String(id) : '' })}
+            fetchOptions={opcionesEmpleados}
+          />
           <Field label="Canal" htmlFor="filter-interaccion-canal">
             <select
               id="filter-interaccion-canal"
@@ -314,17 +308,16 @@ export function InteraccionesPage() {
           </p>
         ) : null}
         <form onSubmit={submitCreate} className={form.grid}>
-          <Field label="ID cliente" htmlFor="create-interaccion-cliente" hint="Debe corresponder a un cliente registrado.">
-            <input
-              id="create-interaccion-cliente"
-              type="number"
-              min={1}
-              required
-              value={createDraft.idCliente}
-              onChange={(event) => setCreateDraft({ ...createDraft, idCliente: event.target.value })}
-              className={form.input}
-            />
-          </Field>
+          <EntityPicker
+            id="create-interaccion-cliente"
+            label="Cliente"
+            hint="Busca por nombre, RUT o ID."
+            value={createDraft.idCliente ? Number(createDraft.idCliente) : null}
+            onChange={(id) =>
+              setCreateDraft({ ...createDraft, idCliente: id ? String(id) : '' })
+            }
+            fetchOptions={opcionesClientes}
+          />
           <Field
             label="Responsable"
             htmlFor="create-interaccion-empleado"

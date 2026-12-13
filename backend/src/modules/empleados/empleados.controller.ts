@@ -12,13 +12,24 @@ import { Request } from 'express';
 import { isAdminUser } from '../../auth/roles';
 import { Roles } from '../../auth/roles.decorator';
 import type { AuthenticatedUser } from '../../auth/auth.types';
+import { MaestrosService } from '../clientes/maestros.service';
 import { UpdatePerfilDto } from './dto/update-perfil.dto';
 import { EmpleadosService } from './empleados.service';
 
-/** Asignación de perfiles internos/externos: solo Administrador o CRM_ADMIN. */
+/** Ejecutivos vigentes y asignación de perfiles internos/externos. */
 @Controller('empleados')
 export class EmpleadosController {
-  constructor(private readonly empleados: EmpleadosService) {}
+  constructor(
+    private readonly empleados: EmpleadosService,
+    private readonly maestros: MaestrosService,
+  ) {}
+
+  /** Ejecutivos del CRM desde la API de módulos de RRHH (para selectores). */
+  @Roles('agente', 'consulta')
+  @Get()
+  findAllEmpleados() {
+    return this.maestros.findAllEmpleados();
+  }
 
   @Roles('agente')
   @Get('perfiles')

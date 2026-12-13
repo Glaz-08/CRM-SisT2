@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { formatDate, todayInSantiago } from '../api/date'
 import { endpoints } from '../api/endpoints'
+import { opcionesClientes, opcionesInteracciones } from '../api/pickers'
 import {
   type CatalogosListado,
   type CreateSeguimientoDto,
@@ -11,6 +12,7 @@ import {
 import { ApiErrorMessage, LoadingState } from '../components/ui/AsyncState'
 import { DataTable, type Column } from '../components/ui/DataTable'
 import { DetailModal } from '../components/ui/DetailModal'
+import { EntityPicker } from '../components/ui/EntityPicker'
 import { Field } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
@@ -234,26 +236,23 @@ export function SeguimientosPage() {
 
       <Panel title="Filtros">
         <form onSubmit={applyFilters} className={form.grid}>
-          <Field label="ID interacción" htmlFor="filter-seguimiento-interaccion">
-            <input
-              id="filter-seguimiento-interaccion"
-              type="number"
-              min={1}
-              value={draft.idInteraccion}
-              onChange={(event) => setDraft({ ...draft, idInteraccion: event.target.value })}
-              className={form.input}
-            />
-          </Field>
-          <Field label="ID cliente" htmlFor="filter-seguimiento-cliente">
-            <input
-              id="filter-seguimiento-cliente"
-              type="number"
-              min={1}
-              value={draft.idCliente}
-              onChange={(event) => setDraft({ ...draft, idCliente: event.target.value })}
-              className={form.input}
-            />
-          </Field>
+          <EntityPicker
+            id="filter-seguimiento-interaccion"
+            label="Interacción"
+            value={draft.idInteraccion ? Number(draft.idInteraccion) : null}
+            onChange={(id) =>
+              setDraft({ ...draft, idInteraccion: id ? String(id) : '' })
+            }
+            fetchOptions={opcionesInteracciones}
+            searchPlaceholder="Buscar por ID, detalle o fecha…"
+          />
+          <EntityPicker
+            id="filter-seguimiento-cliente"
+            label="Cliente"
+            value={draft.idCliente ? Number(draft.idCliente) : null}
+            onChange={(id) => setDraft({ ...draft, idCliente: id ? String(id) : '' })}
+            fetchOptions={opcionesClientes}
+          />
           <Field label="Estado" htmlFor="filter-seguimiento-estado">
             <select
               id="filter-seguimiento-estado"
@@ -336,21 +335,20 @@ export function SeguimientosPage() {
 
       <Panel title="Nuevo seguimiento" description="Programa una acción pendiente asociada a una interacción.">
         <form onSubmit={submitCreate} className={form.grid}>
-          <Field
-            label="ID interacción"
-            htmlFor="create-seguimiento-interaccion"
-            hint="Número de la interacción a la que pertenece este seguimiento."
-          >
-            <input
-              id="create-seguimiento-interaccion"
-              type="number"
-              min={1}
-              required
-              value={createDraft.idInteraccion}
-              onChange={(event) => setCreateDraft({ ...createDraft, idInteraccion: event.target.value })}
-              className={form.input}
-            />
-          </Field>
+          <EntityPicker
+            id="create-seguimiento-interaccion"
+            label="Interacción"
+            hint="Busca por ID, detalle o cliente."
+            value={createDraft.idInteraccion ? Number(createDraft.idInteraccion) : null}
+            onChange={(id) =>
+              setCreateDraft({
+                ...createDraft,
+                idInteraccion: id ? String(id) : '',
+              })
+            }
+            fetchOptions={opcionesInteracciones}
+            searchPlaceholder="Buscar por ID, detalle o fecha…"
+          />
           <Field label="Fecha programada" htmlFor="create-seguimiento-fecha" hint="Hoy o una fecha posterior.">
             <input
               id="create-seguimiento-fecha"

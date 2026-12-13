@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { formatDate } from '../api/date'
 import { endpoints } from '../api/endpoints'
+import { opcionesClientes } from '../api/pickers'
 import type { Historial, ListHistorialFilters } from '../api/types'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/AsyncState'
+import { EntityPicker } from '../components/ui/EntityPicker'
 import { Field } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
@@ -110,16 +112,15 @@ export function HistorialPage() {
 
       <Panel title="Filtros">
         <form onSubmit={aplicar} className={form.grid}>
-          <Field label="ID cliente" htmlFor="historial-cliente" hint="Vacío = historial global." error={formError ?? undefined}>
-            <input
-              id="historial-cliente"
-              type="number"
-              min={1}
-              value={cliente}
-              onChange={(event) => setCliente(event.target.value)}
-              className={form.input}
-            />
-          </Field>
+          <EntityPicker
+            id="historial-cliente"
+            label="Cliente"
+            hint="Vacío = historial global."
+            fieldError={formError ?? undefined}
+            value={cliente ? Number(cliente) : null}
+            onChange={(id) => setCliente(id ? String(id) : '')}
+            fetchOptions={opcionesClientes}
+          />
           <Field label="Origen" htmlFor="historial-origen">
             <select
               id="historial-origen"
