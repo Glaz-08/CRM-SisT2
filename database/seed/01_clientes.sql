@@ -8,11 +8,11 @@ INSERT INTO master.cliente
 SELECT v.rut, v.nombre, v.correo,
        tc.id_tipo_cliente, CURRENT_DATE - v.dias
 FROM (VALUES
-  ('40.000.001-1', 'Ana Pérez',      'ana.perez@demo.cl',     'persona', 120),
-  ('40.000.002-2', 'Bruno Díaz',     'bruno.diaz@demo.cl',    'persona', 90),
-  ('40.000.003-3', 'Carla Soto',     'carla.soto@demo.cl',    'persona', 60),
-  ('40.000.004-4', 'Diego Rojas',    'diego.rojas@demo.cl',   'persona', 30),
-  ('40.000.005-5', 'Empresa Andina', 'empresa@demo.cl',       'empresa', 180)
+  ('40.000.001-8', 'Ana Pérez',      'ana.perez@demo.cl',     'persona', 120),
+  ('40.000.002-6', 'Bruno Díaz',     'bruno.diaz@demo.cl',    'persona', 90),
+  ('40.000.003-4', 'Carla Soto',     'carla.soto@demo.cl',    'persona', 60),
+  ('40.000.004-2', 'Diego Rojas',    'diego.rojas@demo.cl',   'persona', 30),
+  ('40.000.005-0', 'Empresa Andina', 'empresa@demo.cl',       'empresa', 180)
 ) AS v(rut, nombre, correo, tipo, dias)
 JOIN crm.tipo_cliente tc ON tc.codigo = v.tipo
 WHERE NOT EXISTS (

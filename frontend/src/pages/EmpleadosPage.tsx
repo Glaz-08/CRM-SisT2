@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { endpoints } from '../api/endpoints'
 import { opcionesEmpleados } from '../api/pickers'
+import { normalizarRut, rutValido } from '../api/rut'
 import type {
   CreateEjecutivoDto,
   EmpleadoMaestro,
@@ -71,11 +72,17 @@ export function EmpleadosPage() {
       setCrearMensaje('Correo válido y clave de al menos 8 caracteres.')
       return
     }
+    if (!rutValido(nuevo.rut)) {
+      setCrearMensaje(
+        'RUT inválido: revisa el dígito verificador. Ejemplo válido: 12345678-5.',
+      )
+      return
+    }
     const creado = await crear.run({
       ...nuevo,
       nombre: nuevo.nombre.trim(),
       apellido: nuevo.apellido.trim(),
-      rut: nuevo.rut.trim(),
+      rut: normalizarRut(nuevo.rut),
       email: nuevo.email.trim(),
     })
     if (creado) {
@@ -149,14 +156,18 @@ export function EmpleadosPage() {
                   className={form.input}
                 />
               </Field>
-              <Field label="RUT" htmlFor="nuevo-ejecutivo-rut">
+              <Field
+                label="RUT"
+                htmlFor="nuevo-ejecutivo-rut"
+                hint="Ej. 12345678-5 (el dígito verificador debe ser correcto)."
+              >
                 <input
                   id="nuevo-ejecutivo-rut"
                   required
                   value={nuevo.rut}
                   onChange={(event) => setNuevo({ ...nuevo, rut: event.target.value })}
                   className={form.input}
-                  placeholder="41.111.111-1"
+                  placeholder="12345678-5"
                 />
               </Field>
               <Field label="Correo" htmlFor="nuevo-ejecutivo-email">

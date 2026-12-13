@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import type { ClienteMaestro, CreateClienteDto, SegmentoCliente } from '../api/types'
 import { endpoints } from '../api/endpoints'
 import { opcionesClientes } from '../api/pickers'
+import { normalizarRut, rutValido } from '../api/rut'
 import { useAuth } from '../auth/AuthContext'
 import { ApiErrorMessage, LoadingState } from '../components/ui/AsyncState'
 import { DataTable, type Column } from '../components/ui/DataTable'
@@ -129,9 +130,15 @@ export function ClientesPage() {
       setNuevoError('La clave debe tener al menos 8 caracteres.')
       return
     }
+    if (!rutValido(nuevo.rut)) {
+      setNuevoError(
+        'RUT inválido: revisa el dígito verificador. Ejemplo válido: 12345678-5.',
+      )
+      return
+    }
     const creado = await crear.run({
       idTipoCliente,
-      rut: nuevo.rut.trim(),
+      rut: normalizarRut(nuevo.rut),
       nombre: nuevo.nombre.trim(),
       email: nuevo.email.trim(),
       password: nuevo.password,
@@ -176,14 +183,18 @@ export function ClientesPage() {
                 ))}
               </select>
             </Field>
-            <Field label="RUT" htmlFor="nuevo-cliente-rut">
+            <Field
+              label="RUT"
+              htmlFor="nuevo-cliente-rut"
+              hint="Ej. 12345678-5 (dígito verificador válido)."
+            >
               <input
                 id="nuevo-cliente-rut"
                 required
                 value={nuevo.rut}
                 onChange={(event) => setNuevo({ ...nuevo, rut: event.target.value })}
                 className={form.input}
-                placeholder="33.333.333-3"
+                placeholder="12345678-5"
               />
             </Field>
             <Field label="Nombre" htmlFor="nuevo-cliente-nombre">

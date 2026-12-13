@@ -9,43 +9,43 @@ INSERT INTO ecommerce_ventas.ecom_pedido
 SELECT v.id, c.id_cliente, CURRENT_DATE - v.dias, v.monto, v.estado, v.metodo
 FROM (VALUES
   -- Ana Pérez: cliente frecuente, ticket alto
-  (90001, '40.000.001-1', 300, 45000,  'Pagada',    'tarjeta'),
-  (90002, '40.000.001-1', 240, 62000,  'Pagada',    'tarjeta'),
-  (90003, '40.000.001-1', 180, 38000,  'Pagada',    'transferencia'),
-  (90004, '40.000.001-1', 120, 75000,  'Pagada',    'tarjeta'),
-  (90005, '40.000.001-1', 90,  51000,  'Pagada',    'tarjeta'),
-  (90006, '40.000.001-1', 45,  83000,  'Pagada',    'transferencia'),
-  (90007, '40.000.001-1', 20,  47000,  'Pagada',    'tarjeta'),
-  (90008, '40.000.001-1', 5,   69000,  'Pagada',    'tarjeta'),
+  (90001, '40.000.001-8', 300, 45000,  'Pagada',    'tarjeta'),
+  (90002, '40.000.001-8', 240, 62000,  'Pagada',    'tarjeta'),
+  (90003, '40.000.001-8', 180, 38000,  'Pagada',    'transferencia'),
+  (90004, '40.000.001-8', 120, 75000,  'Pagada',    'tarjeta'),
+  (90005, '40.000.001-8', 90,  51000,  'Pagada',    'tarjeta'),
+  (90006, '40.000.001-8', 45,  83000,  'Pagada',    'transferencia'),
+  (90007, '40.000.001-8', 20,  47000,  'Pagada',    'tarjeta'),
+  (90008, '40.000.001-8', 5,   69000,  'Pagada',    'tarjeta'),
   -- Bruno Díaz: comprador ocasional
-  (90011, '40.000.002-2', 200, 12000,  'Pagada',    'tarjeta'),
-  (90012, '40.000.002-2', 150, 18000,  'Pagada',    'tarjeta'),
-  (90013, '40.000.002-2', 80,  9500,   'Cancelado', 'transferencia'),
-  (90014, '40.000.002-2', 30,  22000,  'Pagada',    'tarjeta'),
-  (90015, '40.000.002-2', 3,   15000,  'Pendiente', 'transferencia'),
+  (90011, '40.000.002-6', 200, 12000,  'Pagada',    'tarjeta'),
+  (90012, '40.000.002-6', 150, 18000,  'Pagada',    'tarjeta'),
+  (90013, '40.000.002-6', 80,  9500,   'Cancelado', 'transferencia'),
+  (90014, '40.000.002-6', 30,  22000,  'Pagada',    'tarjeta'),
+  (90015, '40.000.002-6', 3,   15000,  'Pendiente', 'transferencia'),
   -- Carla Soto: ticket medio, compradora estable
-  (90021, '40.000.003-3', 280, 30000,  'Pagada',    'tarjeta'),
-  (90022, '40.000.003-3', 210, 45000,  'Pagada',    'tarjeta'),
-  (90023, '40.000.003-3', 140, 28000,  'Pagada',    'transferencia'),
-  (90024, '40.000.003-3', 70,  52000,  'Pagada',    'tarjeta'),
-  (90025, '40.000.003-3', 40,  36000,  'Pagada',    'tarjeta'),
-  (90026, '40.000.003-3', 15,  61000,  'Pagada',    'tarjeta'),
-  (90027, '40.000.003-3', 2,   25000,  'Pagada',    'transferencia'),
+  (90021, '40.000.003-4', 280, 30000,  'Pagada',    'tarjeta'),
+  (90022, '40.000.003-4', 210, 45000,  'Pagada',    'tarjeta'),
+  (90023, '40.000.003-4', 140, 28000,  'Pagada',    'transferencia'),
+  (90024, '40.000.003-4', 70,  52000,  'Pagada',    'tarjeta'),
+  (90025, '40.000.003-4', 40,  36000,  'Pagada',    'tarjeta'),
+  (90026, '40.000.003-4', 15,  61000,  'Pagada',    'tarjeta'),
+  (90027, '40.000.003-4', 2,   25000,  'Pagada',    'transferencia'),
   -- Diego Rojas: bajo volumen
-  (90031, '40.000.004-4', 160, 9000,   'Pagada',    'tarjeta'),
-  (90032, '40.000.004-4', 100, 14000,  'Pagada',    'transferencia'),
-  (90033, '40.000.004-4', 50,  7500,   'Cancelado', 'tarjeta'),
-  (90034, '40.000.004-4', 7,   18000,  'Pagada',    'tarjeta'),
+  (90031, '40.000.004-2', 160, 9000,   'Pagada',    'tarjeta'),
+  (90032, '40.000.004-2', 100, 14000,  'Pagada',    'transferencia'),
+  (90033, '40.000.004-2', 50,  7500,   'Cancelado', 'tarjeta'),
+  (90034, '40.000.004-2', 7,   18000,  'Pagada',    'tarjeta'),
   -- Empresa Andina: cuenta grande
-  (90041, '40.000.005-5', 330, 120000, 'Pagada',    'transferencia'),
-  (90042, '40.000.005-5', 270, 98000,  'Pagada',    'transferencia'),
-  (90043, '40.000.005-5', 200, 150000, 'Pagada',    'transferencia'),
-  (90044, '40.000.005-5', 150, 87000,  'Pagada',    'transferencia'),
-  (90045, '40.000.005-5', 100, 110000, 'Pagada',    'transferencia'),
-  (90046, '40.000.005-5', 60,  135000, 'Pagada',    'transferencia'),
-  (90047, '40.000.005-5', 30,  92000,  'Pagada',    'transferencia'),
-  (90048, '40.000.005-5', 10,  160000, 'Pagada',    'transferencia'),
-  (90049, '40.000.005-5', 2,   105000, 'Pagada',    'transferencia')
+  (90041, '40.000.005-0', 330, 120000, 'Pagada',    'transferencia'),
+  (90042, '40.000.005-0', 270, 98000,  'Pagada',    'transferencia'),
+  (90043, '40.000.005-0', 200, 150000, 'Pagada',    'transferencia'),
+  (90044, '40.000.005-0', 150, 87000,  'Pagada',    'transferencia'),
+  (90045, '40.000.005-0', 100, 110000, 'Pagada',    'transferencia'),
+  (90046, '40.000.005-0', 60,  135000, 'Pagada',    'transferencia'),
+  (90047, '40.000.005-0', 30,  92000,  'Pagada',    'transferencia'),
+  (90048, '40.000.005-0', 10,  160000, 'Pagada',    'transferencia'),
+  (90049, '40.000.005-0', 2,   105000, 'Pagada',    'transferencia')
 ) AS v(id, rut, dias, monto, estado, metodo)
 JOIN master.cliente c ON c.rut = v.rut
 WHERE NOT EXISTS (
@@ -86,13 +86,13 @@ WHERE c.rut LIKE '40.000.%'
 INSERT INTO postventa.reclamo (id_venta, id_cliente, motivo, estado)
 SELECT v.id_venta, c.id_cliente, v.motivo, v.estado
 FROM (VALUES
-  (90003, '40.000.001-1', 'Producto llegó con una pieza faltante', 'Cerrado'),
-  (90004, '40.000.001-1', 'Caja abollada y producto con rayas',    'Cerrado'),
-  (90011, '40.000.002-2', 'No reconoce el cargo en la tarjeta',    'En revisión'),
-  (90022, '40.000.003-3', 'Color distinto al publicado',           'Cerrado'),
-  (90031, '40.000.004-4', 'Producto dañado en el transporte',      'Rechazado'),
-  (90042, '40.000.005-5', 'Falta la factura de la compra',         'Cerrado'),
-  (90046, '40.000.005-5', 'Entrega incompleta: faltó un set',      'Aprobado')
+  (90003, '40.000.001-8', 'Producto llegó con una pieza faltante', 'Cerrado'),
+  (90004, '40.000.001-8', 'Caja abollada y producto con rayas',    'Cerrado'),
+  (90011, '40.000.002-6', 'No reconoce el cargo en la tarjeta',    'En revisión'),
+  (90022, '40.000.003-4', 'Color distinto al publicado',           'Cerrado'),
+  (90031, '40.000.004-2', 'Producto dañado en el transporte',      'Rechazado'),
+  (90042, '40.000.005-0', 'Falta la factura de la compra',         'Cerrado'),
+  (90046, '40.000.005-0', 'Entrega incompleta: faltó un set',      'Aprobado')
 ) AS v(id_venta, rut, motivo, estado)
 JOIN master.cliente c ON c.rut = v.rut
 WHERE NOT EXISTS (
@@ -116,7 +116,7 @@ WHERE NOT EXISTS (
 INSERT INTO ecommerce_ventas.ecom_carrito (id_cliente, fecha_creacion)
 SELECT c.id_cliente, now() - interval '4 days'
 FROM master.cliente c
-WHERE c.rut = '40.000.002-2'
+WHERE c.rut = '40.000.002-6'
   AND NOT EXISTS (
     SELECT 1 FROM ecommerce_ventas.ecom_carrito ca WHERE ca.id_cliente = c.id_cliente
   );
@@ -126,7 +126,7 @@ SELECT ca.id_carrito, v.producto, v.cantidad
 FROM ecommerce_ventas.ecom_carrito ca
 JOIN master.cliente c ON c.id_cliente = ca.id_cliente
 CROSS JOIN (VALUES (3, 2), (5, 1)) AS v(producto, cantidad)
-WHERE c.rut = '40.000.002-2'
+WHERE c.rut = '40.000.002-6'
   AND NOT EXISTS (
     SELECT 1 FROM ecommerce_ventas.ecom_detalle_carrito d
     WHERE d.id_carrito = ca.id_carrito

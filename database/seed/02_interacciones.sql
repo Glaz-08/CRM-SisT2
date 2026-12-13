@@ -14,35 +14,35 @@ SELECT cl.id_cliente, v.id_empleado, CURRENT_DATE - v.dias,
        v.origen_tipo, v.origen_id, v.detalle
 FROM (VALUES
   -- Ana Pérez
-  ('40.000.001-1', 'whatsapp',          'whatsapp', 'interesado',       10, NULL::text, NULL::text, 8, 'Escribió por WhatsApp por la demora del pedido #50001; se envió el tracking.'),
-  ('40.000.001-1', 'email',             'email',    'contactado',        8, NULL::text, NULL::text, 8, 'Se envió catálogo de sets de temporada; pidió cotización por 3 unidades.'),
-  ('40.000.001-1', 'llamada',           'llamada',  'no_contactado',     6, NULL::text, NULL::text, 8, 'Se llamó dos veces sin respuesta; se dejó mensaje de voz.'),
-  ('40.000.001-1', 'entrega',           'sistema',  NULL,                4, 'guia',      'GD-88001', 10, 'Entrega conforme de la guía GD-88001 (pedido #50001).'),
-  ('40.000.001-1', 'encuesta_recepcion','portal',   'me_llego_bien',     3, 'pedido',    '50001',      8, 'Encuesta: llegó bien, embalaje en buen estado.'),
+  ('40.000.001-8', 'whatsapp',          'whatsapp', 'interesado',       10, NULL::text, NULL::text, 8, 'Escribió por WhatsApp por la demora del pedido #50001; se envió el tracking.'),
+  ('40.000.001-8', 'email',             'email',    'contactado',        8, NULL::text, NULL::text, 8, 'Se envió catálogo de sets de temporada; pidió cotización por 3 unidades.'),
+  ('40.000.001-8', 'llamada',           'llamada',  'no_contactado',     6, NULL::text, NULL::text, 8, 'Se llamó dos veces sin respuesta; se dejó mensaje de voz.'),
+  ('40.000.001-8', 'entrega',           'sistema',  NULL,                4, 'guia',      'GD-88001', 10, 'Entrega conforme de la guía GD-88001 (pedido #50001).'),
+  ('40.000.001-8', 'encuesta_recepcion','portal',   'me_llego_bien',     3, 'pedido',    '50001',      8, 'Encuesta: llegó bien, embalaje en buen estado.'),
   -- Bruno Díaz
-  ('40.000.002-2', 'whatsapp',          'whatsapp', 'interesado',       12, NULL::text, NULL::text, 10, 'Consultó stock del set City; se confirmó disponibilidad.'),
-  ('40.000.002-2', 'llamada',           'llamada',  'contactado',        9, NULL::text, NULL::text, 8, 'Se llamó para cerrar la compra; pidió pensarlo hasta el viernes.'),
-  ('40.000.002-2', 'carrito_abandonado', 'sistema', NULL,                7, NULL::text, NULL::text, 10, 'Carrito con 2 sets sin pagar; se enviará recordatorio.'),
-  ('40.000.002-2', 'pago_pendiente',    'sistema',  NULL,                5, 'pedido',    '50002',      10, 'Pedido #50002 quedó pendiente de transferencia.'),
-  ('40.000.002-2', 'entrega_fallida',   'sistema',  NULL,                2, 'guia',      'GD-88002', 10, 'Guía GD-88002: nadie recibió en el domicilio.'),
+  ('40.000.002-6', 'whatsapp',          'whatsapp', 'interesado',       12, NULL::text, NULL::text, 10, 'Consultó stock del set City; se confirmó disponibilidad.'),
+  ('40.000.002-6', 'llamada',           'llamada',  'contactado',        9, NULL::text, NULL::text, 8, 'Se llamó para cerrar la compra; pidió pensarlo hasta el viernes.'),
+  ('40.000.002-6', 'carrito_abandonado', 'sistema', NULL,                7, NULL::text, NULL::text, 10, 'Carrito con 2 sets sin pagar; se enviará recordatorio.'),
+  ('40.000.002-6', 'pago_pendiente',    'sistema',  NULL,                5, 'pedido',    '50002',      10, 'Pedido #50002 quedó pendiente de transferencia.'),
+  ('40.000.002-6', 'entrega_fallida',   'sistema',  NULL,                2, 'guia',      'GD-88002', 10, 'Guía GD-88002: nadie recibió en el domicilio.'),
   -- Carla Soto
-  ('40.000.003-3', 'email',             'email',    'interesado',       20, NULL::text, NULL::text, 8, 'Consultó precios por correo; se envió lista y promoción.'),
-  ('40.000.003-3', 'visita',            'presencial', 'contactado',     15, NULL::text, NULL::text, 8, 'Visitó la tienda y compró un set adicional.'),
-  ('40.000.003-3', 'reclamo_creado',    'sistema',  NULL,               10, 'reclamo',   '7001',       8, 'Reclamo por color distinto al publicado (pedido #50003).'),
-  ('40.000.003-3', 'reclamo_cerrado',   'sistema',  NULL,                6, 'reclamo',   '7001',       8, 'Reclamo resuelto con reembolso parcial.'),
-  ('40.000.003-3', 'pedido_creado',     'sistema',  NULL,                3, 'pedido',    '50003',      8, 'Nuevo pedido #50003 confirmado en E-Commerce.'),
+  ('40.000.003-4', 'email',             'email',    'interesado',       20, NULL::text, NULL::text, 8, 'Consultó precios por correo; se envió lista y promoción.'),
+  ('40.000.003-4', 'visita',            'presencial', 'contactado',     15, NULL::text, NULL::text, 8, 'Visitó la tienda y compró un set adicional.'),
+  ('40.000.003-4', 'reclamo_creado',    'sistema',  NULL,               10, 'reclamo',   '7001',       8, 'Reclamo por color distinto al publicado (pedido #50003).'),
+  ('40.000.003-4', 'reclamo_cerrado',   'sistema',  NULL,                6, 'reclamo',   '7001',       8, 'Reclamo resuelto con reembolso parcial.'),
+  ('40.000.003-4', 'pedido_creado',     'sistema',  NULL,                3, 'pedido',    '50003',      8, 'Nuevo pedido #50003 confirmado en E-Commerce.'),
   -- Diego Rojas
-  ('40.000.004-4', 'whatsapp',          'whatsapp', 'contactado',       25, NULL::text, NULL::text, 10, 'Primer contacto por WhatsApp; pidió información de despacho.'),
-  ('40.000.004-4', 'llamada',           'llamada',  'no_interesado',    18, NULL::text, NULL::text, 10, 'Llamada: no está interesado por ahora.'),
-  ('40.000.004-4', 'entrega',           'sistema',  NULL,               12, 'guia',      'GD-88004', 10, 'Entrega de la guía GD-88004 (pedido #50004).'),
-  ('40.000.004-4', 'encuesta_recepcion','portal',   'no_me_llego_bien', 10, 'pedido',    '50004',      8, 'Encuesta: el producto llegó con daños.'),
-  ('40.000.004-4', 'pedido_cancelado',  'sistema',  NULL,                1, 'pedido',    '50005',      10, 'Pedido #50005 cancelado por el cliente.'),
+  ('40.000.004-2', 'whatsapp',          'whatsapp', 'contactado',       25, NULL::text, NULL::text, 10, 'Primer contacto por WhatsApp; pidió información de despacho.'),
+  ('40.000.004-2', 'llamada',           'llamada',  'no_interesado',    18, NULL::text, NULL::text, 10, 'Llamada: no está interesado por ahora.'),
+  ('40.000.004-2', 'entrega',           'sistema',  NULL,               12, 'guia',      'GD-88004', 10, 'Entrega de la guía GD-88004 (pedido #50004).'),
+  ('40.000.004-2', 'encuesta_recepcion','portal',   'no_me_llego_bien', 10, 'pedido',    '50004',      8, 'Encuesta: el producto llegó con daños.'),
+  ('40.000.004-2', 'pedido_cancelado',  'sistema',  NULL,                1, 'pedido',    '50005',      10, 'Pedido #50005 cancelado por el cliente.'),
   -- Empresa Andina
-  ('40.000.005-5', 'email',             'email',    'contactado',       30, NULL::text, NULL::text, 8, 'Contacto inicial por correo; solicitan cuenta corporativa.'),
-  ('40.000.005-5', 'whatsapp',          'whatsapp', 'interesado',       22, NULL::text, NULL::text, 8, 'Enviaron orden de compra; se coordinó despacho.'),
-  ('40.000.005-5', 'entrega_fallida',   'sistema',  NULL,               14, 'guia',      'GD-88005', 10, 'Guía GD-88005: dirección incompleta.'),
-  ('40.000.005-5', 'reclamo_creado',    'sistema',  NULL,                8, 'reclamo',   '7005',       8, 'Reclamo por factura faltante (pedido #50006).'),
-  ('40.000.005-5', 'llamada',           'llamada',  'resuelto',          4, NULL::text, NULL::text, 8, 'Se resolvió el reclamo y se confirmó la recompra.')
+  ('40.000.005-0', 'email',             'email',    'contactado',       30, NULL::text, NULL::text, 8, 'Contacto inicial por correo; solicitan cuenta corporativa.'),
+  ('40.000.005-0', 'whatsapp',          'whatsapp', 'interesado',       22, NULL::text, NULL::text, 8, 'Enviaron orden de compra; se coordinó despacho.'),
+  ('40.000.005-0', 'entrega_fallida',   'sistema',  NULL,               14, 'guia',      'GD-88005', 10, 'Guía GD-88005: dirección incompleta.'),
+  ('40.000.005-0', 'reclamo_creado',    'sistema',  NULL,                8, 'reclamo',   '7005',       8, 'Reclamo por factura faltante (pedido #50006).'),
+  ('40.000.005-0', 'llamada',           'llamada',  'resuelto',          4, NULL::text, NULL::text, 8, 'Se resolvió el reclamo y se confirmó la recompra.')
 ) AS v(rut, tipo, canal, resultado, dias, origen_tipo, origen_id, id_empleado, detalle)
 JOIN master.cliente cl ON cl.rut = v.rut
 JOIN crm.tipo_interaccion ti ON ti.codigo = v.tipo
