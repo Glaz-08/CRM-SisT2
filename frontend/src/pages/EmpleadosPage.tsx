@@ -1,7 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { endpoints } from '../api/endpoints'
 import { opcionesEmpleados } from '../api/pickers'
-import { normalizarRut, rutValido } from '../api/rut'
+import {
+  mensajeRutInvalido,
+  normalizarRut,
+  rutValido,
+} from '../api/rut'
 import type {
   CreateEjecutivoDto,
   EmpleadoMaestro,
@@ -73,9 +77,7 @@ export function EmpleadosPage() {
       return
     }
     if (!rutValido(nuevo.rut)) {
-      setCrearMensaje(
-        'RUT inválido: revisa el dígito verificador. Ejemplo válido: 12345678-5.',
-      )
+      setCrearMensaje(mensajeRutInvalido(nuevo.rut))
       return
     }
     const creado = await crear.run({

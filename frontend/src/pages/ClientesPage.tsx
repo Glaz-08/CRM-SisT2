@@ -3,7 +3,11 @@ import { Link } from 'react-router-dom'
 import type { ClienteMaestro, CreateClienteDto, SegmentoCliente } from '../api/types'
 import { endpoints } from '../api/endpoints'
 import { opcionesClientes } from '../api/pickers'
-import { normalizarRut, rutValido } from '../api/rut'
+import {
+  mensajeRutInvalido,
+  normalizarRut,
+  rutValido,
+} from '../api/rut'
 import { useAuth } from '../auth/AuthContext'
 import { ApiErrorMessage, LoadingState } from '../components/ui/AsyncState'
 import { DataTable, type Column } from '../components/ui/DataTable'
@@ -131,9 +135,7 @@ export function ClientesPage() {
       return
     }
     if (!rutValido(nuevo.rut)) {
-      setNuevoError(
-        'RUT inválido: revisa el dígito verificador. Ejemplo válido: 12345678-5.',
-      )
+      setNuevoError(mensajeRutInvalido(nuevo.rut))
       return
     }
     const creado = await crear.run({
