@@ -6,6 +6,7 @@ import { HistorialModule } from '../historial/historial.module';
 import { Interaccion } from '../interacciones/entities/interaccion.entity';
 import { SeguimientoEstadoHist } from './entities/seguimiento-estado-hist.entity';
 import { Seguimiento } from './entities/seguimiento.entity';
+import { ReglasSeguimientoService } from './reglas-seguimiento.service';
 import { SeguimientosController } from './seguimientos.controller';
 import { SeguimientosService } from './seguimientos.service';
 
@@ -17,7 +18,7 @@ import { SeguimientosService } from './seguimientos.service';
     EventingModule,
   ],
   controllers: [SeguimientosController],
-  providers: [SeguimientosService],
-  exports: [SeguimientosService],
+  providers: [SeguimientosService, ReglasSeguimientoService],
+  exports: [SeguimientosService, ReglasSeguimientoService],
 })
 export class SeguimientosModule {}
