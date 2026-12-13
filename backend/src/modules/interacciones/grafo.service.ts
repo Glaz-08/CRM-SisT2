@@ -45,7 +45,7 @@ export class GrafoService {
       }[]
     >(
       `SELECT i.id_interaccion, i.id_cliente, i.fecha, i.detalle,
-              i.id_empleado, t.codigo AS tipo, c.codigo AS canal
+              i.id_empleado, t.nombre AS tipo, c.nombre AS canal
          FROM crm.interaccion_crm i
          JOIN crm.tipo_interaccion t ON t.id_tipo = i.id_tipo
          JOIN crm.canal c ON c.id_canal = i.id_canal
@@ -102,11 +102,20 @@ export class GrafoService {
       [idCaso],
     );
 
+    const etiquetaInteraccion = [interaccion.tipo, interaccion.canal]
+      .filter(
+        (valor, indice, todos) =>
+          indice === 0 ||
+          String(valor).trim().toLowerCase() !==
+            String(todos[0]).trim().toLowerCase(),
+      )
+      .join(' · ');
+
     const nodos: GrafoNodo[] = [
       {
         id: `interaccion-${interaccion.id_interaccion}`,
         tipo: 'interaccion',
-        etiqueta: `${interaccion.tipo} · ${interaccion.canal}`,
+        etiqueta: etiquetaInteraccion,
         detalle: interaccion.detalle,
         fecha: String(interaccion.fecha),
         responsable: String(interaccion.id_empleado),
@@ -114,6 +123,17 @@ export class GrafoService {
     ];
     const aristas: GrafoArista[] = [];
 
+    // Un solo flujo: interacción → seguimiento → sus cambios de estado →
+    // siguiente seguimiento. Antes cada cambio colgaba del seguimiento y
+    // producía una bifurcación falsa.
+    const historialPorSeguimiento = new Map<number, typeof historial>();
+    for (const cambio of historial) {
+      const cambios = historialPorSeguimiento.get(cambio.id_seguimiento) ?? [];
+      cambios.push(cambio);
+      historialPorSeguimiento.set(cambio.id_seguimiento, cambios);
+    }
+
+    let punta = `interaccion-${interaccion.id_interaccion}`;
     for (const seguimiento of seguimientos) {
       const idNodo = `seguimiento-${seguimiento.id}`;
       nodos.push({
@@ -128,27 +148,29 @@ export class GrafoService {
             : String(seguimiento.id_empleado_asignado),
       });
       aristas.push({
-        id: `a-interaccion-${seguimiento.id}`,
-        origen: `interaccion-${interaccion.id_interaccion}`,
+        id: `a-flujo-${seguimiento.id}`,
+        origen: punta,
         destino: idNodo,
       });
-    }
+      punta = idNodo;
 
-    for (const cambio of historial) {
-      const idNodo = `hist-${cambio.id_hist}`;
-      nodos.push({
-        id: idNodo,
-        tipo: 'cambio_estado',
-        etiqueta: `${cambio.anterior ?? 'inicio'} → ${cambio.nuevo}`,
-        detalle: null,
-        fecha: String(cambio.fecha),
-        responsable: cambio.responsable,
-      });
-      aristas.push({
-        id: `a-hist-${cambio.id_hist}`,
-        origen: `seguimiento-${cambio.id_seguimiento}`,
-        destino: idNodo,
-      });
+      for (const cambio of historialPorSeguimiento.get(seguimiento.id) ?? []) {
+        const idCambio = `hist-${cambio.id_hist}`;
+        nodos.push({
+          id: idCambio,
+          tipo: 'cambio_estado',
+          etiqueta: `${cambio.anterior ?? 'inicio'} → ${cambio.nuevo}`,
+          detalle: null,
+          fecha: String(cambio.fecha),
+          responsable: cambio.responsable,
+        });
+        aristas.push({
+          id: `a-hist-${cambio.id_hist}`,
+          origen: punta,
+          destino: idCambio,
+        });
+        punta = idCambio;
+      }
     }
 
     return {

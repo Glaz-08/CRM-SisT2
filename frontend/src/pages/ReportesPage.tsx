@@ -3,6 +3,7 @@ import { endpoints } from '../api/endpoints'
 import { ErrorState, LoadingState } from '../components/ui/AsyncState'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
+import { SectionNav } from '../components/ui/SectionNav'
 import { useApiResource } from '../hooks/useApiResource'
 import { ESTADO_LABELS } from '../components/ui/StatusBadge'
 import type { EstadoSeguimiento } from '../api/types'
@@ -89,7 +90,15 @@ export function ReportesPage() {
         }
       />
 
-      <div className={stat.grid}>
+      <SectionNav
+        items={[
+          { id: 'reportes-resumen', label: 'Resumen' },
+          { id: 'reportes-kpis', label: 'KPIs' },
+          { id: 'reportes-distribucion', label: 'Distribución' },
+        ]}
+      />
+
+      <div id="reportes-resumen" className={`${stat.grid} scroll-mt-40`}>
         <div className={stat.card}>
           <span className={stat.label}>Seguimientos</span>
           <span className={stat.value}>{totalSeguimientos}</span>
@@ -126,6 +135,7 @@ export function ReportesPage() {
 
       <Panel
         title="KPIs de la fase 3"
+        id="reportes-kpis"
         actions={
           <button type="button" onClick={kpis.reload} className={button.secondary}>
             Actualizar KPIs
@@ -188,7 +198,7 @@ export function ReportesPage() {
         )}
       </Panel>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div id="reportes-distribucion" className="grid grid-cols-1 gap-4 scroll-mt-40 lg:grid-cols-2">
         <Panel title="Seguimientos por estado">
           <BarList
             items={data.seguimientosPorEstado.map((row) => ({ label: ESTADO_LABELS[row.estado as EstadoSeguimiento] ?? row.estado, value: row.total }))}

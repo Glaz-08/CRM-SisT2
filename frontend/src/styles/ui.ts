@@ -6,17 +6,17 @@
 export const layout = {
   page: 'min-h-screen bg-canvas',
   container: 'mx-auto w-full max-w-6xl px-4 sm:px-6',
-  main: 'mx-auto grid w-full max-w-6xl gap-6 px-4 pb-16 pt-8 sm:px-6 lg:grid-cols-[15rem_1fr]',
+  main: 'mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pb-16 pt-8 sm:px-6',
   content: 'flex min-w-0 flex-col gap-6',
 } as const
 
 export const header = {
-  bar: 'relative bg-brick shadow-sm',
+  bar: 'sticky top-0 z-40 bg-brick shadow-sm',
   inner: 'mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 sm:px-6',
   logo: 'font-brand text-2xl font-semibold tracking-tight text-white',
   logoTag:
     'ml-2 rounded-md bg-stud px-1.5 py-0.5 align-middle font-display text-[11px] font-bold text-brick-dark',
-  nav: 'order-3 flex w-full gap-5 overflow-x-auto font-display text-sm font-bold text-white/85',
+  nav: 'order-3 flex w-full items-center gap-x-4 gap-y-1 overflow-x-auto font-display text-[13px] font-bold text-white/85 lg:flex-wrap lg:overflow-visible',
   navLink:
     'whitespace-nowrap rounded-md px-1 py-0.5 outline-none transition-colors hover:text-stud focus-visible:ring-2 focus-visible:ring-stud',
   actions: 'ml-auto flex items-center gap-3',
@@ -25,20 +25,8 @@ export const header = {
 } as const
 
 export const panel = {
-  base: 'rounded-2xl border border-line bg-white p-5',
+  base: 'scroll-mt-40 rounded-2xl border border-line bg-white p-5',
   title: 'font-display text-lg font-extrabold tracking-tight text-ink',
-} as const
-
-export const sidebar = {
-  root: 'hidden flex-col gap-4 self-start lg:sticky lg:top-6 lg:flex',
-  heading: 'px-3 text-xs font-semibold text-muted',
-  list: 'flex flex-col gap-1',
-  item:
-    'flex items-center gap-3 rounded-lg border-l-2 border-transparent px-3 py-2 text-sm text-ink/80 outline-none transition-colors hover:bg-panel hover:text-ink focus-visible:ring-2 focus-visible:ring-brick',
-  itemActive: 'border-transparent bg-panel text-ink shadow-[inset_2px_0_0_var(--color-brick)]',
-  dot: 'size-2.5 shrink-0 rounded-full',
-  label: 'flex-1 font-display font-semibold',
-  count: 'rounded-full bg-panel px-2 py-0.5 font-display text-xs font-semibold tabular-nums text-muted',
 } as const
 
 export const card = {

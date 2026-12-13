@@ -57,3 +57,9 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Flujo de solo lectura: los handles de conexión solo añaden ruido visual. */
+.crm-flow .react-flow__handle {
+  opacity: 0;
+  pointer-events: none;
+}

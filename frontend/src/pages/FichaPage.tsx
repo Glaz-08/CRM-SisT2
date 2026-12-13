@@ -5,6 +5,7 @@ import { ErrorState, LoadingState } from '../components/ui/AsyncState'
 import { DataTable, type Column } from '../components/ui/DataTable'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
+import { SectionNav } from '../components/ui/SectionNav'
 import { useApiResource } from '../hooks/useApiResource'
 import { button, feedback, stat, table } from '../styles/ui'
 import type {
@@ -93,6 +94,16 @@ export function FichaPage() {
         }
       />
 
+      <SectionNav
+        items={[
+          { id: 'ficha-compras', label: 'Compras y envíos' },
+          { id: 'ficha-reclamos', label: 'Reclamos' },
+          { id: 'ficha-reembolsos', label: 'Reembolsos' },
+          { id: 'ficha-cobros', label: 'Cobros' },
+          { id: 'ficha-carritos', label: 'Carritos' },
+        ]}
+      />
+
       <div className={stat.grid}>
         <div className={stat.card}>
           <span className={stat.label}>Pedidos</span>
@@ -132,7 +143,7 @@ export function FichaPage() {
         </div>
       </div>
 
-      <Panel title="Compras y envíos" description="Pedidos de E-Commerce agrupados con sus guías de Logística.">
+      <Panel title="Compras y envíos" id="ficha-compras" description="Pedidos de E-Commerce agrupados con sus guías de Logística.">
         {data.pedidos.length === 0 ? (
           <p className={feedback.info}>El cliente no tiene pedidos.</p>
         ) : (
@@ -177,7 +188,7 @@ export function FichaPage() {
       </Panel>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Panel title="Reclamos">
+        <Panel title="Reclamos" id="ficha-reclamos">
           <DataTable
             columns={reclamoColumns}
             rows={data.reclamos}
@@ -187,7 +198,7 @@ export function FichaPage() {
             caption="Reclamos del cliente"
           />
         </Panel>
-        <Panel title="Reembolsos">
+        <Panel title="Reembolsos" id="ficha-reembolsos">
           <DataTable
             columns={reembolsoColumns}
             rows={data.reembolsos}
@@ -197,7 +208,7 @@ export function FichaPage() {
             caption="Reembolsos del cliente"
           />
         </Panel>
-        <Panel title="Cobros">
+        <Panel title="Cobros" id="ficha-cobros">
           <DataTable
             columns={cobroColumns}
             rows={data.cobros}
@@ -207,7 +218,7 @@ export function FichaPage() {
             caption="Cobros del cliente"
           />
         </Panel>
-        <Panel title="Carritos">
+        <Panel title="Carritos" id="ficha-carritos">
           {data.carritos.length === 0 ? (
             <p className={feedback.info}>Sin carritos.</p>
           ) : (

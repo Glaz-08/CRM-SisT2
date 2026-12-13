@@ -13,6 +13,7 @@ import { Field } from '../components/ui/Field'
 import { FormulaPotencial } from '../components/ui/FormulaPotencial'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
+import { SectionNav } from '../components/ui/SectionNav'
 import { useApiAction, useApiResource } from '../hooks/useApiResource'
 import { button, feedback, form as formStyle, stat } from '../styles/ui'
 import { cx } from '../styles/cx'
@@ -192,7 +193,14 @@ export function SegmentosPage() {
         description="Clasificación por satisfacción, volumen, frecuencia, poder adquisitivo y vigencia."
       />
 
-      <div className={stat.grid}>
+      <SectionNav
+        items={[
+          { id: 'segmentos-resumen', label: 'Resumen' },
+          { id: 'segmentos-clientes', label: 'Clientes y modelo' },
+        ]}
+      />
+
+      <div id="segmentos-resumen" className={`${stat.grid} scroll-mt-40`}>
         <div className={stat.card}>
           <p className="text-xs font-semibold text-muted">Tipo de cliente más común</p>
           <p className="font-display text-2xl font-semibold">{promedio.data?.tipoCliente ?? '—'}</p>
@@ -229,6 +237,7 @@ export function SegmentosPage() {
 
       <Panel
         title="Clientes por segmento"
+        id="segmentos-clientes"
         description={
           segmentos.data
             ? `${segmentos.data.length} cliente(s)` +

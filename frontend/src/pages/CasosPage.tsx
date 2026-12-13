@@ -11,6 +11,7 @@ import { Field } from '../components/ui/Field'
 import { GrafoCaso } from '../components/ui/GrafoCaso'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
+import { SectionNav } from '../components/ui/SectionNav'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { useApiAction, useApiResource } from '../hooks/useApiResource'
 import { button, feedback, form } from '../styles/ui'
@@ -53,7 +54,7 @@ const columns = (onGrafo: (row: CasoCliente) => void): Column<CasoCliente>[] => 
         onClick={() => onGrafo(row)}
         className={button.small}
       >
-        Grafo
+        Flujo de interacción
       </button>
     ),
   },
@@ -108,7 +109,14 @@ export function CasosPage() {
         description="Cada disparador (pedido, entrega, reclamo o contacto) inicia un caso con su seguimiento."
       />
 
-      <Panel title="Filtros">
+      <SectionNav
+        items={[
+          { id: 'casos-filtros', label: 'Filtros' },
+          { id: 'casos-listado', label: 'Casos' },
+        ]}
+      />
+
+      <Panel title="Filtros" id="casos-filtros">
         <form onSubmit={buscar} className={form.grid}>
           <EntityPicker
             id="casos-cliente"
@@ -174,7 +182,7 @@ export function CasosPage() {
         </form>
       </Panel>
 
-      <Panel title="Casos" description={casos.data ? `${casos.data.length} caso(s)` : undefined}>
+      <Panel title="Casos" id="casos-listado" description={casos.data ? `${casos.data.length} caso(s)` : undefined}>
         <ApiErrorMessage error={casos.error} />
         <DataTable
           columns={columns(abrirGrafo)}
@@ -193,14 +201,19 @@ export function CasosPage() {
 
       <DetailModal
         open={!!casoGrafo}
-        title={casoGrafo ? `Caso #${casoGrafo.idInteraccion}: ${casoGrafo.tipoNombre}` : 'Grafo del caso'}
+        size="xl"
+        title={
+          casoGrafo
+            ? `Flujo de interacción · Caso #${casoGrafo.idInteraccion}: ${casoGrafo.tipoNombre}`
+            : 'Flujo de interacción'
+        }
         onClose={() => {
           setCasoGrafo(null)
           grafo.reset()
         }}
       >
         {grafo.pending ? (
-          <LoadingState label="Cargando grafo…" />
+          <LoadingState label="Cargando flujo de interacción…" />
         ) : grafo.error ? (
           <ApiErrorMessage error={grafo.error} />
         ) : grafo.data ? (

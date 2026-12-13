@@ -2,7 +2,9 @@ import { NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { GrafoService } from './grafo.service';
 
-function makeService(opciones: { sinCaso?: boolean } = {}) {
+function makeService(
+  opciones: { sinCaso?: boolean; historial?: unknown[] } = {},
+) {
   const query = jest.fn((sql: string) => {
     if (sql.includes('FROM crm.interaccion_crm i')) {
       return Promise.resolve(
@@ -35,16 +37,18 @@ function makeService(opciones: { sinCaso?: boolean } = {}) {
       ]);
     }
     if (sql.includes('FROM crm.seguimiento_estado_hist h')) {
-      return Promise.resolve([
-        {
-          id_hist: 3,
-          id_seguimiento: 11,
-          anterior: null,
-          nuevo: 'pendiente',
-          fecha: '2026-12-02T10:00:00.000Z',
-          responsable: 'Sistema',
-        },
-      ]);
+      return Promise.resolve(
+        opciones.historial ?? [
+          {
+            id_hist: 3,
+            id_seguimiento: 11,
+            anterior: null,
+            nuevo: 'pendiente',
+            fecha: '2026-12-02T10:00:00.000Z',
+            responsable: 'Sistema',
+          },
+        ],
+      );
     }
     return Promise.resolve([]);
   });
@@ -67,7 +71,7 @@ describe('GrafoService', () => {
     ]);
     expect(grafo.aristas).toEqual([
       {
-        id: 'a-interaccion-11',
+        id: 'a-flujo-11',
         origen: 'interaccion-7',
         destino: 'seguimiento-11',
       },
@@ -85,6 +89,50 @@ describe('GrafoService', () => {
       etiqueta: 'inicio → pendiente',
       responsable: 'Sistema',
     });
+  });
+
+  it('encadena los cambios de estado en un solo flujo, sin bifurcar', async () => {
+    const { service } = makeService({
+      historial: [
+        {
+          id_hist: 3,
+          id_seguimiento: 11,
+          anterior: null,
+          nuevo: 'pendiente',
+          fecha: '2026-12-02T10:00:00.000Z',
+          responsable: 'Sistema',
+        },
+        {
+          id_hist: 4,
+          id_seguimiento: 11,
+          anterior: 'pendiente',
+          nuevo: 'en_proceso',
+          fecha: '2026-12-03T10:00:00.000Z',
+          responsable: 'Empleado 10',
+        },
+        {
+          id_hist: 5,
+          id_seguimiento: 11,
+          anterior: 'en_proceso',
+          nuevo: 'completado',
+          fecha: '2026-12-04T10:00:00.000Z',
+          responsable: 'Empleado 10',
+        },
+      ],
+    });
+
+    const grafo = await service.getGrafo(1, 7);
+
+    expect(grafo.aristas).toEqual([
+      {
+        id: 'a-flujo-11',
+        origen: 'interaccion-7',
+        destino: 'seguimiento-11',
+      },
+      { id: 'a-hist-3', origen: 'seguimiento-11', destino: 'hist-3' },
+      { id: 'a-hist-4', origen: 'hist-3', destino: 'hist-4' },
+      { id: 'a-hist-5', origen: 'hist-4', destino: 'hist-5' },
+    ]);
   });
 
   it('responde 404 si el caso no pertenece al cliente', async () => {

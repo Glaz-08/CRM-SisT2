@@ -39,7 +39,7 @@ export const crmModules: CrmModule[] = [
   },
   {
     id: 'empleados',
-    name: 'Perfiles de ejecutivos',
+    name: 'Perfiles ejecutivos',
     description: 'Asigna internos (Familia B) o externos (Familia A); solo CRM_ADMIN.',
     method: 'GET',
     endpoint: '/empleados/perfiles',
@@ -151,3 +151,5 @@ export const crmModules: CrmModule[] = [
 
 export const mainModules = crmModules.filter((module) => module.group === 'principal')
 export const toolModules = crmModules.filter((module) => module.group === 'herramientas')
+/** Navegación superior: todo menos el entorno de pruebas. */
+export const navModules = crmModules.filter((module) => module.id !== 'mock-erp')

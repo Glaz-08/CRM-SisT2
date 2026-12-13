@@ -8,6 +8,7 @@ import { EntityPicker } from '../components/ui/EntityPicker'
 import { Field } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
+import { SectionNav } from '../components/ui/SectionNav'
 import { useApiResource } from '../hooks/useApiResource'
 import { badge, button, feedback, form, timeline } from '../styles/ui'
 import { cx } from '../styles/cx'
@@ -110,7 +111,17 @@ export function HistorialPage() {
         description="Vista 360° de lo ocurrido con los clientes, con filtros por origen, tipo, pedido y fecha."
       />
 
-      <Panel title="Filtros">
+      <SectionNav
+        items={[
+          { id: 'historial-filtros', label: 'Filtros' },
+          ...(consulta.idCliente != null
+            ? [{ id: 'historial-envios', label: 'Envíos' }]
+            : []),
+          { id: 'historial-eventos', label: 'Eventos' },
+        ]}
+      />
+
+      <Panel title="Filtros" id="historial-filtros">
         <form onSubmit={aplicar} className={form.grid}>
           <EntityPicker
             id="historial-cliente"
@@ -189,7 +200,7 @@ export function HistorialPage() {
       </Panel>
 
       {consulta.idCliente != null && (
-        <Panel title="Envíos" description="Despachos del cliente y su estado de entrega.">
+        <Panel title="Envíos" id="historial-envios" description="Despachos del cliente y su estado de entrega.">
           {envios.loading && <LoadingState />}
           {!envios.loading && envios.error && (
             <ErrorState error={envios.error} onRetry={envios.reload} />
@@ -223,6 +234,7 @@ export function HistorialPage() {
 
       <Panel
         title="Eventos"
+        id="historial-eventos"
         description={historial.data ? `${historial.data.length} evento(s), agrupados por pedido.` : undefined}
       >
         {historial.loading && <LoadingState />}

@@ -18,6 +18,7 @@ import { EntityPicker } from '../components/ui/EntityPicker'
 import { Field } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
+import { SectionNav } from '../components/ui/SectionNav'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { useApiAction, useApiResource } from '../hooks/useApiResource'
 import { button, feedback, form, table } from '../styles/ui'
@@ -216,7 +217,15 @@ export function InteraccionesPage() {
         description="Registra contactos comerciales y consulta su detalle con los seguimientos asociados."
       />
 
-      <Panel title="Filtros">
+      <SectionNav
+        items={[
+          { id: 'interacciones-filtros', label: 'Filtros' },
+          { id: 'interacciones-listado', label: 'Listado' },
+          { id: 'interacciones-nueva', label: 'Nueva interacción' },
+        ]}
+      />
+
+      <Panel title="Filtros" id="interacciones-filtros">
         <form onSubmit={applyFilters} className={form.grid}>
           <EntityPicker
             id="filter-interaccion-cliente"
@@ -276,7 +285,7 @@ export function InteraccionesPage() {
         </form>
       </Panel>
 
-      <Panel title="Listado" description={list.data ? `${list.data.length} ${list.data.length === 1 ? 'interacción' : 'interacciones'}` : undefined}>
+      <Panel title="Listado" id="interacciones-listado" description={list.data ? `${list.data.length} ${list.data.length === 1 ? 'interacción' : 'interacciones'}` : undefined}>
         <DataTable
           columns={columns(canales, (row) => void detail.run(row.idInteraccion))}
           rows={list.data ?? []}
@@ -303,7 +312,7 @@ export function InteraccionesPage() {
         ) : null}
       </DetailModal>
 
-      <Panel title="Nueva interacción" description="Registra un nuevo contacto con un cliente.">
+      <Panel title="Nueva interacción" id="interacciones-nueva" description="Registra un nuevo contacto con un cliente.">
         {!auth.canWrite ? (
           <p className={feedback.info}>
             Tu perfil es de solo lectura: puedes consultar interacciones, pero no registrar nuevas.

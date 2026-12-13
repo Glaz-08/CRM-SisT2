@@ -16,6 +16,7 @@ import { EntityPicker } from '../components/ui/EntityPicker'
 import { Field } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
+import { SectionNav } from '../components/ui/SectionNav'
 import { useApiAction, useApiResource } from '../hooks/useApiResource'
 import { button, feedback, form } from '../styles/ui'
 import { cx } from '../styles/cx'
@@ -166,8 +167,18 @@ export function ClientesPage() {
         description="Consulta la información de los clientes del ecommerce."
       />
 
+      <SectionNav
+        items={[
+          ...(auth.canWrite
+            ? [{ id: 'clientes-agregar', label: 'Agregar cliente' }]
+            : []),
+          { id: 'clientes-buscar', label: 'Buscar cliente' },
+          { id: 'clientes-listado', label: 'Listado' },
+        ]}
+      />
+
       {auth.canWrite && (
-        <Panel title="Agregar cliente" description="Crea el cliente y su clave; podrá entrar a E-Commerce con ese correo.">
+        <Panel title="Agregar cliente" id="clientes-agregar" description="Crea el cliente y su clave; podrá entrar a E-Commerce con ese correo.">
           <form onSubmit={submitNuevo} className={form.grid}>
             <Field label="Tipo de cliente" htmlFor="nuevo-cliente-tipo">
               <select
@@ -243,7 +254,7 @@ export function ClientesPage() {
         </Panel>
       )}
 
-      <Panel title="Buscar cliente" description="Encuentra la ficha de un cliente por su ID o RUT.">
+      <Panel title="Buscar cliente" id="clientes-buscar" description="Encuentra la ficha de un cliente por su ID o RUT.">
         <form onSubmit={submit} className={form.inline}>
           <Field label="Buscar por" htmlFor="clientes-search-mode" className={form.inlineField}>
             <select
@@ -306,7 +317,7 @@ export function ClientesPage() {
         )}
       </Panel>
 
-      <Panel title="Listado de clientes" description="Clientes registrados en el ecommerce.">
+      <Panel title="Listado de clientes" id="clientes-listado" description="Clientes registrados en el ecommerce.">
         <DataTable
           columns={columns((cliente) => {
             setDetailAbierto(true)

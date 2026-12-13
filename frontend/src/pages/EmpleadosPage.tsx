@@ -19,6 +19,7 @@ import { EntityPicker } from '../components/ui/EntityPicker'
 import { Field } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
+import { SectionNav } from '../components/ui/SectionNav'
 import { useApiAction, useApiResource } from '../hooks/useApiResource'
 import { button, feedback, form } from '../styles/ui'
 import { cx } from '../styles/cx'
@@ -147,8 +148,18 @@ export function EmpleadosPage() {
         </Panel>
       ) : (
         <>
+          <SectionNav
+            items={[
+              { id: 'empleados-crear', label: 'Crear empleado' },
+              { id: 'empleados-perfil', label: 'Asignar perfil' },
+              { id: 'empleados-perfiles', label: 'Perfiles' },
+              { id: 'empleados-vigentes', label: 'Empleados' },
+            ]}
+          />
+
           <Panel
             title="Crear empleado CRM"
+            id="empleados-crear"
             description="Crea el empleado y usuario en RRHH con rol CRM_EJECUTIVO (interno/externo) o CRM_ANALISTA. Requiere permisos de administración en RRHH."
           >
             <form onSubmit={submitCrear} className={form.grid}>
@@ -258,7 +269,7 @@ export function EmpleadosPage() {
             </form>
           </Panel>
 
-          <Panel title="Asignar perfil" description="Solo aplica a CRM_EJECUTIVO; el analista no tiene familia.">
+          <Panel title="Asignar perfil" id="empleados-perfil" description="Solo aplica a CRM_EJECUTIVO; el analista no tiene familia.">
             <form onSubmit={submit} className={form.inline}>
               <div className={form.inlineField}>
                 <EntityPicker
@@ -289,7 +300,7 @@ export function EmpleadosPage() {
             {mensaje && <p className={feedback.success}>{mensaje}</p>}
           </Panel>
 
-          <Panel title="Perfiles asignados">
+          <Panel title="Perfiles asignados" id="empleados-perfiles">
             <DataTable
               columns={columns}
               rows={perfiles.data ?? []}
@@ -302,7 +313,7 @@ export function EmpleadosPage() {
             />
           </Panel>
 
-          <Panel title="Empleados CRM vigentes en RRHH">
+          <Panel title="Empleados CRM vigentes en RRHH" id="empleados-vigentes">
             <DataTable
               columns={ejecutivosColumns}
               rows={ejecutivos.data ?? []}

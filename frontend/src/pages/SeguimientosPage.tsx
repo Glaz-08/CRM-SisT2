@@ -18,6 +18,7 @@ import { EntityPicker } from '../components/ui/EntityPicker'
 import { Field } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
+import { SectionNav } from '../components/ui/SectionNav'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { useApiAction, useApiResource } from '../hooks/useApiResource'
 import { button, feedback, form, table } from '../styles/ui'
@@ -245,7 +246,15 @@ export function SeguimientosPage() {
 
       {successMessage && <p className={feedback.success}>{successMessage}</p>}
 
-      <Panel title="Filtros">
+      <SectionNav
+        items={[
+          { id: 'seguimientos-filtros', label: 'Filtros' },
+          { id: 'seguimientos-listado', label: 'Listado' },
+          { id: 'seguimientos-nuevo', label: 'Nuevo seguimiento' },
+        ]}
+      />
+
+      <Panel title="Filtros" id="seguimientos-filtros">
         <form onSubmit={applyFilters} className={form.grid}>
           <EntityPicker
             id="filter-seguimiento-interaccion"
@@ -308,7 +317,7 @@ export function SeguimientosPage() {
         </form>
       </Panel>
 
-      <Panel title="Listado" description={list.data ? `${list.data.length} ${list.data.length === 1 ? 'seguimiento' : 'seguimientos'}` : undefined}>
+      <Panel title="Listado" id="seguimientos-listado" description={list.data ? `${list.data.length} ${list.data.length === 1 ? 'seguimiento' : 'seguimientos'}` : undefined}>
         {update.error && (
           <div className="mb-3">
             <ApiErrorMessage error={update.error} />
@@ -344,7 +353,7 @@ export function SeguimientosPage() {
         ) : null}
       </DetailModal>
 
-      <Panel title="Nuevo seguimiento" description="Programa una acción pendiente asociada a una interacción.">
+      <Panel title="Nuevo seguimiento" id="seguimientos-nuevo" description="Programa una acción pendiente asociada a una interacción.">
         {catalogos.error && <ApiErrorMessage error={catalogos.error} />}
         {!catalogos.loading && !catalogos.error && estados.length === 0 && (
           <p className={feedback.info}>

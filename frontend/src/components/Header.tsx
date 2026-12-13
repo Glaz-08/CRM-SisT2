@@ -1,8 +1,8 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import type { CrmPermission } from '../auth/session'
-import { mainModules } from '../data/modules'
-import { header } from '../styles/ui'
+import { navModules } from '../data/modules'
+import { dotColor, header } from '../styles/ui'
 import { cx } from '../styles/cx'
 import { ApiCheckDialog } from './ApiCheckDialog'
 
@@ -22,8 +22,8 @@ function initials(name: string): string {
 }
 
 /**
- * Barra superior: marca, estado del sistema y sesión. En pantallas grandes la
- * navegación vive en el sidebar; aquí solo se muestra en móvil y tablet.
+ * Barra superior fija: marca, navegación completa (con los colores del antiguo
+ * sidebar), estado del sistema y sesión.
  */
 export function Header() {
   const auth = useAuth()
@@ -44,12 +44,18 @@ export function Header() {
           >
             Panel
           </NavLink>
-          {mainModules.map((module) => (
+          {navModules.map((module) => (
             <NavLink
               key={module.id}
               to={module.path}
-              className={({ isActive }) => cx(header.navLink, isActive && 'bg-white/15 text-stud')}
+              className={({ isActive }) =>
+                cx(header.navLink, 'flex items-center gap-1.5', isActive && 'bg-white/15 text-stud')
+              }
             >
+              <span
+                aria-hidden="true"
+                className={cx('size-2 shrink-0 rounded-full', dotColor[module.color])}
+              />
               {module.name}
             </NavLink>
           ))}
