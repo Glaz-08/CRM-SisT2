@@ -29,6 +29,9 @@ for f in 00_wipe_demo 01_clientes 02_interacciones 03_compras_postventa; do
 done
 
 # Recalcula crm.cliente_segmento con los adaptadores reales:
+docker exec crm-api mkdir -p /app/scripts
+docker cp CRM-SisT2/backend/scripts/recalcular-segmentos.cjs \
+  crm-api:/app/scripts/recalcular-segmentos.cjs
 docker exec crm-api node scripts/recalcular-segmentos.cjs
 # o en local: cd backend && npm run segmentacion:recalcular
 ```
