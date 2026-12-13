@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import type { ClienteMaestro } from '../api/types'
 import { endpoints } from '../api/endpoints'
-import { ApiErrorMessage } from '../components/ui/AsyncState'
+import { ApiErrorMessage, LoadingState } from '../components/ui/AsyncState'
 import { DataTable, type Column } from '../components/ui/DataTable'
+import { DetailModal } from '../components/ui/DetailModal'
 import { Field } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
@@ -12,12 +13,44 @@ import { cx } from '../styles/cx'
 
 type SearchMode = 'id' | 'rut'
 
-const columns: Column<ClienteMaestro>[] = [
+const columns = (onView: (cliente: ClienteMaestro) => void): Column<ClienteMaestro>[] => [
   { key: 'id', header: 'ID', render: (cliente) => <span className="font-mono text-xs">{cliente.idCliente}</span> },
   { key: 'rut', header: 'RUT', render: (cliente) => cliente.rut || '—' },
   { key: 'nombre', header: 'Nombre', render: (cliente) => cliente.nombre || '—' },
   { key: 'email', header: 'Email', render: (cliente) => cliente.email ?? '—' },
+  {
+    key: 'actions',
+    header: '',
+    render: (cliente) => (
+      <button type="button" onClick={() => onView(cliente)} className={cx(button.secondary, 'flex-none px-3 py-1.5 text-sm')}>
+        Ver
+      </button>
+    ),
+  },
 ]
+
+function ClienteDetalle({ cliente }: { cliente: ClienteMaestro }) {
+  return (
+    <dl className="mt-2 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+      <div>
+        <dt className="text-xs uppercase tracking-wide text-muted">ID</dt>
+        <dd className="font-mono">{cliente.idCliente}</dd>
+      </div>
+      <div>
+        <dt className="text-xs uppercase tracking-wide text-muted">RUT</dt>
+        <dd>{cliente.rut || '—'}</dd>
+      </div>
+      <div>
+        <dt className="text-xs uppercase tracking-wide text-muted">Nombre</dt>
+        <dd>{cliente.nombre || '—'}</dd>
+      </div>
+      <div>
+        <dt className="text-xs uppercase tracking-wide text-muted">Email</dt>
+        <dd>{cliente.email ?? '—'}</dd>
+      </div>
+    </dl>
+  )
+}
 
 /** Maestro de clientes: listado y búsqueda por ID o RUT. */
 export function ClientesPage() {
@@ -27,6 +60,7 @@ export function ClientesPage() {
   )
   const [mode, setMode] = useState<SearchMode>('id')
   const [value, setValue] = useState('')
+  const [detailAbierto, setDetailAbierto] = useState(false)
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -90,31 +124,17 @@ export function ClientesPage() {
         {lookup.data && (
           <div className={feedback.success}>
             <p className="font-display font-semibold">Cliente encontrado</p>
-            <dl className="mt-2 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-xs uppercase tracking-wide text-muted">ID</dt>
-                <dd className="font-mono">{lookup.data.idCliente}</dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase tracking-wide text-muted">RUT</dt>
-                <dd>{lookup.data.rut || '—'}</dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase tracking-wide text-muted">Nombre</dt>
-                <dd>{lookup.data.nombre || '—'}</dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase tracking-wide text-muted">Email</dt>
-                <dd>{lookup.data.email ?? '—'}</dd>
-              </div>
-            </dl>
+            <ClienteDetalle cliente={lookup.data} />
           </div>
         )}
       </Panel>
 
       <Panel title="Listado de clientes" description="Clientes registrados en el ecommerce.">
         <DataTable
-          columns={columns}
+          columns={columns((cliente) => {
+            setDetailAbierto(true)
+            void lookup.run('id', String(cliente.idCliente))
+          })}
           rows={clientes.data ?? []}
           getRowKey={(cliente) => cliente.idCliente}
           loading={clientes.loading}
@@ -129,6 +149,23 @@ export function ClientesPage() {
           </p>
         )}
       </Panel>
+
+      <DetailModal
+        open={detailAbierto}
+        title={lookup.data ? `Cliente #${lookup.data.idCliente}` : 'Detalle de cliente'}
+        onClose={() => {
+          setDetailAbierto(false)
+          lookup.reset()
+        }}
+      >
+        {lookup.pending ? (
+          <LoadingState label="Cargando detalle…" />
+        ) : lookup.error ? (
+          <ApiErrorMessage error={lookup.error} />
+        ) : lookup.data ? (
+          <ClienteDetalle cliente={lookup.data} />
+        ) : null}
+      </DetailModal>
     </>
   )
 }

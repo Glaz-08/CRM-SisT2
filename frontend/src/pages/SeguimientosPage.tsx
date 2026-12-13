@@ -10,6 +10,7 @@ import {
 } from '../api/types'
 import { ApiErrorMessage, LoadingState } from '../components/ui/AsyncState'
 import { DataTable, type Column } from '../components/ui/DataTable'
+import { DetailModal } from '../components/ui/DetailModal'
 import { Field } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
@@ -292,24 +293,19 @@ export function SeguimientosPage() {
         />
       </Panel>
 
-      {(detail.pending || detail.error || detail.data) && (
-        <Panel
-          title={detail.data ? `Seguimiento #${detail.data.idSeguimientoCrm}` : 'Detalle de seguimiento'}
-          actions={
-            <button type="button" onClick={detail.reset} className={cx(button.secondary, 'flex-none')}>
-              Cerrar
-            </button>
-          }
-        >
-          {detail.pending ? (
-            <LoadingState label="Cargando detalle…" />
-          ) : detail.error ? (
-            <ApiErrorMessage error={detail.error} />
-          ) : detail.data ? (
-            <SeguimientoDetail seguimiento={detail.data} />
-          ) : null}
-        </Panel>
-      )}
+      <DetailModal
+        open={detail.pending || !!detail.error || !!detail.data}
+        title={detail.data ? `Seguimiento #${detail.data.idSeguimientoCrm}` : 'Detalle de seguimiento'}
+        onClose={detail.reset}
+      >
+        {detail.pending ? (
+          <LoadingState label="Cargando detalle…" />
+        ) : detail.error ? (
+          <ApiErrorMessage error={detail.error} />
+        ) : detail.data ? (
+          <SeguimientoDetail seguimiento={detail.data} />
+        ) : null}
+      </DetailModal>
 
       <Panel title="Nuevo seguimiento" description="Programa una acción pendiente asociada a una interacción.">
         <form onSubmit={submitCreate} className={form.grid}>

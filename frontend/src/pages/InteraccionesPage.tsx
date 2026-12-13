@@ -9,6 +9,7 @@ import type {
 import { useAuth } from '../auth/AuthContext'
 import { ApiErrorMessage, LoadingState } from '../components/ui/AsyncState'
 import { DataTable, type Column } from '../components/ui/DataTable'
+import { DetailModal } from '../components/ui/DetailModal'
 import { Field } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
@@ -47,10 +48,10 @@ function optionalId(value: string): number | undefined {
   return Number.isInteger(number) && number > 0 ? number : undefined
 }
 
-function makeCreateDraft(employeeId = 1): CreateDraft {
+function makeCreateDraft(employeeId?: number): CreateDraft {
   return {
     idCliente: '',
-    idEmpleado: String(employeeId),
+    idEmpleado: employeeId ? String(employeeId) : '',
     fecha: todayInSantiago(),
     canal: '',
     detalle: '',
@@ -92,7 +93,7 @@ const columns = (onView: (row: Interaccion) => void): Column<Interaccion>[] => [
 /** Interacciones: filtros, detalle con seguimientos y creación. */
 export function InteraccionesPage() {
   const auth = useAuth()
-  const employeeId = auth.user?.employeeId ?? 1
+  const employeeId = auth.user?.employeeId
   const [draft, setDraft] = useState<FilterDraft>(emptyFilters)
   const [filters, setFilters] = useState<ListInteraccionesFilters>({})
   const [createDraft, setCreateDraft] = useState<CreateDraft>(() => makeCreateDraft(employeeId))
@@ -100,7 +101,10 @@ export function InteraccionesPage() {
   const [formError, setFormError] = useState<string | null>(null)
 
   useEffect(() => {
-    setCreateDraft((current) => ({ ...current, idEmpleado: String(employeeId) }))
+    setCreateDraft((current) => ({
+      ...current,
+      idEmpleado: employeeId ? String(employeeId) : '',
+    }))
   }, [employeeId])
 
   const list = useApiResource(
@@ -243,24 +247,19 @@ export function InteraccionesPage() {
         />
       </Panel>
 
-      {(detail.pending || detail.error || detail.data) && (
-        <Panel
-          title={detail.data ? `Interacción #${detail.data.idInteraccion}` : 'Detalle de interacción'}
-          actions={
-            <button type="button" onClick={detail.reset} className={cx(button.secondary, 'flex-none')}>
-              Cerrar
-            </button>
-          }
-        >
-          {detail.pending ? (
-            <LoadingState label="Cargando detalle…" />
-          ) : detail.error ? (
-            <ApiErrorMessage error={detail.error} />
-          ) : detail.data ? (
-            <InteraccionDetail interaccion={detail.data} />
-          ) : null}
-        </Panel>
-      )}
+      <DetailModal
+        open={detail.pending || !!detail.error || !!detail.data}
+        title={detail.data ? `Interacción #${detail.data.idInteraccion}` : 'Detalle de interacción'}
+        onClose={detail.reset}
+      >
+        {detail.pending ? (
+          <LoadingState label="Cargando detalle…" />
+        ) : detail.error ? (
+          <ApiErrorMessage error={detail.error} />
+        ) : detail.data ? (
+          <InteraccionDetail interaccion={detail.data} />
+        ) : null}
+      </DetailModal>
 
       <Panel title="Nueva interacción" description="Registra un nuevo contacto con un cliente.">
         {!auth.canWrite ? (
