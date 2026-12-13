@@ -137,6 +137,22 @@ export interface ReglaSeguimiento {
   activo: boolean
 }
 
+export interface CreateEjecutivoDto {
+  nombre: string
+  apellido: string
+  rut: string
+  email: string
+  password: string
+  tipo: 'interno' | 'externo'
+}
+
+export interface EjecutivoCreado {
+  idEmpleado: number
+  email: string
+  role: 'CRM_EJECUTIVO'
+  tipo: 'interno' | 'externo'
+}
+
 export interface CreateCanalDto {
   codigo: string
   nombre: string

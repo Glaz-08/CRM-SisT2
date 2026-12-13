@@ -1,7 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { endpoints } from '../api/endpoints'
 import { opcionesEmpleados } from '../api/pickers'
-import type { TipoEmpleado } from '../api/types'
+import type {
+  CreateEjecutivoDto,
+  EmpleadoMaestro,
+  TipoEmpleado,
+} from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { ApiErrorMessage } from '../components/ui/AsyncState'
 import { DataTable, type Column } from '../components/ui/DataTable'
@@ -12,6 +16,12 @@ import { Panel } from '../components/ui/Panel'
 import { useApiAction, useApiResource } from '../hooks/useApiResource'
 import { button, feedback, form } from '../styles/ui'
 import { cx } from '../styles/cx'
+
+const ejecutivosColumns: Column<EmpleadoMaestro>[] = [
+  { key: 'id', header: 'ID', render: (row) => <span className="font-mono text-xs">{row.idEmpleado}</span> },
+  { key: 'nombre', header: 'Ejecutivo', render: (row) => row.nombre || '—' },
+  { key: 'cargo', header: 'Roles RRHH', render: (row) => row.cargo ?? '—' },
+]
 
 const columns: Column<Awaited<ReturnType<typeof endpoints.empleados.perfiles.list>>[number]>[] = [
   { key: 'id', header: 'ID empleado', render: (row) => <span className="font-mono text-xs">{row.idEmpleado}</span> },
@@ -30,12 +40,60 @@ export function EmpleadosPage() {
     )
 
   const perfiles = useApiResource(() => endpoints.empleados.perfiles.list(), [])
+  const ejecutivos = useApiResource(() => endpoints.empleados.list(), [])
   const guardar = useApiAction((idEmpleado: number, tipo: TipoEmpleado) =>
     endpoints.empleados.perfiles.update(idEmpleado, tipo),
+  )
+  const crear = useApiAction((dto: CreateEjecutivoDto) =>
+    endpoints.empleados.create(dto),
   )
   const [idEmpleado, setIdEmpleado] = useState('')
   const [tipo, setTipo] = useState<TipoEmpleado>('interno')
   const [mensaje, setMensaje] = useState<string | null>(null)
+  const [nuevo, setNuevo] = useState<CreateEjecutivoDto>({
+    nombre: '',
+    apellido: '',
+    rut: '',
+    email: '',
+    password: '',
+    tipo: 'interno',
+  })
+  const [crearMensaje, setCrearMensaje] = useState<string | null>(null)
+
+  const submitCrear = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setCrearMensaje(null)
+    if (!nuevo.nombre.trim() || !nuevo.apellido.trim() || !nuevo.rut.trim()) {
+      setCrearMensaje('Nombre, apellido y RUT son obligatorios.')
+      return
+    }
+    if (!nuevo.email.trim() || nuevo.password.length < 8) {
+      setCrearMensaje('Correo válido y clave de al menos 8 caracteres.')
+      return
+    }
+    const creado = await crear.run({
+      ...nuevo,
+      nombre: nuevo.nombre.trim(),
+      apellido: nuevo.apellido.trim(),
+      rut: nuevo.rut.trim(),
+      email: nuevo.email.trim(),
+    })
+    if (creado) {
+      setCrearMensaje(
+        `Ejecutivo #${creado.idEmpleado} creado en RRHH como CRM_EJECUTIVO (${creado.tipo}).`,
+      )
+      setNuevo({
+        nombre: '',
+        apellido: '',
+        rut: '',
+        email: '',
+        password: '',
+        tipo: 'interno',
+      })
+      ejecutivos.reload()
+      perfiles.reload()
+    }
+  }
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -68,6 +126,87 @@ export function EmpleadosPage() {
         </Panel>
       ) : (
         <>
+          <Panel
+            title="Crear ejecutivo CRM"
+            description="Crea el empleado y usuario en RRHH con rol CRM_EJECUTIVO. Requiere permisos de administración en RRHH."
+          >
+            <form onSubmit={submitCrear} className={form.grid}>
+              <Field label="Nombre" htmlFor="nuevo-ejecutivo-nombre">
+                <input
+                  id="nuevo-ejecutivo-nombre"
+                  required
+                  value={nuevo.nombre}
+                  onChange={(event) => setNuevo({ ...nuevo, nombre: event.target.value })}
+                  className={form.input}
+                />
+              </Field>
+              <Field label="Apellido" htmlFor="nuevo-ejecutivo-apellido">
+                <input
+                  id="nuevo-ejecutivo-apellido"
+                  required
+                  value={nuevo.apellido}
+                  onChange={(event) => setNuevo({ ...nuevo, apellido: event.target.value })}
+                  className={form.input}
+                />
+              </Field>
+              <Field label="RUT" htmlFor="nuevo-ejecutivo-rut">
+                <input
+                  id="nuevo-ejecutivo-rut"
+                  required
+                  value={nuevo.rut}
+                  onChange={(event) => setNuevo({ ...nuevo, rut: event.target.value })}
+                  className={form.input}
+                  placeholder="41.111.111-1"
+                />
+              </Field>
+              <Field label="Correo" htmlFor="nuevo-ejecutivo-email">
+                <input
+                  id="nuevo-ejecutivo-email"
+                  type="email"
+                  required
+                  value={nuevo.email}
+                  onChange={(event) => setNuevo({ ...nuevo, email: event.target.value })}
+                  className={form.input}
+                />
+              </Field>
+              <Field label="Clave" htmlFor="nuevo-ejecutivo-password" hint="Mínimo 8 caracteres.">
+                <input
+                  id="nuevo-ejecutivo-password"
+                  type="password"
+                  required
+                  minLength={8}
+                  value={nuevo.password}
+                  onChange={(event) => setNuevo({ ...nuevo, password: event.target.value })}
+                  className={form.input}
+                />
+              </Field>
+              <Field label="Perfil" htmlFor="nuevo-ejecutivo-tipo">
+                <select
+                  id="nuevo-ejecutivo-tipo"
+                  value={nuevo.tipo}
+                  onChange={(event) =>
+                    setNuevo({ ...nuevo, tipo: event.target.value as TipoEmpleado })
+                  }
+                  className={form.input}
+                >
+                  <option value="interno">Interno · Familia B</option>
+                  <option value="externo">Externo · Familia A</option>
+                </select>
+              </Field>
+              <div className="sm:col-span-2">
+                <ApiErrorMessage error={crear.error} />
+              </div>
+              {crearMensaje && (
+                <p className={cx(feedback.success, 'sm:col-span-2')}>{crearMensaje}</p>
+              )}
+              <div className={cx(form.actions, 'sm:col-span-2')}>
+                <button type="submit" disabled={crear.pending} className={button.primary}>
+                  {crear.pending ? 'Creando…' : 'Crear ejecutivo'}
+                </button>
+              </div>
+            </form>
+          </Panel>
+
           <Panel title="Asignar perfil" description="El ejecutivo debe existir en RRHH con un rol del CRM.">
             <form onSubmit={submit} className={form.inline}>
               <div className={form.inlineField}>
@@ -109,6 +248,19 @@ export function EmpleadosPage() {
               onRetry={perfiles.reload}
               emptyMessage="Aún no hay perfiles asignados; los ejecutivos se consideran internos."
               caption="Perfiles de ejecutivos"
+            />
+          </Panel>
+
+          <Panel title="Ejecutivos vigentes en RRHH">
+            <DataTable
+              columns={ejecutivosColumns}
+              rows={ejecutivos.data ?? []}
+              getRowKey={(row) => row.idEmpleado}
+              loading={ejecutivos.loading}
+              error={ejecutivos.error}
+              onRetry={ejecutivos.reload}
+              emptyMessage="RRHH no devolvió ejecutivos del CRM."
+              caption="Ejecutivos del CRM"
             />
           </Panel>
         </>

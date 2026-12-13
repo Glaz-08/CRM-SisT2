@@ -92,6 +92,21 @@ fecha y responsable. Solo lectura.
 el resultado, aplica la regla (`derivar_postventa` o `cerrar_caso`) y devuelve
 `derivadoPostventa`. Solo accesible con login de cliente del CRM.
 
+## Empleados y ejecutivos CRM
+
+| Método | Ruta | Uso |
+|---|---|---|
+| GET | `/empleados` | Ejecutivos vigentes del CRM (API de RRHH) |
+| GET | `/empleados/perfiles` | Perfiles interno/externo asignados |
+| PUT | `/empleados/perfiles/:id` | Asigna interno/externo (solo admin) |
+| POST | `/empleados` | Crea empleado + usuario `CRM_EJECUTIVO` en RRHH (solo admin) |
+
+`POST /empleados` recibe `nombre`, `apellido`, `rut`, `email`, `password` y
+`tipo` (`interno`/`externo`). El CRM reenvía el token del administrador a
+`POST /hr/users` de RRHH con `role: CRM_EJECUTIVO` y luego guarda el perfil en
+`crm.empleado_perfil`. **Requiere que el usuario tenga permisos de
+administración en RRHH**; si no, RRHH responde 403 y el CRM lo informa.
+
 ## Catálogos
 
 ### `GET /catalogos`
