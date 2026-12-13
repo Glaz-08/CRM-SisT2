@@ -82,6 +82,15 @@ export interface EmpleadoMaestro {
   cargo: string | null
 }
 
+export type TipoEmpleado = 'interno' | 'externo'
+
+/** Perfil asignado por un CRM_ADMIN: define la familia que puede gestionar. */
+export interface EmpleadoPerfil {
+  idEmpleado: number
+  tipo: TipoEmpleado
+  fechaActualizacion: string
+}
+
 /** Body de `POST /api/interacciones`; los IDs deben existir si la validación está activa. */
 export interface CreateInteraccionDto {
   idCliente: number

@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import type { AuthenticatedUser } from '../../auth/auth.types';
+import { Familia } from '../../auth/familia.decorator';
 import { Roles } from '../../auth/roles.decorator';
 import { CreateInteraccionDto } from './dto/create-interaccion.dto';
 import { ListInteraccionesQueryDto } from './dto/list-interacciones-query.dto';
@@ -23,6 +24,7 @@ export class InteraccionesController {
   constructor(private readonly interaccionesService: InteraccionesService) {}
 
   @Roles('agente')
+  @Familia('B')
   @Post()
   create(
     @Body() dto: CreateInteraccionDto,

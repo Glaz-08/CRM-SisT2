@@ -8,6 +8,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { Familia } from '../../auth/familia.decorator';
 import { Roles } from '../../auth/roles.decorator';
 import { CreateSeguimientoDto } from './dto/create-seguimiento.dto';
 import { ListSeguimientosQueryDto } from './dto/list-seguimientos-query.dto';
@@ -21,6 +22,7 @@ export class SeguimientosController {
   constructor(private readonly seguimientosService: SeguimientosService) {}
 
   @Roles('agente')
+  @Familia('B')
   @Post()
   create(@Body() dto: CreateSeguimientoDto): Promise<Seguimiento> {
     return this.seguimientosService.create(dto);

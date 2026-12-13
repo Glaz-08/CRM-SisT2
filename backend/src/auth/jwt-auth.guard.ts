@@ -112,6 +112,7 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     const estado = await this.estadoEnRrhh(employeeId);
+    const perfil = await this.perfilDeEmpleado(employeeId);
     if (
       estado.estado_empleado.trim().toLowerCase() !== 'activo' ||
       estado.estado_usuario.trim().toLowerCase() !== 'activo'
@@ -133,6 +134,7 @@ export class JwtAuthGuard implements CanActivate {
       username: String(payload.username ?? ''),
       role: roles[0],
       roles,
+      perfil,
       tipo: 'empleado',
       source: 'db',
       permission: roles.some((rol) => mapRoleToPermission(rol) === 'agente')
@@ -144,6 +146,23 @@ export class JwtAuthGuard implements CanActivate {
   }
 
   /** Estado y roles vigentes en RRHH; se llama en cada petición (sin caché). */
+  /** Perfil asignado desde el CRM; sin fila se considera interno (Familia B). */
+  private async perfilDeEmpleado(
+    employeeId: number,
+  ): Promise<'interno' | 'externo'> {
+    try {
+      const filas = (await this.dataSource.query(
+        'SELECT tipo FROM crm.empleado_perfil WHERE id_empleado = $1',
+        [employeeId],
+      )) as { tipo?: string }[];
+      return filas[0]?.tipo?.trim().toLowerCase() === 'externo'
+        ? 'externo'
+        : 'interno';
+    } catch {
+      return 'interno';
+    }
+  }
+
   private async estadoEnRrhh(employeeId: number): Promise<RrhhEstado> {
     let filas: RrhhEstado[];
     try {

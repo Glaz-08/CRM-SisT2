@@ -38,6 +38,17 @@ export const crmModules: CrmModule[] = [
     countable: false,
   },
   {
+    id: 'empleados',
+    name: 'Perfiles de ejecutivos',
+    description: 'Asigna internos (Familia B) o externos (Familia A); solo CRM_ADMIN.',
+    method: 'GET',
+    endpoint: '/empleados/perfiles',
+    path: '/empleados',
+    color: 'yellow',
+    group: 'herramientas',
+    countable: false,
+  },
+  {
     id: 'interacciones',
     name: 'Interacciones',
     description: 'Cada contacto con un cliente: compras, consultas y reclamos.',

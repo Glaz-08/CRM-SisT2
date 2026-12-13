@@ -1,4 +1,4 @@
-import type { CrmPermission } from './auth.types';
+import type { AuthenticatedUser, CrmPermission } from './auth.types';
 
 /**
  * El rol global `Administrador` de `rrhh.rol` ("Acceso total al sistema") equivale
@@ -22,6 +22,16 @@ export function isCrmRole(role: string): boolean {
 
 export function isCrmAdminRole(role: string): boolean {
   return ADMIN_ROLES.has(normalize(role));
+}
+
+/** Administradores y CRM_ADMIN pueden con ambas familias sin perfil asignado. */
+export function isAdminUser(
+  user: Pick<AuthenticatedUser, 'role' | 'roles'>,
+): boolean {
+  return (
+    isCrmAdminRole(user.role) ||
+    (user.roles ?? []).some((rol) => isCrmAdminRole(rol))
+  );
 }
 
 /**

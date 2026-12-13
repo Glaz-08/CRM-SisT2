@@ -7,6 +7,7 @@ import { databaseConfig } from './config/database.config';
 import { HealthDbModule } from './health/health-db.module';
 import { HealthModule } from './health/health.module';
 import { ClientesModule } from './modules/clientes/clientes.module';
+import { EmpleadosModule } from './modules/empleados/empleados.module';
 import { HistorialModule } from './modules/historial/historial.module';
 import { IntegracionModule } from './modules/integracion/integracion.module';
 import { InteraccionesModule } from './modules/interacciones/interacciones.module';
@@ -31,6 +32,7 @@ import { SeguimientosModule } from './modules/seguimientos/seguimientos.module';
     HealthModule,
     HealthDbModule,
     ClientesModule,
+    EmpleadosModule,
     InteraccionesModule,
     SeguimientosModule,
     HistorialModule,

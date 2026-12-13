@@ -5,6 +5,7 @@ import { PageHeader } from './components/ui/PageHeader'
 import { button, feedback } from './styles/ui'
 import { ClientesPage } from './pages/ClientesPage'
 import { DashboardPage } from './pages/DashboardPage'
+import { EmpleadosPage } from './pages/EmpleadosPage'
 import { HistorialPage } from './pages/HistorialPage'
 import { IntegracionPage } from './pages/IntegracionPage'
 import { InteraccionesPage } from './pages/InteraccionesPage'
@@ -39,6 +40,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <DashboardPage /> },
           { path: 'clientes', element: <ClientesPage /> },
+          { path: 'empleados', element: <EmpleadosPage /> },
           { path: 'interacciones', element: <InteraccionesPage /> },
           { path: 'seguimientos', element: <SeguimientosPage /> },
           { path: 'historial', element: <HistorialPage /> },

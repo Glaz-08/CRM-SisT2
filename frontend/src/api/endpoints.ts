@@ -3,6 +3,8 @@ import type {
   ClearResponse,
   ClienteMaestro,
   CreateInteraccionDto,
+  EmpleadoPerfil,
+  TipoEmpleado,
   CreateSeguimientoDto,
   EmpleadoMaestro,
   EstadoSeguimiento,
@@ -42,6 +44,14 @@ export const endpoints = {
       apiClient.get<ClienteMaestro>(`/clientes/${id(clienteId)}`),
     byRut: (rut: string) =>
       apiClient.get<ClienteMaestro>(`/clientes/rut/${rutPath(rut)}`),
+  },
+
+  empleados: {
+    perfiles: {
+      list: () => apiClient.get<EmpleadoPerfil[]>('/empleados/perfiles'),
+      update: (empleadoId: number, tipo: TipoEmpleado) =>
+        apiClient.put<EmpleadoPerfil>(`/empleados/perfiles/${id(empleadoId)}`, { tipo }),
+    },
   },
 
   interacciones: {
