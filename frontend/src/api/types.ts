@@ -159,6 +159,7 @@ export interface CreateCanalDto {
 }
 
 export interface UpdateCanalDto {
+  codigo?: string
   nombre?: string
   activo?: boolean
 }
@@ -170,6 +171,7 @@ export interface CreateTipoDto {
 }
 
 export interface UpdateTipoDto {
+  codigo?: string
   nombre?: string
   activo?: boolean
 }
@@ -180,6 +182,7 @@ export interface CreateResultadoDto {
 }
 
 export interface UpdateResultadoDto {
+  codigo?: string
   nombre?: string
   activo?: boolean
 }
@@ -192,6 +195,7 @@ export interface CreateAccionDto {
 }
 
 export interface UpdateAccionDto {
+  codigo?: string
   nombre?: string
   plazoDias?: number
   prioridad?: 'baja' | 'media' | 'alta'
@@ -205,6 +209,7 @@ export interface CreateEstadoDto {
 }
 
 export interface UpdateEstadoDto {
+  codigo?: string
   nombre?: string
   esTerminal?: boolean
   activo?: boolean

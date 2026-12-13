@@ -30,6 +30,13 @@ export class UpdateCanalDto {
   @Trim()
   @IsString()
   @IsNotEmpty()
+  @MaxLength(60)
+  codigo?: string;
+
+  @IsOptional()
+  @Trim()
+  @IsString()
+  @IsNotEmpty()
   @MaxLength(120)
   nombre?: string;
 
@@ -62,6 +69,13 @@ export class UpdateTipoDto {
   @Trim()
   @IsString()
   @IsNotEmpty()
+  @MaxLength(60)
+  codigo?: string;
+
+  @IsOptional()
+  @Trim()
+  @IsString()
+  @IsNotEmpty()
   @MaxLength(120)
   nombre?: string;
 
@@ -85,6 +99,13 @@ export class CreateResultadoDto {
 }
 
 export class UpdateResultadoDto {
+  @IsOptional()
+  @Trim()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(60)
+  codigo?: string;
+
   @IsOptional()
   @Trim()
   @IsString()
@@ -120,6 +141,13 @@ export class CreateAccionDto {
 }
 
 export class UpdateAccionDto {
+  @IsOptional()
+  @Trim()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(60)
+  codigo?: string;
+
   @IsOptional()
   @Trim()
   @IsString()
@@ -161,6 +189,13 @@ export class CreateEstadoDto {
 }
 
 export class UpdateEstadoDto {
+  @IsOptional()
+  @Trim()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(60)
+  codigo?: string;
+
   @IsOptional()
   @Trim()
   @IsString()

@@ -134,12 +134,14 @@ function CanalesPanel({
   const crear = useApiAction(endpoints.catalogos.canales.crear)
   const actualizar = useApiAction(endpoints.catalogos.canales.actualizar)
   const [editando, setEditando] = useState<Canal | null>(null)
+  const [codigoEdit, setCodigoEdit] = useState('')
   const [nombreEdit, setNombreEdit] = useState('')
 
   const guardarEdicion = async (event: FormEvent) => {
     event.preventDefault()
     if (!editando) return
     const guardado = await actualizar.run(editando.idCanal, {
+      codigo: codigoEdit.trim(),
       nombre: nombreEdit.trim(),
     })
     if (guardado) {
@@ -192,6 +194,7 @@ function CanalesPanel({
             pending={actualizar.pending}
             onEdit={() => {
               setEditando(canal)
+              setCodigoEdit(canal.codigo)
               setNombreEdit(canal.nombre)
             }}
             onToggle={() =>
@@ -208,6 +211,19 @@ function CanalesPanel({
         pending={actualizar.pending}
         error={actualizar.error}
       >
+        <Field
+          label="Código"
+          htmlFor="editar-canal-codigo"
+          hint="Cambiarlo puede afectar automatizaciones que lo referencian."
+        >
+          <input
+            id="editar-canal-codigo"
+            value={codigoEdit}
+            onChange={(event) => setCodigoEdit(event.target.value)}
+            required
+            className={form.input}
+          />
+        </Field>
         <Field label="Nombre" htmlFor="editar-canal-nombre">
           <input
             id="editar-canal-nombre"
@@ -237,12 +253,14 @@ function TiposPanel({
   const crear = useApiAction(endpoints.catalogos.tipos.crear)
   const actualizar = useApiAction(endpoints.catalogos.tipos.actualizar)
   const [editando, setEditando] = useState<TipoInteraccion | null>(null)
+  const [codigoEdit, setCodigoEdit] = useState('')
   const [nombreEdit, setNombreEdit] = useState('')
 
   const guardarEdicion = async (event: FormEvent) => {
     event.preventDefault()
     if (!editando) return
     const guardado = await actualizar.run(editando.idTipo, {
+      codigo: codigoEdit.trim(),
       nombre: nombreEdit.trim(),
     })
     if (guardado) {
@@ -314,6 +332,7 @@ function TiposPanel({
             pending={actualizar.pending}
             onEdit={() => {
               setEditando(tipo)
+              setCodigoEdit(tipo.codigo)
               setNombreEdit(tipo.nombre)
             }}
             onToggle={() =>
@@ -330,6 +349,19 @@ function TiposPanel({
         pending={actualizar.pending}
         error={actualizar.error}
       >
+        <Field
+          label="Código"
+          htmlFor="editar-tipo-codigo"
+          hint="Cambiarlo puede afectar automatizaciones que lo referencian."
+        >
+          <input
+            id="editar-tipo-codigo"
+            value={codigoEdit}
+            onChange={(event) => setCodigoEdit(event.target.value)}
+            required
+            className={form.input}
+          />
+        </Field>
         <Field label="Nombre visible" htmlFor="editar-tipo-nombre">
           <input
             id="editar-tipo-nombre"
@@ -356,12 +388,14 @@ function ResultadosPanel({
   const crear = useApiAction(endpoints.catalogos.resultados.crear)
   const actualizar = useApiAction(endpoints.catalogos.resultados.actualizar)
   const [editando, setEditando] = useState<Resultado | null>(null)
+  const [codigoEdit, setCodigoEdit] = useState('')
   const [nombreEdit, setNombreEdit] = useState('')
 
   const guardarEdicion = async (event: FormEvent) => {
     event.preventDefault()
     if (!editando) return
     const guardado = await actualizar.run(editando.idResultado, {
+      codigo: codigoEdit.trim(),
       nombre: nombreEdit.trim(),
     })
     if (guardado) {
@@ -414,6 +448,7 @@ function ResultadosPanel({
             pending={actualizar.pending}
             onEdit={() => {
               setEditando(resultado)
+              setCodigoEdit(resultado.codigo)
               setNombreEdit(resultado.nombre)
             }}
             onToggle={() =>
@@ -432,6 +467,19 @@ function ResultadosPanel({
         pending={actualizar.pending}
         error={actualizar.error}
       >
+        <Field
+          label="Código"
+          htmlFor="editar-resultado-codigo"
+          hint="Cambiarlo puede afectar automatizaciones que lo referencian."
+        >
+          <input
+            id="editar-resultado-codigo"
+            value={codigoEdit}
+            onChange={(event) => setCodigoEdit(event.target.value)}
+            required
+            className={form.input}
+          />
+        </Field>
         <Field label="Nombre visible" htmlFor="editar-resultado-nombre">
           <input
             id="editar-resultado-nombre"
@@ -460,6 +508,7 @@ function AccionesPanel({
   const crear = useApiAction(endpoints.catalogos.acciones.crear)
   const actualizar = useApiAction(endpoints.catalogos.acciones.actualizar)
   const [editando, setEditando] = useState<Accion | null>(null)
+  const [codigoEdit, setCodigoEdit] = useState('')
   const [nombreEdit, setNombreEdit] = useState('')
   const [plazoEdit, setPlazoEdit] = useState('1')
   const [prioridadEdit, setPrioridadEdit] = useState<'baja' | 'media' | 'alta'>('media')
@@ -468,6 +517,7 @@ function AccionesPanel({
     event.preventDefault()
     if (!editando) return
     const guardado = await actualizar.run(editando.idAccion, {
+      codigo: codigoEdit.trim(),
       nombre: nombreEdit.trim(),
       plazoDias: Number(plazoEdit),
       prioridad: prioridadEdit,
@@ -546,6 +596,7 @@ function AccionesPanel({
             pending={actualizar.pending}
             onEdit={() => {
               setEditando(accion)
+              setCodigoEdit(accion.codigo)
               setNombreEdit(accion.nombre)
               setPlazoEdit(String(accion.plazoDias))
               setPrioridadEdit(accion.prioridad)
@@ -564,6 +615,19 @@ function AccionesPanel({
         pending={actualizar.pending}
         error={actualizar.error}
       >
+        <Field
+          label="Código"
+          htmlFor="editar-accion-codigo"
+          hint="Cambiarlo puede afectar automatizaciones que lo referencian."
+        >
+          <input
+            id="editar-accion-codigo"
+            value={codigoEdit}
+            onChange={(event) => setCodigoEdit(event.target.value)}
+            required
+            className={form.input}
+          />
+        </Field>
         <Field label="Nombre visible" htmlFor="editar-accion-nombre">
           <input
             id="editar-accion-nombre"
@@ -613,6 +677,7 @@ function EstadosPanel({
   const crear = useApiAction(endpoints.catalogos.estados.crear)
   const actualizar = useApiAction(endpoints.catalogos.estados.actualizar)
   const [editando, setEditando] = useState<EstadoSeguimientoCatalogo | null>(null)
+  const [codigoEdit, setCodigoEdit] = useState('')
   const [nombreEdit, setNombreEdit] = useState('')
   const [terminalEdit, setTerminalEdit] = useState(false)
 
@@ -620,6 +685,7 @@ function EstadosPanel({
     event.preventDefault()
     if (!editando) return
     const guardado = await actualizar.run(editando.idEstado, {
+      codigo: codigoEdit.trim(),
       nombre: nombreEdit.trim(),
       esTerminal: terminalEdit,
     })
@@ -683,6 +749,7 @@ function EstadosPanel({
             pending={actualizar.pending}
             onEdit={() => {
               setEditando(estado)
+              setCodigoEdit(estado.codigo)
               setNombreEdit(estado.nombre)
               setTerminalEdit(estado.esTerminal)
             }}
@@ -700,6 +767,19 @@ function EstadosPanel({
         pending={actualizar.pending}
         error={actualizar.error}
       >
+        <Field
+          label="Código"
+          htmlFor="editar-estado-codigo"
+          hint="Cambiarlo puede afectar automatizaciones que lo referencian."
+        >
+          <input
+            id="editar-estado-codigo"
+            value={codigoEdit}
+            onChange={(event) => setCodigoEdit(event.target.value)}
+            required
+            className={form.input}
+          />
+        </Field>
         <Field label="Nombre visible" htmlFor="editar-estado-nombre">
           <input
             id="editar-estado-nombre"

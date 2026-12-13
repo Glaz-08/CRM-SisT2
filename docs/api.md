@@ -138,9 +138,11 @@ Solo Administrador/`CRM_ADMIN`. Se pueden crear y activar/desactivar:
 | Acciones | `POST /catalogos/acciones` | `PATCH /catalogos/acciones/:id` |
 | Estados | `POST /catalogos/estados` | `PATCH /catalogos/estados/:id` |
 
-`PATCH` acepta `nombre`, `activo` y, según el recurso, `plazoDias`,
-`prioridad` o `esTerminal`. Un código repetido responde `409`. La pantalla
-«Catálogos» del frontend usa estos endpoints.
+`PATCH` acepta `codigo`, `nombre`, `activo` y, según el recurso, `plazoDias`,
+`prioridad` o `esTerminal`. Un código repetido responde `409`. Cambiar un
+código puede afectar automatizaciones que lo referencian (por ejemplo
+`entrega`, `pendiente` o `no_me_llego_bien`); los IDs internos no cambian.
+La pantalla «Catálogos» del frontend usa estos endpoints.
 
 ## Interacciones
 
