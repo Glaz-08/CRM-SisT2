@@ -451,42 +451,48 @@ BEGIN
     FROM crm.tipo_cliente WHERE codigo = 'persona';
 
   IF to_regclass('master.cliente') IS NOT NULL THEN
-    EXECUTE 'ALTER TABLE master.cliente ADD COLUMN IF NOT EXISTS id_tipo_cliente INTEGER';
-    EXECUTE 'ALTER TABLE master.cliente ADD COLUMN IF NOT EXISTS fecha_registro DATE';
-    EXECUTE format(
-      'UPDATE master.cliente SET id_tipo_cliente = %s WHERE id_tipo_cliente IS NULL',
-      id_persona
-    );
-    EXECUTE format(
-      'ALTER TABLE master.cliente ALTER COLUMN id_tipo_cliente SET DEFAULT %s',
-      id_persona
-    );
-    EXECUTE 'ALTER TABLE master.cliente ALTER COLUMN fecha_registro SET DEFAULT CURRENT_DATE';
+    -- master.cliente suele ser de otro rol; si no hay permiso, se omite y se
+    -- aplica después con 20261213_squash_master_cliente.sql.
+    BEGIN
+      EXECUTE 'ALTER TABLE master.cliente ADD COLUMN IF NOT EXISTS id_tipo_cliente INTEGER';
+      EXECUTE 'ALTER TABLE master.cliente ADD COLUMN IF NOT EXISTS fecha_registro DATE';
+      EXECUTE format(
+        'UPDATE master.cliente SET id_tipo_cliente = %s WHERE id_tipo_cliente IS NULL',
+        id_persona
+      );
+      EXECUTE format(
+        'ALTER TABLE master.cliente ALTER COLUMN id_tipo_cliente SET DEFAULT %s',
+        id_persona
+      );
+      EXECUTE 'ALTER TABLE master.cliente ALTER COLUMN fecha_registro SET DEFAULT CURRENT_DATE';
 
-    IF to_regclass('ecommerce_ventas.ecom_pedido') IS NOT NULL THEN
-      EXECUTE 'UPDATE master.cliente c
-                  SET fecha_registro = p.primera
-                 FROM (
-                   SELECT id_cliente, MIN(fecha_pedido) AS primera
-                     FROM ecommerce_ventas.ecom_pedido
-                    GROUP BY id_cliente
-                 ) p
-                WHERE p.id_cliente = c.id_cliente
-                  AND c.fecha_registro IS NULL';
-    END IF;
+      IF to_regclass('ecommerce_ventas.ecom_pedido') IS NOT NULL THEN
+        EXECUTE 'UPDATE master.cliente c
+                    SET fecha_registro = p.primera
+                   FROM (
+                     SELECT id_cliente, MIN(fecha_pedido) AS primera
+                       FROM ecommerce_ventas.ecom_pedido
+                      GROUP BY id_cliente
+                   ) p
+                  WHERE p.id_cliente = c.id_cliente
+                    AND c.fecha_registro IS NULL';
+      END IF;
 
-    EXECUTE 'UPDATE master.cliente SET fecha_registro = CURRENT_DATE WHERE fecha_registro IS NULL';
-    EXECUTE 'ALTER TABLE master.cliente ALTER COLUMN id_tipo_cliente SET NOT NULL';
-    EXECUTE 'ALTER TABLE master.cliente ALTER COLUMN fecha_registro SET NOT NULL';
+      EXECUTE 'UPDATE master.cliente SET fecha_registro = CURRENT_DATE WHERE fecha_registro IS NULL';
+      EXECUTE 'ALTER TABLE master.cliente ALTER COLUMN id_tipo_cliente SET NOT NULL';
+      EXECUTE 'ALTER TABLE master.cliente ALTER COLUMN fecha_registro SET NOT NULL';
 
-    IF NOT EXISTS (
-      SELECT 1 FROM pg_constraint WHERE conname = 'fk_cliente_tipo_cliente'
-    ) THEN
-      EXECUTE 'ALTER TABLE master.cliente
-                 ADD CONSTRAINT fk_cliente_tipo_cliente
-                 FOREIGN KEY (id_tipo_cliente)
-                 REFERENCES crm.tipo_cliente (id_tipo_cliente)';
-    END IF;
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'fk_cliente_tipo_cliente'
+      ) THEN
+        EXECUTE 'ALTER TABLE master.cliente
+                   ADD CONSTRAINT fk_cliente_tipo_cliente
+                   FOREIGN KEY (id_tipo_cliente)
+                   REFERENCES crm.tipo_cliente (id_tipo_cliente)';
+      END IF;
+    EXCEPTION WHEN insufficient_privilege THEN
+      RAISE NOTICE 'Sin permiso sobre master.cliente: ejecutar 20261213_squash_master_cliente.sql como su dueño';
+    END;
   ELSE
     RAISE NOTICE 'master.cliente no existe: se omite el tipo de cliente';
   END IF;

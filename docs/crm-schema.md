@@ -5,15 +5,25 @@ perfiles). No crea ni modifica tablas de otros módulos y no usa `synchronize`.
 El DDL de referencia para un PostgreSQL local está en `database/init/01_schema.sql`
 y las migraciones versionadas en `database/migrations/`.
 
-Para aplicar todo de una vez sobre una base existente o vacía:
+Para aplicar todo de una vez hay **dos roles** dueños: las tablas `crm` son de
+`si2_22026` y `master.cliente` de `neondb_owner`.
 
 ```bash
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/20261213_squash_all.sql
+# 1) Esquema crm y datos (como dueño de las tablas crm)
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+  -f database/migrations/20261213_squash_all.sql
+
+# 2) Columnas de CRM en master.cliente (como dueño de master.cliente)
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+  -f database/migrations/20261213_squash_master_cliente.sql
 ```
 
-El squash es idempotente: crea el esquema final, carga catálogos/parámetros,
-migra datos legacy (`canal`/`estado`, credencial `id_cliente`→`email`) y
-respeta `master.cliente` si no existe.
+Ambos archivos terminan en `COMMIT`. Si se ejecutan en un cliente gráfico hay
+que confirmar la transacción (Commit), no solo ejecutar las sentencias.
+
+El squash es idempotente: crea el esquema final, carga catálogos/parámetros y
+migra datos legacy (`canal`/`estado`, credencial `id_cliente`→`email`). El
+primer archivo omite `master.cliente` con un aviso si el rol no es su dueño.
 
 ## Diagrama lógico
 
