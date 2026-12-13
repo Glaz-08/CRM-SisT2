@@ -14,6 +14,7 @@ import {
 } from '../components/ui/AsyncState'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { DataTable, type Column } from '../components/ui/DataTable'
+import { EntityPicker } from '../components/ui/EntityPicker'
 import { Field } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
@@ -213,17 +214,21 @@ function MockEmpleadosTab() {
   return (
     <Panel title="Empleados de prueba" description="Busca empleados simulados por ID.">
       <form onSubmit={submit} className={form.inline}>
-        <Field label="ID empleado" htmlFor="mock-empleado-id" className={form.inlineField}>
-          <input
+        <div className={form.inlineField}>
+          <EntityPicker
             id="mock-empleado-id"
-            type="number"
-            min={1}
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-            className={form.input}
-            placeholder="1"
+            label="Empleado de prueba"
+            value={value ? Number(value) : null}
+            onChange={(id) => setValue(id ? String(id) : '')}
+            fetchOptions={async () =>
+              (await endpoints.mock.empleados.list()).map((empleado) => ({
+                id: empleado.idEmpleado,
+                label: empleado.nombre,
+                detail: empleado.cargo ?? `#${empleado.idEmpleado}`,
+              }))
+            }
           />
-        </Field>
+        </div>
         <button type="submit" className={cx(button.primary, 'flex-none')} disabled={lookup.pending || !value.trim()}>
           Buscar
         </button>
