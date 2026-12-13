@@ -36,6 +36,15 @@ export class MaestrosService {
     throw error;
   }
 
+  /** Ejecutivos vigentes del CRM (API de módulos de RRHH). */
+  async findAllEmpleados(): Promise<EmpleadoMaestro[]> {
+    try {
+      return await this.empleados.findAll();
+    } catch (error) {
+      this.translate(error);
+    }
+  }
+
   async findAllClientes(): Promise<ClienteMaestro[]> {
     try {
       return await this.clientes.findAll();

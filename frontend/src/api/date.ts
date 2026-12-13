@@ -14,12 +14,24 @@ export function todayInSantiago(): string {
   return `${year}-${month}-${day}`
 }
 
-/** Muestra una fecha ISO corta sin interpretarla en otra zona horaria. */
+/** Muestra una fecha corta; acepta YYYY-MM-DD o una fecha completa del backend. */
 export function formatDate(value: string): string {
   if (!value) return '—'
-  const [year, month, day] = value.slice(0, 10).split('-')
-  if (!year || !month || !day) return value
-  return `${day}-${month}-${year}`
+  const iso = value.slice(0, 10)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    const [year, month, day] = iso.split('-')
+    return `${day}-${month}-${year}`
+  }
+  const date = new Date(value)
+  if (!Number.isNaN(date.getTime())) {
+    return new Intl.DateTimeFormat('es-CL', {
+      timeZone: 'America/Santiago',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date)
+  }
+  return value
 }
 
 /** Formatea un timestamp ISO para mostrarlo en la zona de Chile. */

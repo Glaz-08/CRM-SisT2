@@ -57,7 +57,7 @@ describe('Payloads de eventos', () => {
     ).toHaveLength(0);
   });
 
-  it('valida seguimiento.creado y su estado', async () => {
+  it('valida seguimiento.creado y su idEstado del catálogo', async () => {
     const payload = {
       idSeguimientoCrm: 1,
       idInteraccion: 2,
@@ -65,7 +65,7 @@ describe('Payloads de eventos', () => {
       idEmpleado: 4,
       fechaProgramada: '2026-10-27',
       accionRequerida: 'Llamar',
-      estado: 'pendiente',
+      idEstado: 1,
     };
 
     expect(
@@ -74,8 +74,8 @@ describe('Payloads de eventos', () => {
 
     const errors = await validatePayload(SeguimientoCreadoPayloadDto, {
       ...payload,
-      estado: 'inventado',
+      idEstado: 0,
     });
-    expect(errors.some((error) => error.property === 'estado')).toBe(true);
+    expect(errors.some((error) => error.property === 'idEstado')).toBe(true);
   });
 });

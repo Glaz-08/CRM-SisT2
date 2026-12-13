@@ -60,19 +60,19 @@ describe('CreateSeguimientoDto', () => {
 });
 
 describe('UpdateSeguimientoEstadoDto', () => {
-  it('acepta un estado permitido', async () => {
+  it('acepta un idEstado del catálogo', async () => {
     expect(
-      await validatePayload(UpdateSeguimientoEstadoDto, {
-        estado: 'completado',
-      }),
+      await validatePayload(UpdateSeguimientoEstadoDto, { idEstado: 3 }),
     ).toHaveLength(0);
   });
 
-  it('rechaza un estado no permitido', async () => {
-    const errors = await validatePayload(UpdateSeguimientoEstadoDto, {
-      estado: 'terminado',
+  it('rechaza un idEstado inválido o ausente', async () => {
+    const cero = await validatePayload(UpdateSeguimientoEstadoDto, {
+      idEstado: 0,
     });
+    expect(cero.some((error) => error.property === 'idEstado')).toBe(true);
 
-    expect(errors.some((error) => error.property === 'estado')).toBe(true);
+    const ausente = await validatePayload(UpdateSeguimientoEstadoDto, {});
+    expect(ausente.some((error) => error.property === 'idEstado')).toBe(true);
   });
 });

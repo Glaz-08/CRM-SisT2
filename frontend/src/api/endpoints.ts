@@ -1,25 +1,55 @@
 import { apiClient, buildQuery } from './client'
 import type {
+  CasoCliente,
+  CatalogosListado,
   ClearResponse,
   ClienteMaestro,
+  CreateAccionDto,
+  CreateCanalDto,
+  CreateEjecutivoDto,
+  CreateEstadoDto,
+  CreateResultadoDto,
+  CreateTipoDto,
+  ClientePromedio,
+  FichaCliente,
+  CreateClienteDto,
   CreateInteraccionDto,
+  EmpleadoPerfil,
+  TipoEmpleado,
+  EjecutivoCreado,
   CreateSeguimientoDto,
   EmpleadoMaestro,
-  EstadoSeguimiento,
+  EncuestaPendiente,
   EventEnvelope,
+  GrafoCaso,
   HealthDbResponse,
   HealthResponse,
-  Historial,
+  HistorialPagina,
   IngestEventResponse,
   Interaccion,
   ListInteraccionesFilters,
   ListSeguimientosFilters,
+  KpisCrm,
+  ListCasosFilters,
+  ListHistorialFilters,
   LogisticaTrackingResponse,
   MockEventsResponse,
   MockReceiverResponse,
+  ParametrosPotencial,
+  PreviewParametros,
   ResumenReporte,
+  RespuestaParametros,
+  ResultadoParametros,
+  SegmentoCliente,
+  RespuestaEncuesta,
   Seguimiento,
+  SeguimientoHistorial,
+  UpdateAccionDto,
+  UpdateCanalDto,
+  UpdateEstadoDto,
+  UpdateResultadoDto,
   UpdateSeguimientoEstadoDto,
+  UpdateTipoDto,
 } from './types'
 
 /** IDs numéricos y RUT viajan en la ruta; se codifican porque el RUT trae puntos y guion. */
@@ -42,6 +72,100 @@ export const endpoints = {
       apiClient.get<ClienteMaestro>(`/clientes/${id(clienteId)}`),
     byRut: (rut: string) =>
       apiClient.get<ClienteMaestro>(`/clientes/rut/${rutPath(rut)}`),
+    create: (dto: CreateClienteDto) =>
+      apiClient.post<ClienteMaestro>('/clientes', dto),
+    ficha: (clienteId: number) =>
+      apiClient.get<FichaCliente>(`/clientes/${id(clienteId)}/ficha`),
+  },
+
+  catalogos: {
+    list: () => apiClient.get<CatalogosListado>('/catalogos'),
+    canales: {
+      crear: (dto: CreateCanalDto) =>
+        apiClient.post<CatalogosListado['canales'][number]>('/catalogos/canales', dto),
+      actualizar: (idCanal: number, dto: UpdateCanalDto) =>
+        apiClient.patch<CatalogosListado['canales'][number]>(
+          `/catalogos/canales/${id(idCanal)}`,
+          dto,
+        ),
+    },
+    tipos: {
+      crear: (dto: CreateTipoDto) =>
+        apiClient.post<CatalogosListado['tipos'][number]>('/catalogos/tipos', dto),
+      actualizar: (idTipo: number, dto: UpdateTipoDto) =>
+        apiClient.patch<CatalogosListado['tipos'][number]>(
+          `/catalogos/tipos/${id(idTipo)}`,
+          dto,
+        ),
+    },
+    resultados: {
+      crear: (dto: CreateResultadoDto) =>
+        apiClient.post<CatalogosListado['resultados'][number]>(
+          '/catalogos/resultados',
+          dto,
+        ),
+      actualizar: (idResultado: number, dto: UpdateResultadoDto) =>
+        apiClient.patch<CatalogosListado['resultados'][number]>(
+          `/catalogos/resultados/${id(idResultado)}`,
+          dto,
+        ),
+    },
+    acciones: {
+      crear: (dto: CreateAccionDto) =>
+        apiClient.post<CatalogosListado['acciones'][number]>('/catalogos/acciones', dto),
+      actualizar: (idAccion: number, dto: UpdateAccionDto) =>
+        apiClient.patch<CatalogosListado['acciones'][number]>(
+          `/catalogos/acciones/${id(idAccion)}`,
+          dto,
+        ),
+    },
+    estados: {
+      crear: (dto: CreateEstadoDto) =>
+        apiClient.post<CatalogosListado['estadosSeguimiento'][number]>(
+          '/catalogos/estados',
+          dto,
+        ),
+      actualizar: (idEstado: number, dto: UpdateEstadoDto) =>
+        apiClient.patch<CatalogosListado['estadosSeguimiento'][number]>(
+          `/catalogos/estados/${id(idEstado)}`,
+          dto,
+        ),
+    },
+  },
+
+  casos: {
+    grafo: (clienteId: number, casoId: number) =>
+      apiClient.get<GrafoCaso>(`/clientes/${id(clienteId)}/casos/${id(casoId)}/grafo`),
+    byCliente: (clienteId: number, filters: ListCasosFilters = {}) =>
+      apiClient.get<CasoCliente[]>(
+        `/clientes/${id(clienteId)}/casos${buildQuery({
+          idTipo: filters.idTipo,
+          estado: filters.estado,
+          desde: filters.desde,
+          hasta: filters.hasta,
+        })}`,
+      ),
+  },
+
+  encuestas: {
+    pendientes: () =>
+      apiClient.get<EncuestaPendiente[]>('/encuestas/pendientes'),
+    responder: (encuestaId: number, resultado: 'me_llego_bien' | 'no_me_llego_bien') =>
+      apiClient.post<RespuestaEncuesta>(
+        `/encuestas/${id(encuestaId)}/responder`,
+        { resultado },
+      ),
+  },
+
+  empleados: {
+    list: () => apiClient.get<EmpleadoMaestro[]>('/empleados'),
+    create: (dto: CreateEjecutivoDto) =>
+      apiClient.post<EjecutivoCreado>('/empleados', dto),
+    perfiles: {
+      list: () => apiClient.get<EmpleadoPerfil[]>('/empleados/perfiles'),
+      update: (empleadoId: number, tipo: TipoEmpleado) =>
+        apiClient.put<EmpleadoPerfil>(`/empleados/perfiles/${id(empleadoId)}`, { tipo }),
+    },
   },
 
   interacciones: {
@@ -50,7 +174,7 @@ export const endpoints = {
         `/interacciones${buildQuery({
           idCliente: filters.idCliente,
           idEmpleado: filters.idEmpleado,
-          canal: filters.canal,
+          idCanal: filters.idCanal,
           desde: filters.desde,
           hasta: filters.hasta,
         })}`,
@@ -67,17 +191,21 @@ export const endpoints = {
         `/seguimientos${buildQuery({
           idInteraccion: filters.idInteraccion,
           idCliente: filters.idCliente,
-          estado: filters.estado,
+          idEstado: filters.idEstado,
           desde: filters.desde,
           hasta: filters.hasta,
         })}`,
       ),
     byId: (seguimientoId: number) =>
       apiClient.get<Seguimiento>(`/seguimientos/${id(seguimientoId)}`),
+    historial: (seguimientoId: number) =>
+      apiClient.get<SeguimientoHistorial[]>(
+        `/seguimientos/${id(seguimientoId)}/historial`,
+      ),
     create: (dto: CreateSeguimientoDto) =>
       apiClient.post<Seguimiento>('/seguimientos', dto),
-    updateEstado: (seguimientoId: number, estado: EstadoSeguimiento) => {
-      const dto: UpdateSeguimientoEstadoDto = { estado }
+    updateEstado: (seguimientoId: number, idEstado: number) => {
+      const dto: UpdateSeguimientoEstadoDto = { idEstado }
       return apiClient.patch<Seguimiento>(
         `/seguimientos/${id(seguimientoId)}/estado`,
         dto,
@@ -86,9 +214,29 @@ export const endpoints = {
   },
 
   historial: {
-    list: () => apiClient.get<Historial[]>('/historial'),
-    byCliente: (clienteId: number) =>
-      apiClient.get<Historial[]>(`/historial/cliente/${id(clienteId)}`),
+    list: (paginacion: { limit?: number; offset?: number } = {}) =>
+      apiClient.get<HistorialPagina>(
+        `/historial${buildQuery({
+          limit: paginacion.limit,
+          offset: paginacion.offset,
+        })}`,
+      ),
+    byCliente: (
+      clienteId: number,
+      filters: ListHistorialFilters = {},
+      paginacion: { limit?: number; offset?: number } = {},
+    ) =>
+      apiClient.get<HistorialPagina>(
+        `/historial/cliente/${id(clienteId)}${buildQuery({
+          origen: filters.origen,
+          tipoEvento: filters.tipoEvento,
+          idPedido: filters.idPedido,
+          desde: filters.desde,
+          hasta: filters.hasta,
+          limit: paginacion.limit,
+          offset: paginacion.offset,
+        })}`,
+      ),
   },
 
   logistica: {
@@ -112,6 +260,24 @@ export const endpoints = {
 
   reportes: {
     resumen: () => apiClient.get<ResumenReporte>('/reportes/resumen'),
+    kpis: () => apiClient.get<KpisCrm>('/reportes/kpis'),
+  },
+
+  segmentacion: {
+    clientes: () => apiClient.get<SegmentoCliente[]>('/segmentacion/clientes'),
+    clientePromedio: () =>
+      apiClient.get<ClientePromedio>('/segmentacion/cliente-promedio'),
+    parametros: () =>
+      apiClient.get<RespuestaParametros>('/segmentacion/parametros'),
+    previsualizarParametros: (parametros: Partial<ParametrosPotencial>) =>
+      apiClient.post<PreviewParametros>(
+        '/segmentacion/parametros/preview',
+        parametros,
+      ),
+    actualizarParametros: (parametros: Partial<ParametrosPotencial>) =>
+      apiClient.patch<ResultadoParametros>('/segmentacion/parametros', parametros),
+    recalcular: () =>
+      apiClient.post<{ clientes: number; fecha: string }>('/segmentacion/recalcular'),
   },
 
   events: {

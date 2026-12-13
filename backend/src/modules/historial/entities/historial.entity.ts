@@ -17,4 +17,12 @@ export class Historial {
 
   @Column({ type: 'text' })
   descripcion: string;
+
+  /** Módulo que originó el evento: CRM, E-Commerce, Postventa o Logística. */
+  @Column({ type: 'text', nullable: true })
+  origen: 'CRM' | 'E-Commerce' | 'Postventa' | 'Logística' | null;
+
+  /** Pedido/reclamo/guía de origen, para agrupar por compra. */
+  @Column({ name: 'origen_id', type: 'text', nullable: true })
+  origenId: string | null;
 }

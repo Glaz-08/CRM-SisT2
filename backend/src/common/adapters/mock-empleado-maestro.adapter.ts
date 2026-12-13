@@ -14,6 +14,10 @@ export const MOCK_EMPLEADOS: EmpleadoMaestro[] = [
  */
 @Injectable()
 export class MockEmpleadoMaestroAdapter implements EmpleadoMaestroPort {
+  async findAll(): Promise<EmpleadoMaestro[]> {
+    return MOCK_EMPLEADOS;
+  }
+
   async findById(id: number): Promise<EmpleadoMaestro | null> {
     return (
       MOCK_EMPLEADOS.find((empleado) => empleado.idEmpleado === id) ?? null

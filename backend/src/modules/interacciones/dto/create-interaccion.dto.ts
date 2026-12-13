@@ -5,6 +5,7 @@ import {
 } from '../../../common/validation/date-only.validator';
 import { Trim } from '../../../common/validation/trim.decorator';
 import {
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -34,11 +35,32 @@ export class CreateInteraccionDto {
   @IsNotPastDate()
   fecha: string;
 
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  idCanal: number;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  idTipo: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  idResultado?: number;
+
+  @IsOptional()
+  @IsIn(['pedido', 'reclamo', 'guia'])
+  origenTipo?: 'pedido' | 'reclamo' | 'guia';
+
+  @IsOptional()
   @Trim()
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
-  canal: string;
+  origenId?: string;
 
   @Trim()
   @IsString()

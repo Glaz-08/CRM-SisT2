@@ -24,6 +24,8 @@ describe('DbClienteMaestroAdapter', () => {
       rut: '11.111.111-1',
       nombre: 'Cliente Demo 1',
       email: 'cliente1@demo.cl',
+      idTipoCliente: null,
+      fechaRegistro: null,
     });
     expect(query).toHaveBeenCalledWith(
       expect.stringContaining('FROM "master"."cliente"'),
@@ -59,6 +61,8 @@ describe('DbClienteMaestroAdapter', () => {
         rut: '',
         nombre: 'Cliente Demo 1',
         email: null,
+        idTipoCliente: null,
+        fechaRegistro: null,
       },
     ]);
   });

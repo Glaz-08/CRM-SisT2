@@ -4,6 +4,10 @@ export interface ClienteMaestro {
   rut: string;
   nombre: string;
   email: string | null;
+  /** Catálogo `crm.tipo_cliente`; opcional en adaptadores sin ese dato. */
+  idTipoCliente?: number | null;
+  /** Alta del cliente; para los históricos, fecha de su primer pedido. */
+  fechaRegistro?: string | null;
 }
 
 /** Subconjunto del maestro de empleados que el CRM necesita para validar identidad. */
@@ -34,6 +38,8 @@ export interface ClienteMaestroPort {
 
 /** Puerto de salida para el maestro de empleados. */
 export interface EmpleadoMaestroPort {
+  /** Ejecutivos vigentes del CRM; la fuente real es la API de módulos de RRHH. */
+  findAll(): Promise<EmpleadoMaestro[]>;
   findById(id: number): Promise<EmpleadoMaestro | null>;
 }
 

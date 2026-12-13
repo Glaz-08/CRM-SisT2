@@ -8,7 +8,9 @@ import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { toBoolean } from '../common/config/env';
 import type { AuthenticatedUser, CrmPermission } from './auth.types';
-import { ROLES_KEY } from './roles.decorator';
+import { FAMILIA_KEY, type Familia } from './familia.decorator';
+import { isAdminUser } from './roles';
+import { ROLE_NAMES_KEY, ROLES_KEY } from './roles.decorator';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -52,6 +54,36 @@ export class RolesGuard implements CanActivate {
       throw new ForbiddenException(
         `El perfil ${user.role} no tiene permiso para esta acción`,
       );
+    }
+
+    // Permiso acotado por rol de RRHH: CRM_ANALISTA comparte `consulta` con
+    // otros roles de solo lectura, así que el permiso por sí solo no basta.
+    const requiredRoles = this.reflector.getAllAndOverride<string[]>(
+      ROLE_NAMES_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    if (requiredRoles) {
+      const actuales = [user.role, ...(user.roles ?? [])].map((rol) =>
+        rol.trim().toLowerCase(),
+      );
+      if (!actuales.some((rol) => requiredRoles.includes(rol))) {
+        throw new ForbiddenException(
+          `El rol ${user.role} no puede editar los parámetros del modelo`,
+        );
+      }
+    }
+
+    const familia = this.reflector.getAllAndOverride<Familia>(FAMILIA_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (familia && !isAdminUser(user)) {
+      const requerido = familia === 'A' ? 'externo' : 'interno';
+      if ((user.perfil ?? 'interno') !== requerido) {
+        throw new ForbiddenException(
+          `La Familia ${familia} requiere un ejecutivo ${requerido}`,
+        );
+      }
     }
 
     return true;

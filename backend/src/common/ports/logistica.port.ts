@@ -8,6 +8,8 @@ export interface LogisticaTrackingEvento {
 /** Vista CRM de una guía de despacho de Logística. */
 export interface LogisticaGuiaTracking {
   idGuia: string;
+  /** Pedido de E-Commerce al que pertenece la guía (`ot.id_pedido`). */
+  idPedido: string | null;
   numSeguimiento: string | null;
   estadoActual: string;
   fechaEmision: string | null;

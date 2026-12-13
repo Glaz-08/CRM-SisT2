@@ -8,12 +8,14 @@ type PanelProps = {
   actions?: ReactNode
   children: ReactNode
   className?: string
+  /** Ancla para el `SectionNav` de la página. */
+  id?: string
 }
 
 /** Sección con título/acciones; agrupa una tarea y mantiene el ritmo visual. */
-export function Panel({ title, description, actions, children, className }: PanelProps) {
+export function Panel({ title, description, actions, children, className, id }: PanelProps) {
   return (
-    <section className={cx(panel.base, 'flex flex-col gap-4', className)}>
+    <section id={id} className={cx(panel.base, 'flex flex-col gap-4', className)}>
       {(title || description || actions) && (
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-1">

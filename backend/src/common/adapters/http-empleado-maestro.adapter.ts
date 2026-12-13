@@ -27,6 +27,11 @@ export class HttpEmpleadoMaestroAdapter implements EmpleadoMaestroPort {
     return apiKey ? { 'X-API-Key': apiKey } : {};
   }
 
+  /** El maestro HTTP legado no expone listado; la asignación usa los perfiles. */
+  async findAll(): Promise<EmpleadoMaestro[]> {
+    return [];
+  }
+
   async findById(id: number): Promise<EmpleadoMaestro | null> {
     const baseUrl = this.baseUrl;
     if (!baseUrl) {

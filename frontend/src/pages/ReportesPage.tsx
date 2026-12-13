@@ -3,7 +3,9 @@ import { endpoints } from '../api/endpoints'
 import { ErrorState, LoadingState } from '../components/ui/AsyncState'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
+import { SectionNav } from '../components/ui/SectionNav'
 import { useApiResource } from '../hooks/useApiResource'
+import { useNombres } from '../hooks/useNombres'
 import { ESTADO_LABELS } from '../components/ui/StatusBadge'
 import type { EstadoSeguimiento } from '../api/types'
 import { button, feedback, stat } from '../styles/ui'
@@ -43,6 +45,8 @@ function BarList({ items, emptyMessage }: { items: BarItem[]; emptyMessage: stri
 /** Reportes: métricas de seguimientos, tiempos y canales. */
 export function ReportesPage() {
   const reporte = useApiResource(() => endpoints.reportes.resumen(), [])
+  const kpis = useApiResource(() => endpoints.reportes.kpis(), [])
+  const nombres = useNombres()
 
   if (reporte.loading) {
     return (
@@ -88,7 +92,15 @@ export function ReportesPage() {
         }
       />
 
-      <div className={stat.grid}>
+      <SectionNav
+        items={[
+          { id: 'reportes-resumen', label: 'Resumen' },
+          { id: 'reportes-kpis', label: 'KPIs' },
+          { id: 'reportes-distribucion', label: 'Distribución' },
+        ]}
+      />
+
+      <div id="reportes-resumen" className={`${stat.grid} scroll-mt-40`}>
         <div className={stat.card}>
           <span className={stat.label}>Seguimientos</span>
           <span className={stat.value}>{totalSeguimientos}</span>
@@ -123,7 +135,72 @@ export function ReportesPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <Panel
+        title="KPIs de la fase 3"
+        id="reportes-kpis"
+        actions={
+          <button type="button" onClick={kpis.reload} className={button.secondary}>
+            Actualizar KPIs
+          </button>
+        }
+      >
+        {kpis.error ? (
+          <ErrorState error={kpis.error} onRetry={kpis.reload} />
+        ) : !kpis.data ? (
+          <LoadingState label="Calculando KPIs…" />
+        ) : (
+          <div className={stat.grid}>
+            <div className={stat.card}>
+              <span className={stat.label}>Seguimientos dentro de plazo</span>
+              <span className={stat.value}>
+                {kpis.data.seguimientosDentroDePlazo.porcentaje ?? '—'}%
+              </span>
+              <span className={stat.detail}>
+                {kpis.data.seguimientosDentroDePlazo.numerador} de{' '}
+                {kpis.data.seguimientosDentroDePlazo.denominador}
+              </span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>Tiempo real de respuesta</span>
+              <span className={stat.value}>
+                {kpis.data.tiempoRealRespuestaDias ?? '—'} d
+              </span>
+              <span className={stat.detail}>Desde la interacción hasta completar</span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>Tasa de respuesta</span>
+              <span className={stat.value}>
+                {kpis.data.tasaRespuestaEncuestas.porcentaje ?? '—'}%
+              </span>
+              <span className={stat.detail}>Encuestas de recepción respondidas</span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>CSAT</span>
+              <span className={stat.value}>{kpis.data.csat.porcentaje ?? '—'}%</span>
+              <span className={stat.detail}>«Me llegó bien» sobre respuestas</span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>Reclamos cada 100 pedidos</span>
+              <span className={stat.value}>{kpis.data.reclamosCada100Pedidos ?? '—'}</span>
+              <span className={stat.detail}>Postventa sobre E-Commerce</span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>Clientes potenciales</span>
+              <span className={stat.value}>{kpis.data.clientesPotenciales}</span>
+              <span className={stat.detail}>
+                {kpis.data.clientesPorSegmento.map((row) => `${row.tramo}: ${row.total}`).join(', ')}
+              </span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>Clientes reactivados</span>
+              <span className={stat.value}>{kpis.data.clientesReactivados}</span>
+              <span className={stat.detail}>Compraron tras más de 90 días</span>
+            </div>
+          </div>
+        )}
+      </Panel>
+
+      <div id="reportes-distribucion" className="grid grid-cols-1 gap-4 scroll-mt-40 lg:grid-cols-2">
         <Panel title="Seguimientos por estado">
           <BarList
             items={data.seguimientosPorEstado.map((row) => ({ label: ESTADO_LABELS[row.estado as EstadoSeguimiento] ?? row.estado, value: row.total }))}
@@ -141,7 +218,7 @@ export function ReportesPage() {
         <Panel title="Casos abiertos por empleado" className="lg:col-span-2">
           <BarList
             items={data.casosAbiertosPorEmpleado.map((row) => ({
-              label: `Responsable ${row.idEmpleado}`,
+              label: nombres.empleado(row.idEmpleado),
               value: row.abiertos,
             }))}
             emptyMessage="No hay casos abiertos."

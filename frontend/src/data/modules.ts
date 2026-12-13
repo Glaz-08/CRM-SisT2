@@ -7,8 +7,8 @@ export const crmId = (name: string): string => `${CRM_PREFIX}-${name}`
 export const crmHref = (name: string): string => `#${crmId(name)}`
 
 /**
- * Catálogo único de módulos: alimenta el header, el sidebar, el dashboard y el
- * conteo de registros. Mantener `path` sincronizado con `src/router.tsx`.
+ * Catálogo de módulos que alimenta la navegación superior.
+ * Mantener `path` sincronizado con `src/router.tsx`.
  */
 export type CrmModule = {
   id: string
@@ -24,7 +24,7 @@ export type CrmModule = {
   group: 'principal' | 'herramientas'
 }
 
-/** Orden de navegación y de las tarjetas del dashboard. */
+/** Orden de navegación superior. */
 export const crmModules: CrmModule[] = [
   {
     id: 'clientes',
@@ -35,6 +35,17 @@ export const crmModules: CrmModule[] = [
     path: '/clientes',
     color: 'red',
     group: 'principal',
+    countable: false,
+  },
+  {
+    id: 'empleados',
+    name: 'Perfiles ejecutivos',
+    description: 'Asigna internos (Familia B) o externos (Familia A); solo CRM_ADMIN.',
+    method: 'GET',
+    endpoint: '/empleados/perfiles',
+    path: '/empleados',
+    color: 'yellow',
+    group: 'herramientas',
     countable: false,
   },
   {
@@ -56,6 +67,28 @@ export const crmModules: CrmModule[] = [
     endpoint: '/seguimientos',
     path: '/seguimientos',
     color: 'yellow',
+    group: 'principal',
+    countable: true,
+  },
+  {
+    id: 'casos',
+    name: 'Casos',
+    description: 'Cada disparador inicia un caso; filtros por proceso, estado y fecha.',
+    method: 'GET',
+    endpoint: '/clientes/:id/casos',
+    path: '/casos',
+    color: 'orange',
+    group: 'principal',
+    countable: false,
+  },
+  {
+    id: 'segmentos',
+    name: 'Segmentos',
+    description: 'Cliente promedio, segmentos e índice de potencial por cliente.',
+    method: 'GET',
+    endpoint: '/segmentacion/clientes',
+    path: '/segmentos',
+    color: 'green',
     group: 'principal',
     countable: true,
   },
@@ -82,6 +115,17 @@ export const crmModules: CrmModule[] = [
     countable: false,
   },
   {
+    id: 'catalogos',
+    name: 'Catálogos',
+    description: 'Canales, tipos de interacción, resultados, acciones y estados.',
+    method: 'GET',
+    endpoint: '/catalogos',
+    path: '/catalogos',
+    color: 'yellow',
+    group: 'herramientas',
+    countable: false,
+  },
+  {
     id: 'integracion',
     name: 'Integración',
     description: 'Envía eventos de prueba desde otros módulos del ERP.',
@@ -105,5 +149,5 @@ export const crmModules: CrmModule[] = [
   },
 ]
 
-export const mainModules = crmModules.filter((module) => module.group === 'principal')
-export const toolModules = crmModules.filter((module) => module.group === 'herramientas')
+/** Navegación superior: todo menos el entorno de pruebas. */
+export const navModules = crmModules.filter((module) => module.id !== 'mock-erp')

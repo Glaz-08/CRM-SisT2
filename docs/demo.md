@@ -53,10 +53,14 @@ curl -X POST http://localhost:3000/api/interacciones \
     "idCliente": 1,
     "idEmpleado": 1,
     "fecha": "2026-10-26",
-    "canal": "whatsapp",
+    "idCanal": 3,
+    "idTipo": 11,
     "detalle": "Consulta por despacho"
   }'
 ```
+
+Los IDs salen de `GET /api/catalogos` (en el seed: canal `whatsapp` = 3,
+tipo `whatsapp` = 11, estado `pendiente` = 1).
 
 La respuesta incluye `idInteraccion`. También se crea automáticamente el historial
 `contacto_comercial`.
@@ -83,14 +87,15 @@ El seguimiento nace en `pendiente`, escribe historial y publica
 ```bash
 curl -X PATCH http://localhost:3000/api/seguimientos/ID_SEGUIMIENTO/estado \
   -H 'Content-Type: application/json' \
-  -d '{"estado":"en_proceso"}'
+  -d '{"idEstado":2}'
 
 curl -X PATCH http://localhost:3000/api/seguimientos/ID_SEGUIMIENTO/estado \
   -H 'Content-Type: application/json' \
-  -d '{"estado":"completado"}'
+  -d '{"idEstado":3}'
 ```
 
-Cada cambio real de estado agrega historial `seguimiento_actualizado`.
+Cada cambio real de estado agrega una fila en `crm.seguimiento_estado_hist`
+y el historial `seguimiento_actualizado`.
 
 ## 6. Consultar historial y reportes
 

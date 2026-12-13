@@ -128,6 +128,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         password,
       })
       persist(response)
+
+      // /me devuelve el perfil interno/externo y los roles vigentes de RRHH;
+      // el login de RRHH no los incluye, así que se refresca de inmediato.
+      try {
+        const me = await apiClient.get<AuthUser>('/auth/me')
+        if (me && (me.employeeId || me.idCliente)) {
+          const next: AuthSession = { accessToken: response.accessToken, user: me }
+          writeSession(next)
+          setSession(next)
+        }
+      } catch {
+        // Si /me falla, la sesión recién creada queda como respaldo.
+      }
     },
     [persist],
   )

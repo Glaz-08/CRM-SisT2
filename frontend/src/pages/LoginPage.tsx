@@ -38,10 +38,10 @@ export function LoginPage() {
   return (
     <div className={`${layout.page} flex items-center justify-center px-4 py-16`}>
       <div className={`${panel.base} w-full max-w-md p-8`}>
-        <p className="font-display text-3xl font-bold tracking-tight text-brick">
-          LesGo<span className="ml-2 rounded-md bg-stud px-1.5 py-0.5 align-middle text-xs font-semibold text-brick-dark">CRM</span>
+        <p className="font-brand text-3xl font-semibold tracking-tight text-brick">
+          LesGo<span className="ml-2 rounded-md bg-stud px-1.5 py-0.5 align-middle font-display text-[11px] font-bold text-brick-dark">CRM</span>
         </p>
-        <h1 className="mt-6 font-display text-2xl font-semibold text-ink">Iniciar sesión</h1>
+        <h1 className="mt-6 font-display text-2xl font-extrabold tracking-tight text-ink">Iniciar sesión</h1>
         <p className="mt-1 text-sm text-muted">Ingresa con tu cuenta de empleado.</p>
 
         <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
@@ -69,7 +69,7 @@ export function LoginPage() {
 
           {error ? <p className={feedback.error}>{error}</p> : null}
 
-          <button type="submit" className={button.primary} disabled={loading}>
+          <button type="submit" className={`${button.primary} w-full`} disabled={loading}>
             {loading ? 'Entrando…' : 'Entrar'}
           </button>
         </form>
@@ -78,7 +78,7 @@ export function LoginPage() {
           <p className="text-sm text-muted">
             Inicia sesión en el portal del ERP y abre el CRM desde ahí.
           </p>
-          <a href={RRHH_PORTAL_URL} className={`${button.secondary} mt-3 inline-flex justify-center`}>
+          <a href={RRHH_PORTAL_URL} className={`${button.secondary} mt-3 inline-flex w-full justify-center`}>
             Ir al portal de RRHH
           </a>
         </div>

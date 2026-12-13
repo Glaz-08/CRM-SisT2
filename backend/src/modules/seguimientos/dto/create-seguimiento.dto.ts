@@ -4,7 +4,15 @@ import {
   IsNotPastDate,
 } from '../../../common/validation/date-only.validator';
 import { Trim } from '../../../common/validation/trim.decorator';
-import { IsInt, IsNotEmpty, IsString, MaxLength, Min } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 /** Payload para programar un seguimiento; la fecha debe ser hoy o futura. */
 export class CreateSeguimientoDto {
@@ -22,4 +30,36 @@ export class CreateSeguimientoDto {
   @IsNotEmpty()
   @MaxLength(2000)
   accionRequerida: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  idAccion?: number;
+
+  @IsOptional()
+  @Trim()
+  @IsString()
+  @MaxLength(2000)
+  detalleAccion?: string;
+
+  @IsOptional()
+  @IsIn(['baja', 'media', 'alta'])
+  prioridad?: 'baja' | 'media' | 'alta';
+
+  @IsOptional()
+  @IsDateOnly()
+  fechaVencimiento?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  idEmpleadoAsignado?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  idInteraccionOrigen?: number;
 }

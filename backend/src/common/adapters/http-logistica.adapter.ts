@@ -18,8 +18,18 @@ import { MaestroNoDisponibleError } from '../ports/maestro.port';
 @Injectable()
 export class HttpLogisticaAdapter implements LogisticaPort {
   private readonly logger = new Logger(HttpLogisticaAdapter.name);
+  // Caché corta por URL: evita llamar a Logística en cada pantalla. La API ya cachea 20 s.
+  private readonly cache = new Map<
+    string,
+    { expira: number; guias: LogisticaGuiaTracking[] }
+  >();
 
   constructor(private readonly config: ConfigService) {}
+
+  private get cacheTtlMs(): number {
+    const raw = Number(this.config.get<string>('LOGISTICA_CACHE_TTL_MS', '15000'));
+    return Number.isFinite(raw) && raw > 0 ? raw : 15000;
+  }
 
   private get baseUrl(): string | undefined {
     return this.config.get<string>('LOGISTICA_API_URL')?.replace(/\/$/, '');
@@ -73,6 +83,13 @@ export class HttpLogisticaAdapter implements LogisticaPort {
 
     const query = params.toString();
     const url = `${baseUrl}${this.trackingPath}${query ? `?${query}` : ''}`;
+
+    const cached = this.cache.get(url);
+    if (cached) {
+      if (cached.expira > Date.now()) return cached.guias;
+      this.cache.delete(url);
+    }
+
     const timeout = Number(this.config.get<string>('HTTP_TIMEOUT_MS', '3000'));
 
     let response: Response;
@@ -117,7 +134,9 @@ export class HttpLogisticaAdapter implements LogisticaPort {
       return [];
     }
 
-    return raw.map((item) => this.mapGuia(item));
+    const guias = raw.map((item) => this.mapGuia(item));
+    this.cache.set(url, { expira: Date.now() + this.cacheTtlMs, guias });
+    return guias;
   }
 
   private mapGuia(raw: unknown): LogisticaGuiaTracking {
@@ -163,6 +182,10 @@ export class HttpLogisticaAdapter implements LogisticaPort {
 
     return {
       idGuia: String(g.id ?? ''),
+      idPedido:
+        ot?.id_pedido == null || ot.id_pedido === ''
+          ? null
+          : String(ot.id_pedido),
       numSeguimiento:
         g.num_seguimiento == null || g.num_seguimiento === ''
           ? null

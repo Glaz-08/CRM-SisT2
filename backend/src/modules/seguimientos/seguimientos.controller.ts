@@ -7,7 +7,11 @@ import {
   Patch,
   Post,
   Query,
+  Req,
 } from '@nestjs/common';
+import type { Request } from 'express';
+import type { AuthenticatedUser } from '../../auth/auth.types';
+import { Familia } from '../../auth/familia.decorator';
 import { Roles } from '../../auth/roles.decorator';
 import { CreateSeguimientoDto } from './dto/create-seguimiento.dto';
 import { ListSeguimientosQueryDto } from './dto/list-seguimientos-query.dto';
@@ -21,6 +25,7 @@ export class SeguimientosController {
   constructor(private readonly seguimientosService: SeguimientosService) {}
 
   @Roles('agente')
+  @Familia('B')
   @Post()
   create(@Body() dto: CreateSeguimientoDto): Promise<Seguimiento> {
     return this.seguimientosService.create(dto);
@@ -29,6 +34,11 @@ export class SeguimientosController {
   @Get()
   findAll(@Query() query: ListSeguimientosQueryDto): Promise<Seguimiento[]> {
     return this.seguimientosService.findAll(query);
+  }
+
+  @Get(':id/historial')
+  findHistorial(@Param('id', ParseIntPipe) id: number) {
+    return this.seguimientosService.findHistorial(id);
   }
 
   @Get(':id')
@@ -41,7 +51,11 @@ export class SeguimientosController {
   updateEstado(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateSeguimientoEstadoDto,
+    @Req() request: Request & { user?: AuthenticatedUser },
   ): Promise<Seguimiento> {
-    return this.seguimientosService.updateEstado(id, dto);
+    const responsable = request.user?.employeeId
+      ? String(request.user.employeeId)
+      : 'Sistema';
+    return this.seguimientosService.updateEstado(id, dto, responsable);
   }
 }

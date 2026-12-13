@@ -20,6 +20,12 @@ const indicatorLabel: Record<HealthTone, string> = {
   error: 'Sin conexión',
 }
 
+const shortLabel: Record<HealthTone, string> = {
+  checking: 'Verificando',
+  ok: 'Sistema',
+  error: 'Sin conexión',
+}
+
 const indicatorDot: Record<HealthTone, string> = {
   checking: 'bg-white/60 animate-pulse',
   ok: 'bg-lego-green',
@@ -68,11 +74,11 @@ export function ApiCheckDialog() {
       <button
         type="button"
         onClick={open}
-        className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-sm font-semibold text-white outline-none transition-colors hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-stud"
+        className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white outline-none transition-colors hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-stud"
       >
         <span aria-hidden="true" className={cx('size-2.5 rounded-full', indicatorDot[state.status])} />
+        <span className="md:hidden">{shortLabel[state.status]}</span>
         <span className="hidden md:inline">{indicatorLabel[state.status]}</span>
-        <span className="sr-only md:hidden">{indicatorLabel[state.status]}</span>
       </button>
 
       <dialog

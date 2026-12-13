@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AutomaticasModule } from '../automaticas/automaticas.module';
 import { HistorialModule } from '../historial/historial.module';
 import { EcommerceIntegracionController } from './ecommerce.controller';
 import { IntegracionController } from './integracion.controller';
@@ -8,7 +9,7 @@ import { EventLogService } from './event-log.service';
 
 /** Ingesta de eventos y bitácora en memoria para la demo. */
 @Module({
-  imports: [HistorialModule],
+  imports: [AutomaticasModule, HistorialModule],
   controllers: [IntegracionController, EcommerceIntegracionController],
   providers: [IntegracionService, IntegracionListener, EventLogService],
   exports: [EventLogService],

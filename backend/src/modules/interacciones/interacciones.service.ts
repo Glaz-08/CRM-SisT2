@@ -9,13 +9,13 @@ import {
   Between,
   DataSource,
   FindOptionsWhere,
-  ILike,
   LessThanOrEqual,
   MoreThanOrEqual,
   Repository,
 } from 'typeorm';
 import { toBoolean } from '../../common/config/env';
 import { HistorialService } from '../historial/historial.service';
+import { ReglasSeguimientoService } from '../seguimientos/reglas-seguimiento.service';
 import { MaestrosService } from '../clientes/maestros.service';
 import { CreateInteraccionDto } from './dto/create-interaccion.dto';
 import { ListInteraccionesQueryDto } from './dto/list-interacciones-query.dto';
@@ -33,6 +33,7 @@ export class InteraccionesService {
     private readonly interaccionesRepository: Repository<Interaccion>,
     private readonly dataSource: DataSource,
     private readonly historialService: HistorialService,
+    private readonly reglasSeguimiento: ReglasSeguimientoService,
     private readonly maestrosService: MaestrosService,
     private readonly config: ConfigService,
   ) {}
@@ -61,7 +62,11 @@ export class InteraccionesService {
           idCliente: dto.idCliente,
           idEmpleado,
           fecha: dto.fecha,
-          canal: dto.canal,
+          idCanal: dto.idCanal,
+          idTipo: dto.idTipo,
+          idResultado: dto.idResultado ?? null,
+          origenTipo: dto.origenTipo ?? null,
+          origenId: dto.origenId ?? null,
           detalle: dto.detalle,
         }),
       );
@@ -71,12 +76,28 @@ export class InteraccionesService {
           idCliente: interaccion.idCliente,
           fecha: interaccion.fecha,
           tipoEvento: 'contacto_comercial',
-          descripcion: `Se registró la interacción #${interaccion.idInteraccion} (${interaccion.canal}): ${interaccion.detalle}`,
+          origen: 'CRM',
+          origenId: String(interaccion.idInteraccion),
+          descripcion: `Se registró la interacción #${interaccion.idInteraccion} (canal ${interaccion.idCanal}): ${interaccion.detalle}`,
         },
         manager,
       );
 
-      return interaccion;
+      // 2A.1: el resultado dispara la regla y crea el seguimiento en la misma transacción.
+      await this.reglasSeguimiento.aplicar(manager, {
+        idTipo: dto.idTipo,
+        idResultado: dto.idResultado ?? null,
+        idInteraccion: interaccion.idInteraccion,
+        idCliente: interaccion.idCliente,
+        idEmpleado,
+        fecha: interaccion.fecha,
+      });
+
+      const creada = await repository.findOne({
+        where: { idInteraccion: interaccion.idInteraccion },
+        relations: ['seguimientos'],
+      });
+      return creada ?? interaccion;
     });
   }
 
@@ -96,8 +117,8 @@ export class InteraccionesService {
     if (query.idEmpleado) {
       where.idEmpleado = query.idEmpleado;
     }
-    if (query.canal) {
-      where.canal = ILike(query.canal);
+    if (query.idCanal) {
+      where.idCanal = query.idCanal;
     }
     if (query.desde && query.hasta) {
       where.fecha = Between(query.desde, query.hasta);

@@ -3,14 +3,20 @@ import { RequireAuth } from './auth/RequireAuth'
 import { AppLayout } from './components/AppLayout'
 import { PageHeader } from './components/ui/PageHeader'
 import { button, feedback } from './styles/ui'
+import { CalificarPage } from './pages/CalificarPage'
+import { CasosPage } from './pages/CasosPage'
+import { CatalogosPage } from './pages/CatalogosPage'
 import { ClientesPage } from './pages/ClientesPage'
 import { DashboardPage } from './pages/DashboardPage'
+import { EmpleadosPage } from './pages/EmpleadosPage'
+import { FichaPage } from './pages/FichaPage'
 import { HistorialPage } from './pages/HistorialPage'
 import { IntegracionPage } from './pages/IntegracionPage'
 import { InteraccionesPage } from './pages/InteraccionesPage'
 import { LoginPage } from './pages/LoginPage'
 import { MockErpPage } from './pages/MockErpPage'
 import { ReportesPage } from './pages/ReportesPage'
+import { SegmentosPage } from './pages/SegmentosPage'
 import { SeguimientosPage } from './pages/SeguimientosPage'
 
 function NotFoundPage() {
@@ -39,6 +45,12 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <DashboardPage /> },
           { path: 'clientes', element: <ClientesPage /> },
+          { path: 'clientes/:id/ficha', element: <FichaPage /> },
+          { path: 'casos', element: <CasosPage /> },
+          { path: 'segmentos', element: <SegmentosPage /> },
+          { path: 'catalogos', element: <CatalogosPage /> },
+          { path: 'mis-pedidos/calificar', element: <CalificarPage /> },
+          { path: 'empleados', element: <EmpleadosPage /> },
           { path: 'interacciones', element: <InteraccionesPage /> },
           { path: 'seguimientos', element: <SeguimientosPage /> },
           { path: 'historial', element: <HistorialPage /> },

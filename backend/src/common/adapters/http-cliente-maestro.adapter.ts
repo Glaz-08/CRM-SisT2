@@ -100,6 +100,10 @@ export class HttpClienteMaestroAdapter implements ClienteMaestroPort {
       nombre: String(data.nombre ?? ''),
       // eslint-disable-next-line @typescript-eslint/no-base-to-string
       email: email == null ? null : String(email),
+      idTipoCliente:
+        data.idTipoCliente == null ? null : Number(data.idTipoCliente),
+      fechaRegistro:
+        data.fechaRegistro == null ? null : String(data.fechaRegistro),
     };
   }
 

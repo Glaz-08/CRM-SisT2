@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DbClienteMaestroAdapter } from '../../common/adapters/db-cliente-maestro.adapter';
 import { HttpClienteMaestroAdapter } from '../../common/adapters/http-cliente-maestro.adapter';
+import { HrModuleEmpleadoAdapter } from '../../common/adapters/hr-module-empleado.adapter';
 import { HttpEmpleadoMaestroAdapter } from '../../common/adapters/http-empleado-maestro.adapter';
 import { MockClienteMaestroAdapter } from '../../common/adapters/mock-cliente-maestro.adapter';
 import { MockEmpleadoMaestroAdapter } from '../../common/adapters/mock-empleado-maestro.adapter';
@@ -12,6 +13,7 @@ import {
 import { HistorialModule } from '../historial/historial.module';
 import { ClientesController } from './clientes.controller';
 import { ClientesListener } from './clientes.listener';
+import { ClientesService } from './clientes.service';
 import { MaestrosService } from './maestros.service';
 
 /** Lee el modo específico y cae al valor histórico `MAESTROS_MODE` si no existe. */
@@ -50,31 +52,33 @@ function selectClienteAdapter(
 }
 
 /**
- * Selecciona el adaptador de empleados.
- * `db` no está soportado todavía porque `RRHH` no existe en `si2_22026`.
+ * Selecciona el adaptador de empleados. Por defecto usa la API de módulos de
+ * RRHH, que es donde están los ejecutivos reales del CRM.
  */
 function selectEmpleadoAdapter(
   config: ConfigService,
   mock: MockEmpleadoMaestroAdapter,
   http: HttpEmpleadoMaestroAdapter,
-): MockEmpleadoMaestroAdapter | HttpEmpleadoMaestroAdapter {
-  const mode = (
-    config.get<string>('EMPLEADO_MAESTRO_MODE') ??
-    (config.get<string>('MAESTROS_MODE', 'mock').trim().toLowerCase() === 'http'
-      ? 'http'
-      : 'mock')
-  )
+  rrhh: HrModuleEmpleadoAdapter,
+):
+  | HrModuleEmpleadoAdapter
+  | MockEmpleadoMaestroAdapter
+  | HttpEmpleadoMaestroAdapter {
+  const mode = config
+    .get<string>('EMPLEADO_MAESTRO_MODE', 'rrhh')
     .trim()
     .toLowerCase();
 
   switch (mode) {
+    case 'rrhh':
+      return rrhh;
     case 'http':
       return http;
     case 'mock':
       return mock;
     default:
       throw new Error(
-        'EMPLEADO_MAESTRO_MODE debe ser "http" o "mock" mientras no exista el maestro RRHH',
+        'EMPLEADO_MAESTRO_MODE debe ser "rrhh", "http" o "mock"',
       );
   }
 }
@@ -88,12 +92,14 @@ function selectEmpleadoAdapter(
   controllers: [ClientesController],
   providers: [
     MaestrosService,
+    ClientesService,
     ClientesListener,
     MockClienteMaestroAdapter,
     HttpClienteMaestroAdapter,
     DbClienteMaestroAdapter,
     MockEmpleadoMaestroAdapter,
     HttpEmpleadoMaestroAdapter,
+    HrModuleEmpleadoAdapter,
     {
       provide: CLIENTE_MAESTRO_PORT,
       inject: [
@@ -110,6 +116,7 @@ function selectEmpleadoAdapter(
         ConfigService,
         MockEmpleadoMaestroAdapter,
         HttpEmpleadoMaestroAdapter,
+        HrModuleEmpleadoAdapter,
       ],
       useFactory: selectEmpleadoAdapter,
     },
