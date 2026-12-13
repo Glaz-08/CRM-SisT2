@@ -36,6 +36,11 @@ export class SeguimientosController {
     return this.seguimientosService.findAll(query);
   }
 
+  @Get(':id/historial')
+  findHistorial(@Param('id', ParseIntPipe) id: number) {
+    return this.seguimientosService.findHistorial(id);
+  }
+
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number): Promise<Seguimiento> {
     return this.seguimientosService.findOne(id);

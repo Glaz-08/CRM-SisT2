@@ -6,6 +6,8 @@ export type AuthUser = {
   role: string
   roles?: string[]
   employeeId?: number
+  /** Perfil del ejecutivo: define la familia de procesos que gestiona. */
+  perfil?: 'interno' | 'externo'
   idCliente?: number
   tipo?: 'empleado' | 'cliente'
   source: string

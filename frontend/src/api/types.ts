@@ -237,6 +237,60 @@ export interface ListSeguimientosFilters {
   hasta?: string
 }
 
+/** Cambio de estado de un seguimiento (tarea 2C.2). */
+export interface SeguimientoHistorial {
+  idHist: number
+  idEstadoAnterior: number | null
+  estadoAnterior: string | null
+  idEstadoNuevo: number
+  estadoNuevo: string
+  fecha: string
+  responsable: string
+}
+
+/** Caso del cliente: una interacción con su último seguimiento (tarea 2C.5). */
+export interface CasoCliente {
+  idInteraccion: number
+  idCliente: number
+  fecha: string
+  idTipo: number
+  tipo: string
+  tipoNombre: string
+  familia: 'A' | 'B'
+  idCanal: number
+  canal: string
+  idResultado: number | null
+  resultado: string | null
+  detalle: string
+  origenTipo: string | null
+  origenId: string | null
+  idSeguimiento: number | null
+  estado: string | null
+}
+
+export interface ListCasosFilters {
+  idTipo?: number
+  estado?: string
+  desde?: string
+  hasta?: string
+}
+
+/** Encuesta de recepción pendiente del cliente autenticado (tarea 2C.6). */
+export interface EncuestaPendiente {
+  idEncuesta: number
+  idPedido: string
+  fechaCreacion: string
+  idInteraccion: number
+  detalle: string
+}
+
+export interface RespuestaEncuesta {
+  idEncuesta: number
+  estado: 'respondida'
+  idInteraccion: number
+  derivadoPostventa: boolean
+}
+
 export interface HealthResponse {
   status: string
   service: string

@@ -6,6 +6,7 @@ import {
   type CreateSeguimientoDto,
   type ListSeguimientosFilters,
   type Seguimiento,
+  type SeguimientoHistorial,
 } from '../api/types'
 import { ApiErrorMessage, LoadingState } from '../components/ui/AsyncState'
 import { DataTable, type Column } from '../components/ui/DataTable'
@@ -73,6 +74,9 @@ export function SeguimientosPage() {
     [filters.idInteraccion, filters.idCliente, filters.idEstado, filters.desde, filters.hasta],
   )
   const detail = useApiAction((seguimientoId: number) => endpoints.seguimientos.byId(seguimientoId))
+  const historial = useApiAction((seguimientoId: number) =>
+    endpoints.seguimientos.historial(seguimientoId),
+  )
   const create = useApiAction((dto: CreateSeguimientoDto) => endpoints.seguimientos.create(dto))
   const update = useApiAction((seguimientoId: number, idEstado: number) =>
     endpoints.seguimientos.updateEstado(seguimientoId, idEstado),
@@ -111,6 +115,7 @@ export function SeguimientosPage() {
       list.reload()
       if (detail.data?.idSeguimientoCrm === result.idSeguimientoCrm) {
         void detail.run(result.idSeguimientoCrm)
+        void historial.run(result.idSeguimientoCrm)
       }
     }
   }
@@ -171,7 +176,10 @@ export function SeguimientosPage() {
       render: (row) => (
         <button
           type="button"
-          onClick={() => void detail.run(row.idSeguimientoCrm)}
+          onClick={() => {
+            void detail.run(row.idSeguimientoCrm)
+            void historial.run(row.idSeguimientoCrm)
+          }}
           className={cx(button.secondary, 'flex-none px-3 py-1.5 text-sm')}
         >
           Ver
@@ -318,7 +326,11 @@ export function SeguimientosPage() {
         ) : detail.error ? (
           <ApiErrorMessage error={detail.error} />
         ) : detail.data ? (
-          <SeguimientoDetail seguimiento={detail.data} catalogos={catalogos.data ?? undefined} />
+          <SeguimientoDetail
+            seguimiento={detail.data}
+            catalogos={catalogos.data ?? undefined}
+            historial={historial.data ?? []}
+          />
         ) : null}
       </DetailModal>
 
@@ -425,9 +437,11 @@ export function SeguimientosPage() {
 function SeguimientoDetail({
   seguimiento,
   catalogos,
+  historial,
 }: {
   seguimiento: Seguimiento
   catalogos?: CatalogosListado
+  historial: SeguimientoHistorial[]
 }) {
   const estado = catalogos?.estadosSeguimiento.find(
     (item) => item.idEstado === seguimiento.idEstado,
@@ -485,6 +499,26 @@ function SeguimientoDetail({
           <dd className="leading-relaxed">{seguimiento.accionRequerida}</dd>
         </div>
       </dl>
+
+      <div className="flex flex-col gap-2">
+        <h3 className="font-display text-base font-semibold text-ink">Historial de estados</h3>
+        {historial.length === 0 ? (
+          <p className="text-sm text-muted">Sin cambios de estado registrados.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {historial.map((cambio) => (
+              <li key={cambio.idHist} className="rounded-xl bg-white p-3 text-sm">
+                <p className="font-display font-semibold">
+                  {cambio.estadoAnterior ?? 'inicial'} → {cambio.estadoNuevo}
+                </p>
+                <p className="text-xs text-muted">
+                  {new Date(cambio.fecha).toLocaleString()} · responsable {cambio.responsable}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       {seguimiento.interaccion && (
         <div className="rounded-xl bg-white p-3 text-sm">

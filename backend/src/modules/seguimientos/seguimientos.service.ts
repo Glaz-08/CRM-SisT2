@@ -136,6 +136,37 @@ export class SeguimientosService {
     return qb.getMany();
   }
 
+  /** Historial de estados del seguimiento (tarea 2C.2). */
+  findHistorial(id: number): Promise<
+    {
+      idHist: number;
+      idEstadoAnterior: number | null;
+      estadoAnterior: string | null;
+      idEstadoNuevo: number;
+      estadoNuevo: string;
+      fecha: string;
+      responsable: string;
+    }[]
+  > {
+    return this.seguimientosRepository.query(
+      `SELECT h.id_hist AS "idHist",
+              h.id_estado_anterior AS "idEstadoAnterior",
+              ea.codigo AS "estadoAnterior",
+              h.id_estado_nuevo AS "idEstadoNuevo",
+              en.codigo AS "estadoNuevo",
+              h.fecha,
+              h.responsable
+         FROM crm.seguimiento_estado_hist h
+         LEFT JOIN crm.estado_seguimiento ea
+           ON ea.id_estado = h.id_estado_anterior
+         JOIN crm.estado_seguimiento en
+           ON en.id_estado = h.id_estado_nuevo
+        WHERE h.id_seguimiento = $1
+        ORDER BY h.fecha ASC, h.id_hist ASC`,
+      [id],
+    );
+  }
+
   async findOne(id: number): Promise<Seguimiento> {
     const seguimiento = await this.seguimientosRepository.findOne({
       where: { idSeguimientoCrm: id },

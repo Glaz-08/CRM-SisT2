@@ -1,5 +1,6 @@
 import { apiClient, buildQuery } from './client'
 import type {
+  CasoCliente,
   CatalogosListado,
   ClearResponse,
   ClienteMaestro,
@@ -9,6 +10,7 @@ import type {
   TipoEmpleado,
   CreateSeguimientoDto,
   EmpleadoMaestro,
+  EncuestaPendiente,
   EventEnvelope,
   HealthDbResponse,
   HealthResponse,
@@ -17,11 +19,14 @@ import type {
   Interaccion,
   ListInteraccionesFilters,
   ListSeguimientosFilters,
+  ListCasosFilters,
   LogisticaTrackingResponse,
   MockEventsResponse,
   MockReceiverResponse,
   ResumenReporte,
+  RespuestaEncuesta,
   Seguimiento,
+  SeguimientoHistorial,
   UpdateSeguimientoEstadoDto,
 } from './types'
 
@@ -51,6 +56,28 @@ export const endpoints = {
 
   catalogos: {
     list: () => apiClient.get<CatalogosListado>('/catalogos'),
+  },
+
+  casos: {
+    byCliente: (clienteId: number, filters: ListCasosFilters = {}) =>
+      apiClient.get<CasoCliente[]>(
+        `/clientes/${id(clienteId)}/casos${buildQuery({
+          idTipo: filters.idTipo,
+          estado: filters.estado,
+          desde: filters.desde,
+          hasta: filters.hasta,
+        })}`,
+      ),
+  },
+
+  encuestas: {
+    pendientes: () =>
+      apiClient.get<EncuestaPendiente[]>('/encuestas/pendientes'),
+    responder: (encuestaId: number, resultado: 'me_llego_bien' | 'no_me_llego_bien') =>
+      apiClient.post<RespuestaEncuesta>(
+        `/encuestas/${id(encuestaId)}/responder`,
+        { resultado },
+      ),
   },
 
   empleados: {
@@ -91,6 +118,10 @@ export const endpoints = {
       ),
     byId: (seguimientoId: number) =>
       apiClient.get<Seguimiento>(`/seguimientos/${id(seguimientoId)}`),
+    historial: (seguimientoId: number) =>
+      apiClient.get<SeguimientoHistorial[]>(
+        `/seguimientos/${id(seguimientoId)}/historial`,
+      ),
     create: (dto: CreateSeguimientoDto) =>
       apiClient.post<Seguimiento>('/seguimientos', dto),
     updateEstado: (seguimientoId: number, idEstado: number) => {

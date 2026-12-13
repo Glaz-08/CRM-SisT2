@@ -34,6 +34,7 @@ type CreateDraft = {
   fecha: string
   idCanal: string
   idTipo: string
+  idResultado: string
   detalle: string
 }
 
@@ -58,6 +59,7 @@ function makeCreateDraft(employeeId?: number): CreateDraft {
     fecha: todayInSantiago(),
     idCanal: '',
     idTipo: '',
+    idResultado: '',
     detalle: '',
   }
 }
@@ -126,6 +128,22 @@ export function InteraccionesPage() {
   const catalogos = useApiResource(() => endpoints.catalogos.list(), [])
   const canales = catalogos.data?.canales ?? []
   const tipos = catalogos.data?.tipos ?? []
+  const resultados = catalogos.data?.resultados ?? []
+  const categorias = catalogos.data?.categorias ?? []
+  const esAdmin =
+    auth.user?.role?.toLowerCase() === 'administrador' ||
+    auth.user?.role?.toLowerCase() === 'crm_admin' ||
+    (auth.user?.roles ?? []).some((rol) =>
+      ['administrador', 'crm_admin'].includes(rol.toLowerCase()),
+    )
+  const familia = auth.user?.perfil === 'externo' ? 'A' : 'B'
+  const tiposDisponibles = esAdmin
+    ? tipos
+    : tipos.filter(
+        (tipo) =>
+          categorias.find((categoria) => categoria.idCategoria === tipo.idCategoria)
+            ?.familia === familia,
+      )
 
   const applyFilters = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -152,6 +170,7 @@ export function InteraccionesPage() {
     const idEmpleado = Number(createDraft.idEmpleado)
     const idCanal = Number(createDraft.idCanal)
     const idTipo = Number(createDraft.idTipo)
+    const idResultado = optionalId(createDraft.idResultado)
     const detalle = createDraft.detalle.trim()
 
     if (
@@ -174,6 +193,7 @@ export function InteraccionesPage() {
       fecha: createDraft.fecha,
       idCanal,
       idTipo,
+      idResultado,
       detalle,
     })
     if (result) {
@@ -340,7 +360,7 @@ export function InteraccionesPage() {
               className={form.input}
             >
               <option value="">Selecciona un tipo</option>
-              {tipos.map((tipo) => (
+              {tiposDisponibles.map((tipo) => (
                 <option key={tipo.idTipo} value={tipo.idTipo}>
                   {tipo.nombre}
                 </option>
@@ -359,6 +379,21 @@ export function InteraccionesPage() {
               {canales.map((canal) => (
                 <option key={canal.idCanal} value={canal.idCanal}>
                   {canal.nombre}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Resultado" htmlFor="create-interaccion-resultado" hint="Opcional; si hay regla, crea el seguimiento.">
+            <select
+              id="create-interaccion-resultado"
+              value={createDraft.idResultado}
+              onChange={(event) => setCreateDraft({ ...createDraft, idResultado: event.target.value })}
+              className={form.input}
+            >
+              <option value="">Sin resultado</option>
+              {resultados.map((resultado) => (
+                <option key={resultado.idResultado} value={resultado.idResultado}>
+                  {resultado.nombre}
                 </option>
               ))}
             </select>

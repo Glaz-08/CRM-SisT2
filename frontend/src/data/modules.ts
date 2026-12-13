@@ -71,6 +71,17 @@ export const crmModules: CrmModule[] = [
     countable: true,
   },
   {
+    id: 'casos',
+    name: 'Casos',
+    description: 'Cada disparador inicia un caso; filtros por proceso, estado y fecha.',
+    method: 'GET',
+    endpoint: '/clientes/:id/casos',
+    path: '/casos',
+    color: 'orange',
+    group: 'principal',
+    countable: false,
+  },
+  {
     id: 'historial',
     name: 'Historial',
     description: 'Vista 360° con todo lo que ha pasado con cada cliente.',

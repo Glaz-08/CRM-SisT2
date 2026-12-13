@@ -69,6 +69,23 @@ Postventa, Finanzas y tracking de Logística, agrupando envíos por pedido:
 Acepta `agente`, `consulta` y el propio cliente. Si una fuente falla, el
 tracking se devuelve vacío y el resto de la ficha sigue disponible.
 
+### `GET /clientes/:id/casos`
+
+Lista los casos del cliente (una interacción por disparador) con su último
+seguimiento. Filtros opcionales: `idTipo` (proceso), `estado` (código del
+catálogo), `desde` y `hasta`.
+
+### Encuestas del cliente
+
+| Método | Ruta | Uso |
+|---|---|---|
+| GET | `/encuestas/pendientes` | Encuestas de recepción del cliente autenticado |
+| POST | `/encuestas/:id/responder` | Responde `me_llego_bien` o `no_me_llego_bien` |
+
+`POST /encuestas/:id/responder` crea la interacción `encuesta_recepcion` con
+el resultado, aplica la regla (`derivar_postventa` o `cerrar_caso`) y devuelve
+`derivadoPostventa`. Solo accesible con login de cliente del CRM.
+
 ## Catálogos
 
 ### `GET /catalogos`
@@ -174,6 +191,7 @@ Devuelve la interacción con su arreglo `seguimientos`. Si no existe, `404`.
 | POST | `/seguimientos` | Crea una acción pendiente |
 | GET | `/seguimientos` | Lista con filtros |
 | GET | `/seguimientos/:id` | Detalle con interacción |
+| GET | `/seguimientos/:id/historial` | Cambios de estado con fecha y responsable |
 | PATCH | `/seguimientos/:id/estado` | Actualiza el estado |
 
 ### `POST /seguimientos`

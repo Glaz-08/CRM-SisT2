@@ -1,0 +1,172 @@
+import { useState, type FormEvent } from 'react'
+import { formatDate } from '../api/date'
+import { endpoints } from '../api/endpoints'
+import type { CasoCliente, ListCasosFilters } from '../api/types'
+import { ApiErrorMessage } from '../components/ui/AsyncState'
+import { DataTable, type Column } from '../components/ui/DataTable'
+import { Field } from '../components/ui/Field'
+import { PageHeader } from '../components/ui/PageHeader'
+import { Panel } from '../components/ui/Panel'
+import { StatusBadge } from '../components/ui/StatusBadge'
+import { useApiResource } from '../hooks/useApiResource'
+import { button, feedback, form } from '../styles/ui'
+import { cx } from '../styles/cx'
+
+type Consulta = { idCliente: number; filtros: ListCasosFilters }
+
+const columns: Column<CasoCliente>[] = [
+  { key: 'id', header: 'Caso', render: (row) => <span className="font-mono text-xs">#{row.idInteraccion}</span> },
+  { key: 'fecha', header: 'Fecha', render: (row) => formatDate(row.fecha) },
+  { key: 'tipo', header: 'Proceso', render: (row) => `${row.tipoNombre} (${row.familia})` },
+  { key: 'canal', header: 'Canal', render: (row) => row.canal },
+  {
+    key: 'resultado',
+    header: 'Resultado',
+    render: (row) => row.resultado ?? '—',
+  },
+  {
+    key: 'estado',
+    header: 'Estado',
+    render: (row) => (row.estado ? <StatusBadge estado={row.estado} /> : '—'),
+  },
+  {
+    key: 'detalle',
+    header: 'Detalle',
+    className: 'max-w-xs',
+    render: (row) => <span className="line-clamp-2">{row.detalle}</span>,
+  },
+  {
+    key: 'origen',
+    header: 'Origen',
+    render: (row) => (row.origenTipo ? `${row.origenTipo} #${row.origenId ?? '—'}` : '—'),
+  },
+]
+
+/** Lista de casos del cliente con filtros por proceso, estado y fecha (2C.5). */
+export function CasosPage() {
+  const [idCliente, setIdCliente] = useState('')
+  const [idTipo, setIdTipo] = useState('')
+  const [estado, setEstado] = useState('')
+  const [desde, setDesde] = useState('')
+  const [hasta, setHasta] = useState('')
+  const [consulta, setConsulta] = useState<Consulta | null>(null)
+  const catalogos = useApiResource(() => endpoints.catalogos.list(), [])
+
+  const casos = useApiResource(
+    () =>
+      consulta
+        ? endpoints.casos.byCliente(consulta.idCliente, consulta.filtros)
+        : Promise.resolve([]),
+    [consulta],
+  )
+
+  const buscar = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const id = Number(idCliente)
+    if (!Number.isInteger(id) || id < 1) return
+    setConsulta({
+      idCliente: id,
+      filtros: {
+        idTipo: idTipo ? Number(idTipo) : undefined,
+        estado: estado || undefined,
+        desde: desde || undefined,
+        hasta: hasta || undefined,
+      },
+    })
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="Casos por cliente"
+        description="Cada disparador (pedido, entrega, reclamo o contacto) inicia un caso con su seguimiento."
+      />
+
+      <Panel title="Filtros">
+        <form onSubmit={buscar} className={form.grid}>
+          <Field label="ID cliente" htmlFor="casos-cliente">
+            <input
+              id="casos-cliente"
+              type="number"
+              min={1}
+              required
+              value={idCliente}
+              onChange={(event) => setIdCliente(event.target.value)}
+              className={form.input}
+            />
+          </Field>
+          <Field label="Proceso" htmlFor="casos-proceso">
+            <select
+              id="casos-proceso"
+              value={idTipo}
+              onChange={(event) => setIdTipo(event.target.value)}
+              className={form.input}
+            >
+              <option value="">Todos</option>
+              {(catalogos.data?.tipos ?? []).map((tipo) => (
+                <option key={tipo.idTipo} value={tipo.idTipo}>
+                  {tipo.nombre}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Estado" htmlFor="casos-estado">
+            <select
+              id="casos-estado"
+              value={estado}
+              onChange={(event) => setEstado(event.target.value)}
+              className={form.input}
+            >
+              <option value="">Todos</option>
+              {(catalogos.data?.estadosSeguimiento ?? []).map((item) => (
+                <option key={item.idEstado} value={item.codigo}>
+                  {item.nombre}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Desde" htmlFor="casos-desde">
+            <input
+              id="casos-desde"
+              type="date"
+              value={desde}
+              onChange={(event) => setDesde(event.target.value)}
+              className={form.input}
+            />
+          </Field>
+          <Field label="Hasta" htmlFor="casos-hasta">
+            <input
+              id="casos-hasta"
+              type="date"
+              value={hasta}
+              onChange={(event) => setHasta(event.target.value)}
+              className={form.input}
+            />
+          </Field>
+          <div className={cx(form.actions, 'sm:col-span-2')}>
+            <button type="submit" className={button.primary} disabled={!idCliente.trim()}>
+              Buscar casos
+            </button>
+          </div>
+        </form>
+      </Panel>
+
+      <Panel title="Casos" description={casos.data ? `${casos.data.length} caso(s)` : undefined}>
+        <ApiErrorMessage error={casos.error} />
+        <DataTable
+          columns={columns}
+          rows={casos.data ?? []}
+          getRowKey={(row) => row.idInteraccion}
+          loading={casos.loading}
+          error={casos.error}
+          onRetry={casos.reload}
+          emptyMessage={
+            consulta ? 'El cliente no tiene casos con esos filtros.' : 'Ingresa un ID de cliente para buscar.'
+          }
+          caption="Casos del cliente"
+        />
+        {!consulta && <p className={feedback.info}>Ingresa un cliente para ver sus casos.</p>}
+      </Panel>
+    </>
+  )
+}
