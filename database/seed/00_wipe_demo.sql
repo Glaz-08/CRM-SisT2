@@ -1,10 +1,14 @@
--- Borra SOLO los datos demo del seed (clientes 40.000.* y detalle [SEED]).
--- No toca clientes reales ni sus compras/reclamos.
+-- Borra SOLO los datos demo de los clientes 40.000.* (interacciones,
+-- seguimientos, historial, encuestas, compras, carrito, reclamos y segmentos).
+-- No toca clientes reales ni sus datos.
 BEGIN;
 
 DELETE FROM crm.encuesta_recepcion
  WHERE id_interaccion IN (
-   SELECT id_interaccion FROM crm.interaccion_crm WHERE detalle LIKE '[SEED]%'
+   SELECT i.id_interaccion
+     FROM crm.interaccion_crm i
+     JOIN master.cliente c ON c.id_cliente = i.id_cliente
+    WHERE c.rut LIKE '40.000.%'
  );
 
 DELETE FROM crm.seguimiento_estado_hist
@@ -12,19 +16,37 @@ DELETE FROM crm.seguimiento_estado_hist
    SELECT s.id_seguimiento_crm
      FROM crm.seguimiento_crm s
      JOIN crm.interaccion_crm i ON i.id_interaccion = s.id_interaccion
-    WHERE i.detalle LIKE '[SEED]%'
+     JOIN master.cliente c ON c.id_cliente = i.id_cliente
+    WHERE c.rut LIKE '40.000.%'
  );
 
 DELETE FROM crm.seguimiento_crm
  WHERE id_interaccion IN (
-   SELECT id_interaccion FROM crm.interaccion_crm WHERE detalle LIKE '[SEED]%'
+   SELECT i.id_interaccion
+     FROM crm.interaccion_crm i
+     JOIN master.cliente c ON c.id_cliente = i.id_cliente
+    WHERE c.rut LIKE '40.000.%'
  );
 
-DELETE FROM crm.historial_cliente WHERE descripcion LIKE '[SEED]%';
+DELETE FROM crm.historial_cliente
+ WHERE id_cliente IN (
+   SELECT id_cliente FROM master.cliente WHERE rut LIKE '40.000.%'
+ );
 
-DELETE FROM crm.interaccion_crm WHERE detalle LIKE '[SEED]%';
+DELETE FROM crm.interaccion_crm
+ WHERE id_cliente IN (
+   SELECT id_cliente FROM master.cliente WHERE rut LIKE '40.000.%'
+ );
 
 DELETE FROM ecommerce_ventas.ecom_detalle_pedido
+ WHERE id_pedido IN (
+   SELECT p.id_pedido
+     FROM ecommerce_ventas.ecom_pedido p
+     JOIN master.cliente c ON c.id_cliente = p.id_cliente
+    WHERE c.rut LIKE '40.000.%'
+ );
+
+DELETE FROM ecommerce_ventas.ecom_venta
  WHERE id_pedido IN (
    SELECT p.id_pedido
      FROM ecommerce_ventas.ecom_pedido p

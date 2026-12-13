@@ -72,7 +72,7 @@ WHERE c.rut LIKE '40.000.%'
 INSERT INTO ecommerce_ventas.ecom_venta
   (id_venta, id_pedido, fecha_emision, folio_factura, total_neto)
 SELECT p.id_pedido, p.id_pedido, p.fecha_pedido,
-       'SEED-' || p.id_pedido,
+       'F-' || p.id_pedido,
        ROUND(p.monto_total / 1.19, 2)
 FROM ecommerce_ventas.ecom_pedido p
 JOIN master.cliente c ON c.id_cliente = p.id_cliente

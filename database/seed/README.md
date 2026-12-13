@@ -5,8 +5,9 @@ Requiere el esquema del squash (`20261213_squash_all.sql` y
 
 ## Contenido
 
-- `00_wipe_demo.sql`: borra solo lo demo (`[SEED]`, clientes RUT `40.000.*`,
-  sus compras, carrito, reclamos y segmentos). No toca clientes reales.
+- `00_wipe_demo.sql`: borra solo lo demo (clientes RUT `40.000.*`, sus
+  interacciones, compras, carrito, reclamos y segmentos). No toca clientes
+  reales.
 - `01_clientes.sql`: 5 clientes (Ana Pérez, Bruno Díaz, Carla Soto, Diego Rojas
   y Empresa Andina), con tipo Persona/Empresa y fecha de registro.
 - `02_interacciones.sql`: 25 interacciones (5 por cliente) con notas reales,
@@ -48,7 +49,7 @@ SELECT c.nombre, count(DISTINCT i.id_interaccion) AS interacciones,
        count(DISTINCT p.id_pedido) AS pedidos
   FROM master.cliente c
   LEFT JOIN crm.interaccion_crm i
-    ON i.id_cliente = c.id_cliente AND i.detalle LIKE '[SEED]%'
+    ON i.id_cliente = c.id_cliente
   LEFT JOIN ecommerce_ventas.ecom_pedido p
     ON p.id_cliente = c.id_cliente AND p.id_pedido BETWEEN 90001 AND 90049
  WHERE c.rut LIKE '40.000.%'
@@ -56,4 +57,5 @@ SELECT c.nombre, count(DISTINCT i.id_interaccion) AS interacciones,
  ORDER BY c.nombre;
 ```
 
-Debe devolver 5 filas con 5 interacciones y 4–9 pedidos cada una.
+Debe devolver 5 filas con al menos 5 interacciones (las 25 del seed más las
+automáticas que detecte el CRM) y 4–9 pedidos cada una.
