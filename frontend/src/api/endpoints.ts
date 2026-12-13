@@ -4,6 +4,7 @@ import type {
   CatalogosListado,
   ClearResponse,
   ClienteMaestro,
+  ClientePromedio,
   CreateClienteDto,
   CreateInteraccionDto,
   EmpleadoPerfil,
@@ -12,6 +13,7 @@ import type {
   EmpleadoMaestro,
   EncuestaPendiente,
   EventEnvelope,
+  GrafoCaso,
   HealthDbResponse,
   HealthResponse,
   Historial,
@@ -19,11 +21,13 @@ import type {
   Interaccion,
   ListInteraccionesFilters,
   ListSeguimientosFilters,
+  KpisCrm,
   ListCasosFilters,
   LogisticaTrackingResponse,
   MockEventsResponse,
   MockReceiverResponse,
   ResumenReporte,
+  SegmentoCliente,
   RespuestaEncuesta,
   Seguimiento,
   SeguimientoHistorial,
@@ -59,6 +63,8 @@ export const endpoints = {
   },
 
   casos: {
+    grafo: (clienteId: number, casoId: number) =>
+      apiClient.get<GrafoCaso>(`/clientes/${id(clienteId)}/casos/${id(casoId)}/grafo`),
     byCliente: (clienteId: number, filters: ListCasosFilters = {}) =>
       apiClient.get<CasoCliente[]>(
         `/clientes/${id(clienteId)}/casos${buildQuery({
@@ -160,6 +166,15 @@ export const endpoints = {
 
   reportes: {
     resumen: () => apiClient.get<ResumenReporte>('/reportes/resumen'),
+    kpis: () => apiClient.get<KpisCrm>('/reportes/kpis'),
+  },
+
+  segmentacion: {
+    clientes: () => apiClient.get<SegmentoCliente[]>('/segmentacion/clientes'),
+    clientePromedio: () =>
+      apiClient.get<ClientePromedio>('/segmentacion/cliente-promedio'),
+    recalcular: () =>
+      apiClient.post<{ clientes: number; fecha: string }>('/segmentacion/recalcular'),
   },
 
   events: {

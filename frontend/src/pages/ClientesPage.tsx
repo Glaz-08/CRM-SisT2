@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import type { ClienteMaestro, CreateClienteDto } from '../api/types'
+import type { ClienteMaestro, CreateClienteDto, SegmentoCliente } from '../api/types'
 import { endpoints } from '../api/endpoints'
 import { useAuth } from '../auth/AuthContext'
 import { ApiErrorMessage, LoadingState } from '../components/ui/AsyncState'
@@ -30,8 +30,15 @@ const columns = (onView: (cliente: ClienteMaestro) => void): Column<ClienteMaest
   },
 ]
 
-function ClienteDetalle({ cliente }: { cliente: ClienteMaestro }) {
+function ClienteDetalle({
+  cliente,
+  segmento,
+}: {
+  cliente: ClienteMaestro
+  segmento?: SegmentoCliente
+}) {
   return (
+    <>
     <dl className="mt-2 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
       <div>
         <dt className="text-xs uppercase tracking-wide text-muted">ID</dt>
@@ -50,6 +57,20 @@ function ClienteDetalle({ cliente }: { cliente: ClienteMaestro }) {
         <dd>{cliente.email ?? '—'}</dd>
       </div>
     </dl>
+    {segmento && (
+      <div className="mt-3 rounded-xl bg-panel p-3 text-sm">
+        <p className="font-display font-semibold">
+          Potencial {segmento.indicePotencial.toFixed(1)} · tramo {segmento.tramo}
+          {segmento.esPotencial ? ' ★' : ''}
+        </p>
+        <p className="mt-1 text-xs text-muted">
+          Satisfacción {segmento.satisfaccion} · Volumen {segmento.volumen} ·
+          Frecuencia {segmento.frecuencia} · Poder {segmento.poderAdquisitivo} ·
+          Vigencia {segmento.vigencia}
+        </p>
+      </div>
+    )}
+    </>
   )
 }
 
@@ -66,6 +87,7 @@ export function ClientesPage() {
   const auth = useAuth()
   const clientes = useApiResource(() => endpoints.clientes.list(), [])
   const catalogos = useApiResource(() => endpoints.catalogos.list(), [])
+  const segmentos = useApiResource(() => endpoints.segmentacion.clientes(), [])
   const lookup = useApiAction((mode: SearchMode, value: string) =>
     mode === 'id' ? endpoints.clientes.byId(Number(value)) : endpoints.clientes.byRut(value),
   )
@@ -245,7 +267,10 @@ export function ClientesPage() {
         {lookup.data && (
           <div className={feedback.success}>
             <p className="font-display font-semibold">Cliente encontrado</p>
-            <ClienteDetalle cliente={lookup.data} />
+            <ClienteDetalle
+              cliente={lookup.data}
+              segmento={segmentos.data?.find((item) => item.idCliente === lookup.data?.idCliente)}
+            />
           </div>
         )}
       </Panel>
@@ -284,7 +309,10 @@ export function ClientesPage() {
         ) : lookup.error ? (
           <ApiErrorMessage error={lookup.error} />
         ) : lookup.data ? (
-          <ClienteDetalle cliente={lookup.data} />
+          <ClienteDetalle
+            cliente={lookup.data}
+            segmento={segmentos.data?.find((item) => item.idCliente === lookup.data?.idCliente)}
+          />
         ) : null}
       </DetailModal>
     </>

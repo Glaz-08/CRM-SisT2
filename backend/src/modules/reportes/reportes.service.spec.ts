@@ -30,6 +30,37 @@ describe('ReportesService', () => {
     expect(dataSource.query).toHaveBeenCalledTimes(4);
   });
 
+  it('calcula los KPIs nuevos de la fase 3 (3C.1)', async () => {
+    const dataSource = {
+      query: jest
+        .fn()
+        .mockResolvedValueOnce([{ en_plazo: 3, total: 4 }])
+        .mockResolvedValueOnce([{ promedioDias: 1.5 }])
+        .mockResolvedValueOnce([{ respondidas: 2, total: 4 }])
+        .mockResolvedValueOnce([{ bien: 1, respondidas: 2 }])
+        .mockResolvedValueOnce([{ reclamos: 2, pedidos: 50 }])
+        .mockResolvedValueOnce([{ tramo: 'alto', total: 1 }])
+        .mockResolvedValueOnce([{ total: 1 }])
+        .mockResolvedValueOnce([{ total: 3 }]),
+    };
+    const service = new ReportesService(dataSource as unknown as DataSource);
+
+    const kpis = await service.kpis();
+
+    expect(kpis.seguimientosDentroDePlazo).toEqual({
+      numerador: 3,
+      denominador: 4,
+      porcentaje: 75,
+    });
+    expect(kpis.tiempoRealRespuestaDias).toBe(1.5);
+    expect(kpis.tasaRespuestaEncuestas.porcentaje).toBe(50);
+    expect(kpis.csat.porcentaje).toBe(50);
+    expect(kpis.reclamosCada100Pedidos).toBe(4);
+    expect(kpis.clientesPorSegmento).toEqual([{ tramo: 'alto', total: 1 }]);
+    expect(kpis.clientesPotenciales).toBe(1);
+    expect(kpis.clientesReactivados).toBe(3);
+  });
+
   it('devuelve null cuando no hay seguimientos completados', async () => {
     const dataSource = {
       query: jest

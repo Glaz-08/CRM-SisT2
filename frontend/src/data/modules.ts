@@ -82,6 +82,17 @@ export const crmModules: CrmModule[] = [
     countable: false,
   },
   {
+    id: 'segmentos',
+    name: 'Segmentos',
+    description: 'Cliente promedio, segmentos e índice de potencial por cliente.',
+    method: 'GET',
+    endpoint: '/segmentacion/clientes',
+    path: '/segmentos',
+    color: 'green',
+    group: 'principal',
+    countable: true,
+  },
+  {
     id: 'historial',
     name: 'Historial',
     description: 'Vista 360° con todo lo que ha pasado con cada cliente.',

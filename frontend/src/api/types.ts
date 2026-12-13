@@ -291,6 +291,82 @@ export interface RespuestaEncuesta {
   derivadoPostventa: boolean
 }
 
+/** Grafo de un caso (tarea 3A.1). */
+export type GrafoNodoTipo = 'interaccion' | 'seguimiento' | 'cambio_estado'
+
+export interface GrafoNodo {
+  id: string
+  tipo: GrafoNodoTipo
+  etiqueta: string
+  detalle: string | null
+  fecha: string | null
+  responsable: string | null
+}
+
+export interface GrafoArista {
+  id: string
+  origen: string
+  destino: string
+}
+
+export interface GrafoCaso {
+  idInteraccion: number
+  nodos: GrafoNodo[]
+  aristas: GrafoArista[]
+}
+
+/** Segmento calculado por cliente (tareas 2D/3B.2). */
+export interface SegmentoCliente {
+  idCliente: number
+  nombre: string
+  pedidos: number
+  unidades: number
+  unidadesPorPedido: number
+  ticketPromedio: number
+  gastoTotal: number
+  reclamos: number
+  tasaReclamos: number
+  entregasFallidas: number
+  diasRecompra: number | null
+  satisfaccion: string
+  volumen: string
+  frecuencia: string
+  poderAdquisitivo: string
+  vigencia: string
+  indicePotencial: number
+  tramo: 'alto' | 'medio' | 'bajo'
+  esPotencial: boolean
+  fechaCalculo: string
+}
+
+export interface ClientePromedio {
+  pedidos: number
+  unidadesPorPedido: number
+  ticketPromedio: number
+  gastoTotal: number
+  tipoCliente: string | null
+  productosMasComprados: { idProducto: number; unidades: number }[]
+}
+
+/** KPIs nuevos de la fase 3 (tarea 3C.1). */
+export interface IndicadorPorcentaje {
+  numerador: number
+  denominador: number
+  porcentaje: number | null
+}
+
+export interface KpisCrm {
+  generadoEn: string
+  seguimientosDentroDePlazo: IndicadorPorcentaje
+  tiempoRealRespuestaDias: number | null
+  tasaRespuestaEncuestas: IndicadorPorcentaje
+  csat: IndicadorPorcentaje
+  reclamosCada100Pedidos: number | null
+  clientesPorSegmento: { tramo: string; total: number }[]
+  clientesPotenciales: number
+  clientesReactivados: number
+}
+
 export interface HealthResponse {
   status: string
   service: string

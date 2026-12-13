@@ -43,6 +43,7 @@ function BarList({ items, emptyMessage }: { items: BarItem[]; emptyMessage: stri
 /** Reportes: métricas de seguimientos, tiempos y canales. */
 export function ReportesPage() {
   const reporte = useApiResource(() => endpoints.reportes.resumen(), [])
+  const kpis = useApiResource(() => endpoints.reportes.kpis(), [])
 
   if (reporte.loading) {
     return (
@@ -122,6 +123,70 @@ export function ReportesPage() {
           <span className={stat.detail}>Responsables con seguimientos abiertos</span>
         </div>
       </div>
+
+      <Panel
+        title="KPIs de la fase 3"
+        actions={
+          <button type="button" onClick={kpis.reload} className={button.secondary}>
+            Actualizar KPIs
+          </button>
+        }
+      >
+        {kpis.error ? (
+          <ErrorState error={kpis.error} onRetry={kpis.reload} />
+        ) : !kpis.data ? (
+          <LoadingState label="Calculando KPIs…" />
+        ) : (
+          <div className={stat.grid}>
+            <div className={stat.card}>
+              <span className={stat.label}>Seguimientos dentro de plazo</span>
+              <span className={stat.value}>
+                {kpis.data.seguimientosDentroDePlazo.porcentaje ?? '—'}%
+              </span>
+              <span className={stat.detail}>
+                {kpis.data.seguimientosDentroDePlazo.numerador} de{' '}
+                {kpis.data.seguimientosDentroDePlazo.denominador}
+              </span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>Tiempo real de respuesta</span>
+              <span className={stat.value}>
+                {kpis.data.tiempoRealRespuestaDias ?? '—'} d
+              </span>
+              <span className={stat.detail}>Desde la interacción hasta completar</span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>Tasa de respuesta</span>
+              <span className={stat.value}>
+                {kpis.data.tasaRespuestaEncuestas.porcentaje ?? '—'}%
+              </span>
+              <span className={stat.detail}>Encuestas de recepción respondidas</span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>CSAT</span>
+              <span className={stat.value}>{kpis.data.csat.porcentaje ?? '—'}%</span>
+              <span className={stat.detail}>«Me llegó bien» sobre respuestas</span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>Reclamos cada 100 pedidos</span>
+              <span className={stat.value}>{kpis.data.reclamosCada100Pedidos ?? '—'}</span>
+              <span className={stat.detail}>Postventa sobre E-Commerce</span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>Clientes potenciales</span>
+              <span className={stat.value}>{kpis.data.clientesPotenciales}</span>
+              <span className={stat.detail}>
+                {kpis.data.clientesPorSegmento.map((row) => `${row.tramo}: ${row.total}`).join(' · ')}
+              </span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>Clientes reactivados</span>
+              <span className={stat.value}>{kpis.data.clientesReactivados}</span>
+              <span className={stat.detail}>Compraron tras más de 90 días</span>
+            </div>
+          </div>
+        )}
+      </Panel>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Panel title="Seguimientos por estado">

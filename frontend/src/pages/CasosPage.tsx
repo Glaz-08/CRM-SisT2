@@ -2,19 +2,21 @@ import { useState, type FormEvent } from 'react'
 import { formatDate } from '../api/date'
 import { endpoints } from '../api/endpoints'
 import type { CasoCliente, ListCasosFilters } from '../api/types'
-import { ApiErrorMessage } from '../components/ui/AsyncState'
+import { ApiErrorMessage, LoadingState } from '../components/ui/AsyncState'
 import { DataTable, type Column } from '../components/ui/DataTable'
+import { DetailModal } from '../components/ui/DetailModal'
 import { Field } from '../components/ui/Field'
+import { GrafoCaso } from '../components/ui/GrafoCaso'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
 import { StatusBadge } from '../components/ui/StatusBadge'
-import { useApiResource } from '../hooks/useApiResource'
+import { useApiAction, useApiResource } from '../hooks/useApiResource'
 import { button, feedback, form } from '../styles/ui'
 import { cx } from '../styles/cx'
 
 type Consulta = { idCliente: number; filtros: ListCasosFilters }
 
-const columns: Column<CasoCliente>[] = [
+const columns = (onGrafo: (row: CasoCliente) => void): Column<CasoCliente>[] => [
   { key: 'id', header: 'Caso', render: (row) => <span className="font-mono text-xs">#{row.idInteraccion}</span> },
   { key: 'fecha', header: 'Fecha', render: (row) => formatDate(row.fecha) },
   { key: 'tipo', header: 'Proceso', render: (row) => `${row.tipoNombre} (${row.familia})` },
@@ -40,6 +42,19 @@ const columns: Column<CasoCliente>[] = [
     header: 'Origen',
     render: (row) => (row.origenTipo ? `${row.origenTipo} #${row.origenId ?? '—'}` : '—'),
   },
+  {
+    key: 'actions',
+    header: '',
+    render: (row) => (
+      <button
+        type="button"
+        onClick={() => onGrafo(row)}
+        className={cx(button.secondary, 'flex-none px-3 py-1.5 text-sm')}
+      >
+        Grafo
+      </button>
+    ),
+  },
 ]
 
 /** Lista de casos del cliente con filtros por proceso, estado y fecha (2C.5). */
@@ -50,7 +65,16 @@ export function CasosPage() {
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
   const [consulta, setConsulta] = useState<Consulta | null>(null)
+  const [casoGrafo, setCasoGrafo] = useState<CasoCliente | null>(null)
   const catalogos = useApiResource(() => endpoints.catalogos.list(), [])
+  const grafo = useApiAction((idCliente: number, idCaso: number) =>
+    endpoints.casos.grafo(idCliente, idCaso),
+  )
+
+  const abrirGrafo = (caso: CasoCliente) => {
+    setCasoGrafo(caso)
+    void grafo.run(consulta?.idCliente ?? caso.idCliente, caso.idInteraccion)
+  }
 
   const casos = useApiResource(
     () =>
@@ -154,7 +178,7 @@ export function CasosPage() {
       <Panel title="Casos" description={casos.data ? `${casos.data.length} caso(s)` : undefined}>
         <ApiErrorMessage error={casos.error} />
         <DataTable
-          columns={columns}
+          columns={columns(abrirGrafo)}
           rows={casos.data ?? []}
           getRowKey={(row) => row.idInteraccion}
           loading={casos.loading}
@@ -167,6 +191,23 @@ export function CasosPage() {
         />
         {!consulta && <p className={feedback.info}>Ingresa un cliente para ver sus casos.</p>}
       </Panel>
+
+      <DetailModal
+        open={!!casoGrafo}
+        title={casoGrafo ? `Caso #${casoGrafo.idInteraccion}: ${casoGrafo.tipoNombre}` : 'Grafo del caso'}
+        onClose={() => {
+          setCasoGrafo(null)
+          grafo.reset()
+        }}
+      >
+        {grafo.pending ? (
+          <LoadingState label="Cargando grafo…" />
+        ) : grafo.error ? (
+          <ApiErrorMessage error={grafo.error} />
+        ) : grafo.data ? (
+          <GrafoCaso grafo={grafo.data} />
+        ) : null}
+      </DetailModal>
     </>
   )
 }

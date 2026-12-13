@@ -1,0 +1,36 @@
+# KPIs y Power BI (fase 3)
+
+`GET /api/reportes/kpis` entrega el dataset de la fase 3. `GET /api/reportes/resumen`
+mantiene las métricas operativas anteriores.
+
+## Diccionario de KPIs
+
+| KPI | Campo | Cálculo |
+|---|---|---|
+| Seguimientos dentro de plazo | `seguimientosDentroDePlazo` | Completados cuya fecha de cambio de estado ≤ `fecha_vencimiento` |
+| Tiempo real de respuesta | `tiempoRealRespuestaDias` | Promedio de `fecha_cambio - fecha_interaccion` en completados |
+| Tasa de respuesta | `tasaRespuestaEncuestas` | Encuestas respondidas / encuestas creadas |
+| CSAT | `csat` | Respuestas `me_llego_bien` / encuestas respondidas |
+| Reclamos cada 100 pedidos | `reclamosCada100Pedidos` | Reclamos de Postventa / pedidos de E-Commerce × 100 |
+| Clientes por segmento | `clientesPorSegmento` | `crm.cliente_segmento` agrupado por tramo |
+| Clientes potenciales | `clientesPotenciales` | Segmentos con `es_potencial` |
+| Clientes reactivados | `clientesReactivados` | Compra en 30 días con brecha previa > 90 días |
+
+## Pasos en Power BI (manuales)
+
+El archivo `.pbix` no vive en este repositorio. Para actualizarlo:
+
+1. Crear una consulta Web a `https://<host-crm>/api/reportes/kpis` con un token de
+   servicio o un usuario `CRM_ANALISTA`.
+2. Expandir `seguimientosDentroDePlazo`, `tasaRespuestaEncuestas` y `csat` como
+   columnas (porcentaje, numerador, denominador).
+3. Añadir dos páginas:
+   - **Táctica:** plazos, tiempo real, tasa de respuesta, CSAT y reclamos.
+   - **Estratégica:** clientes por segmento, potenciales, reactivados y producto
+     más comprado (`GET /api/segmentacion/cliente-promedio`).
+4. Programar la actualización diaria después de la tarea de segmentación.
+
+## Limitación
+
+La actualización del `.pbix` y su publicación dependen de una cuenta de Power BI
+que no está disponible en este entorno; el dataset y su diccionario quedan listos.

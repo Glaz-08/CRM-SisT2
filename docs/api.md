@@ -75,6 +75,12 @@ Lista los casos del cliente (una interacción por disparador) con su último
 seguimiento. Filtros opcionales: `idTipo` (proceso), `estado` (código del
 catálogo), `desde` y `hasta`.
 
+### `GET /clientes/:id/casos/:idCaso/grafo`
+
+Devuelve `{ nodos, aristas }` para la vista de interacciones (tarea 3A.1):
+nodo de interacción, nodos de seguimiento y nodos de cambio de estado, con
+fecha y responsable. Solo lectura.
+
 ### Encuestas del cliente
 
 | Método | Ruta | Uso |
@@ -258,6 +264,12 @@ Filtros opcionales de `GET /historial/cliente/:idCliente` (tarea 2C.4):
 | `desde`, `hasta` | `YYYY-MM-DD` | Rango de fechas |
 
 Cada fila trae `origen` y `origenId`. Orden: fecha descendente y luego ID descendente.
+
+### `GET /reportes/kpis`
+
+KPIs de la fase 3: seguimientos dentro de plazo, tiempo real de respuesta,
+tasa de respuesta, CSAT, reclamos cada 100 pedidos, clientes por segmento,
+clientes potenciales y reactivados. Ver `docs/powerbi-kpis.md`.
 
 ## Segmentación
 

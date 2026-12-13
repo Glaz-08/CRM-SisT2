@@ -14,6 +14,7 @@ import { InteraccionesPage } from './pages/InteraccionesPage'
 import { LoginPage } from './pages/LoginPage'
 import { MockErpPage } from './pages/MockErpPage'
 import { ReportesPage } from './pages/ReportesPage'
+import { SegmentosPage } from './pages/SegmentosPage'
 import { SeguimientosPage } from './pages/SeguimientosPage'
 
 function NotFoundPage() {
@@ -43,6 +44,7 @@ export const router = createBrowserRouter([
           { index: true, element: <DashboardPage /> },
           { path: 'clientes', element: <ClientesPage /> },
           { path: 'casos', element: <CasosPage /> },
+          { path: 'segmentos', element: <SegmentosPage /> },
           { path: 'mis-pedidos/calificar', element: <CalificarPage /> },
           { path: 'empleados', element: <EmpleadosPage /> },
           { path: 'interacciones', element: <InteraccionesPage /> },

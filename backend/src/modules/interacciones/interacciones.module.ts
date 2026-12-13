@@ -5,6 +5,7 @@ import { HistorialModule } from '../historial/historial.module';
 import { SeguimientosModule } from '../seguimientos/seguimientos.module';
 import { CasosController } from './casos.controller';
 import { CasosService } from './casos.service';
+import { GrafoService } from './grafo.service';
 import { Interaccion } from './entities/interaccion.entity';
 import { InteraccionesController } from './interacciones.controller';
 import { InteraccionesService } from './interacciones.service';
@@ -17,7 +18,7 @@ import { InteraccionesService } from './interacciones.service';
     SeguimientosModule,
   ],
   controllers: [InteraccionesController, CasosController],
-  providers: [InteraccionesService, CasosService],
+  providers: [InteraccionesService, CasosService, GrafoService],
   exports: [InteraccionesService],
 })
 export class InteraccionesModule {}
