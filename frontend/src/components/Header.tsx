@@ -61,7 +61,13 @@ export function Header() {
                 </span>
                 <span className="flex flex-col leading-tight text-white">
                   <span className="max-w-40 truncate text-sm font-semibold">{auth.user.username}</span>
-                  <span className="text-xs text-white/75">{permissionLabel[auth.user.permission]}</span>
+                  <span className="text-xs text-white/75">
+                    {permissionLabel[auth.user.permission]}
+                    {auth.user.tipo === 'empleado' && auth.user.perfil
+                      ? ` · ${auth.user.perfil === 'externo' ? 'Externo (A)' : 'Interno (B)'}`
+                      : ''}
+                    {auth.user.employeeId ? ` · #${auth.user.employeeId}` : ''}
+                  </span>
                 </span>
               </div>
               <button

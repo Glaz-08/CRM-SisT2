@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { formatDate, todayInSantiago } from '../api/date'
 import { endpoints } from '../api/endpoints'
 import { opcionesClientes, opcionesInteracciones } from '../api/pickers'
+import { useAuth } from '../auth/AuthContext'
 import {
   type CatalogosListado,
   type CreateSeguimientoDto,
@@ -66,6 +67,14 @@ function makeCreateDraft(): CreateDraft {
 
 /** Seguimientos: filtros, detalle, creación y cambio de estado. */
 export function SeguimientosPage() {
+  const auth = useAuth()
+  const esAdmin =
+    auth.user?.role?.toLowerCase() === 'administrador' ||
+    auth.user?.role?.toLowerCase() === 'crm_admin' ||
+    (auth.user?.roles ?? []).some((rol) =>
+      ['administrador', 'crm_admin'].includes(rol.toLowerCase()),
+    )
+  const esExterno = auth.user?.perfil === 'externo' && !esAdmin
   const [draft, setDraft] = useState<FilterDraft>(emptyFilters)
   const [filters, setFilters] = useState<ListSeguimientosFilters>({})
   const [createDraft, setCreateDraft] = useState<CreateDraft>(makeCreateDraft)
@@ -345,6 +354,14 @@ export function SeguimientosPage() {
             .
           </p>
         )}
+        {esExterno && (
+          <p className={feedback.info}>
+            Tu perfil es <strong>Externo (Familia A)</strong>: los seguimientos
+            manuales son de Familia B y los gestionan ejecutivos internos. Un
+            CRM_ADMIN puede cambiarte a Interno en «Perfiles de ejecutivos».
+          </p>
+        )}
+        {!esExterno && (
         <form onSubmit={submitCreate} className={form.grid}>
           <EntityPicker
             id="create-seguimiento-interaccion"
@@ -438,6 +455,7 @@ export function SeguimientosPage() {
             </button>
           </div>
         </form>
+        )}
       </Panel>
     </>
   )

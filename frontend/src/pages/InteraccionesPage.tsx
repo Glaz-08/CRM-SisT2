@@ -139,6 +139,7 @@ export function InteraccionesPage() {
     (auth.user?.roles ?? []).some((rol) =>
       ['administrador', 'crm_admin'].includes(rol.toLowerCase()),
     )
+  const esExterno = auth.user?.perfil === 'externo' && !esAdmin
   const familia = auth.user?.perfil === 'externo' ? 'A' : 'B'
   const tiposDisponibles = esAdmin
     ? tipos
@@ -320,6 +321,14 @@ export function InteraccionesPage() {
               .
             </p>
           )}
+        {esExterno && (
+          <p className={feedback.info}>
+            Tu perfil es <strong>Externo (Familia A)</strong>: las interacciones
+            manuales son de Familia B y las registran ejecutivos internos. Un
+            CRM_ADMIN puede cambiarte a Interno en «Perfiles de ejecutivos».
+          </p>
+        )}
+        {!esExterno && (
         <form onSubmit={submitCreate} className={form.grid}>
           <EntityPicker
             id="create-interaccion-cliente"
@@ -432,6 +441,7 @@ export function InteraccionesPage() {
             </button>
           </div>
         </form>
+        )}
       </Panel>
     </>
   )

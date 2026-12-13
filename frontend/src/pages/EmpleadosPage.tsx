@@ -127,6 +127,13 @@ export function EmpleadosPage() {
         description="Clasifica a los ejecutivos del CRM como internos (Familia B) o externos (Familia A)."
       />
 
+      <p className={feedback.info}>
+        Tu usuario es #{auth.user?.employeeId ?? '—'} ·{' '}
+        {auth.user?.perfil === 'externo' ? 'Externo (Familia A)' : 'Interno (Familia B)'}.
+        Los ejecutivos externos no pueden registrar interacciones ni seguimientos
+        manuales; asigna su ID como Interno si deben hacerlo.
+      </p>
+
       {!esAdmin ? (
         <Panel title="Sin permisos">
           <p className={feedback.info}>
@@ -193,7 +200,11 @@ export function EmpleadosPage() {
                   className={form.input}
                 />
               </Field>
-              <Field label="Perfil" htmlFor="nuevo-ejecutivo-tipo">
+              <Field
+                label="Perfil"
+                htmlFor="nuevo-ejecutivo-tipo"
+                hint="Externo no registra interacciones/seguimientos manuales; elige Interno si los necesitará."
+              >
                 <select
                   id="nuevo-ejecutivo-tipo"
                   value={nuevo.tipo}
