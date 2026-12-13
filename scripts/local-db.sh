@@ -7,11 +7,13 @@ PORT="${CRM_LOCAL_DB_PORT:-55433}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 SQL_FILES=(
+  database/init/00_master_stub.sql
   database/init/01_schema.sql
   database/migrations/20261213_empleado_perfil.sql
   database/migrations/20261213_catalogos_schema.sql
   database/migrations/20261213_catalogos_seed.sql
   database/migrations/20261213_interacciones_tipificadas.sql
+  database/migrations/20261213_clientes_tipo.sql
   database/init/02_demo_data.sql
 )
 

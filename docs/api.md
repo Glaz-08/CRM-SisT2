@@ -26,9 +26,29 @@ El CRM no tiene tabla `cliente`. Estos endpoints consultan el puerto configurado
 | GET | `/clientes` | Lista de clientes del maestro |
 | GET | `/clientes/:id` | Valida identidad por ID |
 | GET | `/clientes/rut/:rut` | Valida identidad por RUT |
+| POST | `/clientes` | Alta de cliente y su clave de E-Commerce |
 
 El modo `db` mapea `correo` a `email`. La búsqueda por RUT ignora puntos y guiones.
 Si el maestro no está configurado o falla, responde `503`.
+
+### `POST /clientes`
+
+```json
+{
+  "idTipoCliente": 1,
+  "rut": "33.333.333-3",
+  "nombre": "Cliente Nuevo",
+  "email": "nuevo@demo.cl",
+  "password": "clave-segura"
+}
+```
+
+- `idTipoCliente` sale de `tiposCliente` en `GET /catalogos` (Persona/Empresa).
+- Rechaza RUT o correo repetidos con `409`.
+- Inserta en `master.cliente` (con `id_tipo_cliente` y `fecha_registro` por
+  defecto) y guarda el hash scrypt en `crm.cliente_credencial`, en una
+  transacción. E-Commerce valida esa misma credencial sin cambios.
+- Requiere permiso de escritura (`agente`).
 
 ## Catálogos
 
@@ -38,6 +58,7 @@ Devuelve todos los catálogos tipificados para poblar los formularios:
 
 ```json
 {
+  "tiposCliente": [{ "idTipoCliente": 1, "codigo": "persona", "nombre": "Persona" }],
   "categorias": [{ "idCategoria": 1, "codigo": "automatica", "familia": "A" }],
   "tipos": [{ "idTipo": 11, "idCategoria": 2, "codigo": "whatsapp" }],
   "canales": [{ "idCanal": 3, "codigo": "whatsapp", "nombre": "WhatsApp" }],

@@ -3,6 +3,7 @@ import type {
   CatalogosListado,
   ClearResponse,
   ClienteMaestro,
+  CreateClienteDto,
   CreateInteraccionDto,
   EmpleadoPerfil,
   TipoEmpleado,
@@ -44,6 +45,8 @@ export const endpoints = {
       apiClient.get<ClienteMaestro>(`/clientes/${id(clienteId)}`),
     byRut: (rut: string) =>
       apiClient.get<ClienteMaestro>(`/clientes/rut/${rutPath(rut)}`),
+    create: (dto: CreateClienteDto) =>
+      apiClient.post<ClienteMaestro>('/clientes', dto),
   },
 
   catalogos: {

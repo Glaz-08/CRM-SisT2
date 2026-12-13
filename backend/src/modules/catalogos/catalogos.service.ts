@@ -8,10 +8,12 @@ import {
   EstadoSeguimiento,
   ReglaSeguimiento,
   Resultado,
+  TipoCliente,
   TipoInteraccion,
 } from './entities/catalogos.entity';
 
 export interface CatalogosResponse {
+  tiposCliente: TipoCliente[];
   categorias: CategoriaInteraccion[];
   tipos: TipoInteraccion[];
   canales: Canal[];
@@ -25,6 +27,8 @@ export interface CatalogosResponse {
 @Injectable()
 export class CatalogosService {
   constructor(
+    @InjectRepository(TipoCliente)
+    private readonly tiposCliente: Repository<TipoCliente>,
     @InjectRepository(CategoriaInteraccion)
     private readonly categorias: Repository<CategoriaInteraccion>,
     @InjectRepository(TipoInteraccion)
@@ -48,17 +52,27 @@ export class CatalogosService {
   }
 
   async findAll(): Promise<CatalogosResponse> {
-    const [categorias, tipos, canales, resultados, acciones, estadosSeguimiento, reglas] =
-      await Promise.all([
-        this.categorias.find({ order: { idCategoria: 'ASC' } }),
-        this.tipos.find({ order: { idTipo: 'ASC' } }),
-        this.canales.find({ order: { idCanal: 'ASC' } }),
-        this.resultados.find({ order: { idResultado: 'ASC' } }),
-        this.acciones.find({ order: { idAccion: 'ASC' } }),
-        this.estados.find({ order: { idEstado: 'ASC' } }),
-        this.reglas.find({ order: { idRegla: 'ASC' } }),
-      ]);
+    const [
+      tiposCliente,
+      categorias,
+      tipos,
+      canales,
+      resultados,
+      acciones,
+      estadosSeguimiento,
+      reglas,
+    ] = await Promise.all([
+      this.tiposCliente.find({ order: { idTipoCliente: 'ASC' } }),
+      this.categorias.find({ order: { idCategoria: 'ASC' } }),
+      this.tipos.find({ order: { idTipo: 'ASC' } }),
+      this.canales.find({ order: { idCanal: 'ASC' } }),
+      this.resultados.find({ order: { idResultado: 'ASC' } }),
+      this.acciones.find({ order: { idAccion: 'ASC' } }),
+      this.estados.find({ order: { idEstado: 'ASC' } }),
+      this.reglas.find({ order: { idRegla: 'ASC' } }),
+    ]);
     return {
+      tiposCliente,
       categorias,
       tipos,
       canales,

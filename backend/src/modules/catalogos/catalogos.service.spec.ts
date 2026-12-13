@@ -12,6 +12,7 @@ describe('CatalogosService', () => {
   it('entrega todos los catálogos ordenados por ID', async () => {
     const categorias = [{ idCategoria: 1, codigo: 'automatica' }];
     const service = new CatalogosService(
+      repo([{ idTipoCliente: 1 }]),
       repo(categorias),
       repo([{ idTipo: 1 }]),
       repo([{ idCanal: 1 }]),
@@ -24,6 +25,7 @@ describe('CatalogosService', () => {
     const result = await service.findAll();
 
     expect(Object.keys(result)).toEqual([
+      'tiposCliente',
       'categorias',
       'tipos',
       'canales',
@@ -39,6 +41,7 @@ describe('CatalogosService', () => {
   it('resuelve el ID de un estado por su código', async () => {
     const estados = repo([{ idEstado: 7, codigo: 'pendiente' }]);
     const service = new CatalogosService(
+      repo([]),
       repo([]),
       repo([]),
       repo([]),

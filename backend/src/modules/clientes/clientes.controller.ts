@@ -1,20 +1,33 @@
 import {
+  Body,
   Controller,
   ForbiddenException,
   Get,
   Param,
   ParseIntPipe,
+  Post,
 } from '@nestjs/common';
 import { CurrentUser } from '../../auth/current-user.decorator';
 import { Roles } from '../../auth/roles.decorator';
 import type { AuthenticatedUser } from '../../auth/auth.types';
 import type { ClienteMaestro } from '../../common/ports/maestro.port';
+import { ClientesService, type ClienteCreado } from './clientes.service';
+import { CreateClienteDto } from './dto/create-cliente.dto';
 import { MaestrosService } from './maestros.service';
 
-/** Consulta de solo lectura del maestro de clientes configurado. */
+/** Consulta del maestro de clientes y alta desde el CRM. */
 @Controller('clientes')
 export class ClientesController {
-  constructor(private readonly maestrosService: MaestrosService) {}
+  constructor(
+    private readonly maestrosService: MaestrosService,
+    private readonly clientesService: ClientesService,
+  ) {}
+
+  @Roles('agente')
+  @Post()
+  create(@Body() dto: CreateClienteDto): Promise<ClienteCreado> {
+    return this.clientesService.create(dto);
+  }
 
   @Get()
   findAll(): Promise<ClienteMaestro[]> {

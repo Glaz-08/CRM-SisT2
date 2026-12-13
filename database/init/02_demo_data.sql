@@ -1,18 +1,12 @@
 -- Datos mínimos para probar el CRM en la base local (nunca en la compartida).
--- El stub de master.cliente solo existe en esta base desechable.
-CREATE SCHEMA IF NOT EXISTS master;
-
-CREATE TABLE IF NOT EXISTS master.cliente (
-  id_cliente INTEGER PRIMARY KEY,
-  rut TEXT NOT NULL,
-  nombre TEXT NOT NULL,
-  correo TEXT
-);
-
-INSERT INTO master.cliente (id_cliente, rut, nombre, correo) VALUES
-  (1, '11.111.111-1', 'Cliente Demo Uno', 'uno@demo.cl'),
-  (2, '22.222.222-2', 'Cliente Demo Dos', 'dos@demo.cl')
-ON CONFLICT (id_cliente) DO NOTHING;
+-- master.cliente se crea en 00_master_stub.sql.
+INSERT INTO master.cliente (rut, nombre, correo)
+SELECT v.rut, v.nombre, v.correo
+FROM (VALUES
+  ('11.111.111-1', 'Cliente Demo Uno', 'uno@demo.cl'),
+  ('22.222.222-2', 'Cliente Demo Dos', 'dos@demo.cl')
+) AS v(rut, nombre, correo)
+WHERE NOT EXISTS (SELECT 1 FROM master.cliente c WHERE c.rut = v.rut);
 
 INSERT INTO crm.empleado_perfil (id_empleado, tipo) VALUES
   (8, 'interno'),

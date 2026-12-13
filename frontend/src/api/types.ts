@@ -70,6 +70,13 @@ export interface Seguimiento {
 }
 
 /** Catálogos tipificados de `GET /api/catalogos`. */
+export interface TipoCliente {
+  idTipoCliente: number
+  codigo: string
+  nombre: string
+  activo: boolean
+}
+
 export interface CategoriaInteraccion {
   idCategoria: number
   codigo: string
@@ -131,6 +138,7 @@ export interface ReglaSeguimiento {
 }
 
 export interface CatalogosListado {
+  tiposCliente: TipoCliente[]
   categorias: CategoriaInteraccion[]
   tipos: TipoInteraccion[]
   canales: Canal[]
@@ -171,6 +179,15 @@ export interface EmpleadoPerfil {
   idEmpleado: number
   tipo: TipoEmpleado
   fechaActualizacion: string
+}
+
+/** Body de `POST /api/clientes`; crea el cliente y su clave de E-Commerce. */
+export interface CreateClienteDto {
+  idTipoCliente: number
+  rut: string
+  nombre: string
+  email: string
+  password: string
 }
 
 /** Body de `POST /api/interacciones`; los IDs deben existir si la validación está activa. */

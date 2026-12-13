@@ -13,6 +13,7 @@ import {
 import { HistorialModule } from '../historial/historial.module';
 import { ClientesController } from './clientes.controller';
 import { ClientesListener } from './clientes.listener';
+import { ClientesService } from './clientes.service';
 import { MaestrosService } from './maestros.service';
 
 /** Lee el modo específico y cae al valor histórico `MAESTROS_MODE` si no existe. */
@@ -91,6 +92,7 @@ function selectEmpleadoAdapter(
   controllers: [ClientesController],
   providers: [
     MaestrosService,
+    ClientesService,
     ClientesListener,
     MockClienteMaestroAdapter,
     HttpClienteMaestroAdapter,

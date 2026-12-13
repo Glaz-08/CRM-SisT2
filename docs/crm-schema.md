@@ -143,6 +143,25 @@ estado se guardan además en `crm.seguimiento_estado_hist` con fecha y responsab
 `crm.regla_seguimiento` se cargan con `20261213_catalogos_seed.sql` y se
 exponen completos en `GET /api/catalogos`.
 
+## `crm.tipo_cliente`
+
+| Columna | Tipo | Nulo | Restricción | Descripción |
+|---|---|---|---|---|
+| `id_tipo_cliente` | integer | no | PK, identity | Identificador |
+| `codigo` | text | no | unique | `persona`, `empresa` |
+| `nombre` | text | no | — | Etiqueta visible |
+| `activo` | boolean | no | default `true` | Disponible en formularios |
+
+## Cambios en `master.cliente`
+
+`20261213_clientes_tipo.sql` agrega dos columnas con default para no romper los
+INSERT de E-Commerce:
+
+| Columna | Tipo | Default | Descripción |
+|---|---|---|---|
+| `id_tipo_cliente` | integer | Persona | FK → `crm.tipo_cliente` |
+| `fecha_registro` | date | `CURRENT_DATE` | Alta del cliente; para los existentes, su primer pedido |
+
 ## `crm.empleado_perfil`
 
 | Columna | Tipo | Nulo | Restricción | Descripción |

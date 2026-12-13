@@ -9,12 +9,14 @@ import {
   EstadoSeguimiento,
   ReglaSeguimiento,
   Resultado,
+  TipoCliente,
   TipoInteraccion,
 } from './entities/catalogos.entity';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([
+      TipoCliente,
       CategoriaInteraccion,
       TipoInteraccion,
       Canal,

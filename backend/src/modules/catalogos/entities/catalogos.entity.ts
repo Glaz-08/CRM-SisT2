@@ -1,5 +1,20 @@
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
+@Entity({ name: 'tipo_cliente' })
+export class TipoCliente {
+  @PrimaryGeneratedColumn('identity', { name: 'id_tipo_cliente' })
+  idTipoCliente: number;
+
+  @Column()
+  codigo: string;
+
+  @Column()
+  nombre: string;
+
+  @Column({ default: true })
+  activo: boolean;
+}
+
 @Entity({ name: 'categoria_interaccion' })
 export class CategoriaInteraccion {
   @PrimaryGeneratedColumn('identity', { name: 'id_categoria' })
