@@ -115,6 +115,17 @@ export const crmModules: CrmModule[] = [
     countable: false,
   },
   {
+    id: 'catalogos',
+    name: 'Catálogos',
+    description: 'Canales, tipos de interacción, resultados, acciones y estados.',
+    method: 'GET',
+    endpoint: '/catalogos',
+    path: '/catalogos',
+    color: 'yellow',
+    group: 'herramientas',
+    countable: false,
+  },
+  {
     id: 'integracion',
     name: 'Integración',
     description: 'Envía eventos de prueba desde otros módulos del ERP.',

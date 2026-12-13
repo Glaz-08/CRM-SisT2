@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { endpoints } from '../api/endpoints'
 import { opcionesClientes, opcionesEmpleados } from '../api/pickers'
 import { todayInSantiago, formatDate } from '../api/date'
@@ -307,6 +308,18 @@ export function InteraccionesPage() {
             Tu perfil es de solo lectura: puedes consultar interacciones, pero no registrar nuevas.
           </p>
         ) : null}
+        {catalogos.error && <ApiErrorMessage error={catalogos.error} />}
+        {!catalogos.loading &&
+          !catalogos.error &&
+          (canales.length === 0 || tiposDisponibles.length === 0) && (
+            <p className={feedback.info}>
+              No hay canales o tipos activos para tu familia.{' '}
+              <Link to="/catalogos" className="underline">
+                Agrégalos en Catálogos
+              </Link>
+              .
+            </p>
+          )}
         <form onSubmit={submitCreate} className={form.grid}>
           <EntityPicker
             id="create-interaccion-cliente"

@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { CatalogosAdminController } from './catalogos-admin.controller';
+import { CatalogosAdminService } from './catalogos-admin.service';
 import { CatalogosController } from './catalogos.controller';
 import { CatalogosService } from './catalogos.service';
 import {
@@ -26,8 +28,8 @@ import {
       ReglaSeguimiento,
     ]),
   ],
-  controllers: [CatalogosController],
-  providers: [CatalogosService],
+  controllers: [CatalogosController, CatalogosAdminController],
+  providers: [CatalogosService, CatalogosAdminService],
   exports: [CatalogosService],
 })
 export class CatalogosModule {}

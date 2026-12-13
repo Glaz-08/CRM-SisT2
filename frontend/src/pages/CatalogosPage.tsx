@@ -1,0 +1,517 @@
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { endpoints } from '../api/endpoints'
+import type {
+  Accion,
+  Canal,
+  CatalogosListado,
+  EstadoSeguimientoCatalogo,
+  Resultado,
+  TipoInteraccion,
+} from '../api/types'
+import { ApiErrorMessage, LoadingState } from '../components/ui/AsyncState'
+import { PageHeader } from '../components/ui/PageHeader'
+import { Panel } from '../components/ui/Panel'
+import { useApiAction, useApiResource } from '../hooks/useApiResource'
+import { button, feedback, form } from '../styles/ui'
+import { cx } from '../styles/cx'
+
+type Tab = 'canales' | 'tipos' | 'resultados' | 'acciones' | 'estados'
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'canales', label: 'Canales' },
+  { id: 'tipos', label: 'Tipos de interacción' },
+  { id: 'resultados', label: 'Resultados' },
+  { id: 'acciones', label: 'Acciones' },
+  { id: 'estados', label: 'Estados de seguimiento' },
+]
+
+function Lista({
+  children,
+  empty,
+}: {
+  children: ReactNode
+  empty: boolean
+}) {
+  if (empty) return <p className={feedback.info}>Aún no hay registros en este catálogo.</p>
+  return <ul className="flex flex-col divide-y divide-panel-strong">{children}</ul>
+}
+
+function Fila({
+  codigo,
+  nombre,
+  detalle,
+  activo,
+  onToggle,
+  pending,
+}: {
+  codigo: string
+  nombre: string
+  detalle?: string
+  activo: boolean
+  onToggle: () => void
+  pending: boolean
+}) {
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+      <div>
+        <p className="font-medium">
+          {nombre} <span className="font-mono text-xs text-muted">{codigo}</span>
+        </p>
+        {detalle && <p className="text-xs text-muted">{detalle}</p>}
+      </div>
+      <div className="flex items-center gap-2">
+        <span className={cx('text-xs', activo ? 'text-lego-green' : 'text-muted')}>
+          {activo ? 'Activo' : 'Inactivo'}
+        </span>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={onToggle}
+          className={cx(button.secondary, 'px-3 py-1 text-xs')}
+        >
+          {activo ? 'Desactivar' : 'Activar'}
+        </button>
+      </div>
+    </li>
+  )
+}
+
+function CanalesPanel({
+  canales,
+  onReload,
+}: {
+  canales: Canal[]
+  onReload: () => void
+}) {
+  const [codigo, setCodigo] = useState('')
+  const [nombre, setNombre] = useState('')
+  const crear = useApiAction(endpoints.catalogos.canales.crear)
+  const actualizar = useApiAction(endpoints.catalogos.canales.actualizar)
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    const creado = await crear.run({ codigo: codigo.trim(), nombre: nombre.trim() })
+    if (creado) {
+      setCodigo('')
+      setNombre('')
+      onReload()
+    }
+  }
+
+  return (
+    <>
+      <form onSubmit={submit} className={form.inline}>
+        <input
+          value={codigo}
+          onChange={(event) => setCodigo(event.target.value)}
+          placeholder="Código (ej. messenger)"
+          required
+          className={form.input}
+          aria-label="Código del canal"
+        />
+        <input
+          value={nombre}
+          onChange={(event) => setNombre(event.target.value)}
+          placeholder="Nombre visible"
+          required
+          className={form.input}
+          aria-label="Nombre del canal"
+        />
+        <button type="submit" disabled={crear.pending} className={cx(button.primary, 'flex-none')}>
+          {crear.pending ? 'Agregando…' : 'Agregar canal'}
+        </button>
+      </form>
+      <ApiErrorMessage error={crear.error} />
+      <Lista empty={canales.length === 0}>
+        {canales.map((canal) => (
+          <Fila
+            key={canal.idCanal}
+            codigo={canal.codigo}
+            nombre={canal.nombre}
+            activo={canal.activo}
+            pending={actualizar.pending}
+            onToggle={() =>
+              void actualizar.run(canal.idCanal, { activo: !canal.activo }).then(() => onReload())
+            }
+          />
+        ))}
+      </Lista>
+    </>
+  )
+}
+
+function TiposPanel({
+  tipos,
+  categorias,
+  onReload,
+}: {
+  tipos: TipoInteraccion[]
+  categorias: CatalogosListado['categorias']
+  onReload: () => void
+}) {
+  const [idCategoria, setIdCategoria] = useState('')
+  const [codigo, setCodigo] = useState('')
+  const [nombre, setNombre] = useState('')
+  const crear = useApiAction(endpoints.catalogos.tipos.crear)
+  const actualizar = useApiAction(endpoints.catalogos.tipos.actualizar)
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    const creado = await crear.run({
+      idCategoria: Number(idCategoria),
+      codigo: codigo.trim(),
+      nombre: nombre.trim(),
+    })
+    if (creado) {
+      setCodigo('')
+      setNombre('')
+      onReload()
+    }
+  }
+
+  return (
+    <>
+      <form onSubmit={submit} className={form.inline}>
+        <select
+          value={idCategoria}
+          onChange={(event) => setIdCategoria(event.target.value)}
+          required
+          className={form.input}
+          aria-label="Categoría"
+        >
+          <option value="">Categoría…</option>
+          {categorias.map((categoria) => (
+            <option key={categoria.idCategoria} value={categoria.idCategoria}>
+              {categoria.nombre}
+            </option>
+          ))}
+        </select>
+        <input
+          value={codigo}
+          onChange={(event) => setCodigo(event.target.value)}
+          placeholder="Código"
+          required
+          className={form.input}
+          aria-label="Código del tipo"
+        />
+        <input
+          value={nombre}
+          onChange={(event) => setNombre(event.target.value)}
+          placeholder="Nombre visible"
+          required
+          className={form.input}
+          aria-label="Nombre del tipo"
+        />
+        <button type="submit" disabled={crear.pending} className={cx(button.primary, 'flex-none')}>
+          {crear.pending ? 'Agregando…' : 'Agregar tipo'}
+        </button>
+      </form>
+      <ApiErrorMessage error={crear.error} />
+      <Lista empty={tipos.length === 0}>
+        {tipos.map((tipo) => (
+          <Fila
+            key={tipo.idTipo}
+            codigo={tipo.codigo}
+            nombre={tipo.nombre}
+            detalle={categorias.find((c) => c.idCategoria === tipo.idCategoria)?.nombre}
+            activo={tipo.activo}
+            pending={actualizar.pending}
+            onToggle={() =>
+              void actualizar.run(tipo.idTipo, { activo: !tipo.activo }).then(() => onReload())
+            }
+          />
+        ))}
+      </Lista>
+    </>
+  )
+}
+
+function ResultadosPanel({
+  resultados,
+  onReload,
+}: {
+  resultados: Resultado[]
+  onReload: () => void
+}) {
+  const [codigo, setCodigo] = useState('')
+  const [nombre, setNombre] = useState('')
+  const crear = useApiAction(endpoints.catalogos.resultados.crear)
+  const actualizar = useApiAction(endpoints.catalogos.resultados.actualizar)
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    const creado = await crear.run({ codigo: codigo.trim(), nombre: nombre.trim() })
+    if (creado) {
+      setCodigo('')
+      setNombre('')
+      onReload()
+    }
+  }
+
+  return (
+    <>
+      <form onSubmit={submit} className={form.inline}>
+        <input
+          value={codigo}
+          onChange={(event) => setCodigo(event.target.value)}
+          placeholder="Código"
+          required
+          className={form.input}
+          aria-label="Código del resultado"
+        />
+        <input
+          value={nombre}
+          onChange={(event) => setNombre(event.target.value)}
+          placeholder="Nombre visible"
+          required
+          className={form.input}
+          aria-label="Nombre del resultado"
+        />
+        <button type="submit" disabled={crear.pending} className={cx(button.primary, 'flex-none')}>
+          {crear.pending ? 'Agregando…' : 'Agregar resultado'}
+        </button>
+      </form>
+      <ApiErrorMessage error={crear.error} />
+      <Lista empty={resultados.length === 0}>
+        {resultados.map((resultado) => (
+          <Fila
+            key={resultado.idResultado}
+            codigo={resultado.codigo}
+            nombre={resultado.nombre}
+            activo={resultado.activo}
+            pending={actualizar.pending}
+            onToggle={() =>
+              void actualizar
+                .run(resultado.idResultado, { activo: !resultado.activo })
+                .then(() => onReload())
+            }
+          />
+        ))}
+      </Lista>
+    </>
+  )
+}
+
+function AccionesPanel({
+  acciones,
+  onReload,
+}: {
+  acciones: Accion[]
+  onReload: () => void
+}) {
+  const [codigo, setCodigo] = useState('')
+  const [nombre, setNombre] = useState('')
+  const [plazoDias, setPlazoDias] = useState('2')
+  const [prioridad, setPrioridad] = useState<'baja' | 'media' | 'alta'>('media')
+  const crear = useApiAction(endpoints.catalogos.acciones.crear)
+  const actualizar = useApiAction(endpoints.catalogos.acciones.actualizar)
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    const creado = await crear.run({
+      codigo: codigo.trim(),
+      nombre: nombre.trim(),
+      plazoDias: Number(plazoDias),
+      prioridad,
+    })
+    if (creado) {
+      setCodigo('')
+      setNombre('')
+      onReload()
+    }
+  }
+
+  return (
+    <>
+      <form onSubmit={submit} className={form.inline}>
+        <input
+          value={codigo}
+          onChange={(event) => setCodigo(event.target.value)}
+          placeholder="Código"
+          required
+          className={form.input}
+          aria-label="Código de la acción"
+        />
+        <input
+          value={nombre}
+          onChange={(event) => setNombre(event.target.value)}
+          placeholder="Nombre visible"
+          required
+          className={form.input}
+          aria-label="Nombre de la acción"
+        />
+        <input
+          type="number"
+          min={0}
+          value={plazoDias}
+          onChange={(event) => setPlazoDias(event.target.value)}
+          className={cx(form.input, 'max-w-24')}
+          aria-label="Plazo en días"
+        />
+        <select
+          value={prioridad}
+          onChange={(event) => setPrioridad(event.target.value as typeof prioridad)}
+          className={form.input}
+          aria-label="Prioridad"
+        >
+          <option value="baja">Baja</option>
+          <option value="media">Media</option>
+          <option value="alta">Alta</option>
+        </select>
+        <button type="submit" disabled={crear.pending} className={cx(button.primary, 'flex-none')}>
+          {crear.pending ? 'Agregando…' : 'Agregar acción'}
+        </button>
+      </form>
+      <ApiErrorMessage error={crear.error} />
+      <Lista empty={acciones.length === 0}>
+        {acciones.map((accion) => (
+          <Fila
+            key={accion.idAccion}
+            codigo={accion.codigo}
+            nombre={accion.nombre}
+            detalle={`${accion.plazoDias} día(s) · ${accion.prioridad}`}
+            activo={accion.activo}
+            pending={actualizar.pending}
+            onToggle={() =>
+              void actualizar.run(accion.idAccion, { activo: !accion.activo }).then(() => onReload())
+            }
+          />
+        ))}
+      </Lista>
+    </>
+  )
+}
+
+function EstadosPanel({
+  estados,
+  onReload,
+}: {
+  estados: EstadoSeguimientoCatalogo[]
+  onReload: () => void
+}) {
+  const [codigo, setCodigo] = useState('')
+  const [nombre, setNombre] = useState('')
+  const [esTerminal, setEsTerminal] = useState(false)
+  const crear = useApiAction(endpoints.catalogos.estados.crear)
+  const actualizar = useApiAction(endpoints.catalogos.estados.actualizar)
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    const creado = await crear.run({ codigo: codigo.trim(), nombre: nombre.trim(), esTerminal })
+    if (creado) {
+      setCodigo('')
+      setNombre('')
+      setEsTerminal(false)
+      onReload()
+    }
+  }
+
+  return (
+    <>
+      <form onSubmit={submit} className={form.inline}>
+        <input
+          value={codigo}
+          onChange={(event) => setCodigo(event.target.value)}
+          placeholder="Código"
+          required
+          className={form.input}
+          aria-label="Código del estado"
+        />
+        <input
+          value={nombre}
+          onChange={(event) => setNombre(event.target.value)}
+          placeholder="Nombre visible"
+          required
+          className={form.input}
+          aria-label="Nombre del estado"
+        />
+        <label className="flex items-center gap-1 text-xs text-muted">
+          <input
+            type="checkbox"
+            checked={esTerminal}
+            onChange={(event) => setEsTerminal(event.target.checked)}
+          />
+          Terminal
+        </label>
+        <button type="submit" disabled={crear.pending} className={cx(button.primary, 'flex-none')}>
+          {crear.pending ? 'Agregando…' : 'Agregar estado'}
+        </button>
+      </form>
+      <ApiErrorMessage error={crear.error} />
+      <Lista empty={estados.length === 0}>
+        {estados.map((estado) => (
+          <Fila
+            key={estado.idEstado}
+            codigo={estado.codigo}
+            nombre={estado.nombre}
+            detalle={estado.esTerminal ? 'Terminal' : 'No terminal'}
+            activo={estado.activo}
+            pending={actualizar.pending}
+            onToggle={() =>
+              void actualizar.run(estado.idEstado, { activo: !estado.activo }).then(() => onReload())
+            }
+          />
+        ))}
+      </Lista>
+    </>
+  )
+}
+
+/** Mantenimiento de catálogos: canales, tipos, resultados, acciones y estados. */
+export function CatalogosPage() {
+  const [tab, setTab] = useState<Tab>('canales')
+  const catalogos = useApiResource(() => endpoints.catalogos.list(), [])
+
+  return (
+    <>
+      <PageHeader
+        title="Catálogos"
+        description="Agrega o desactiva canales, tipos de interacción, resultados, acciones y estados."
+      />
+
+      <div className="flex flex-wrap gap-2">
+        {TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setTab(item.id)}
+            className={cx(
+              button.secondary,
+              'px-3 py-1.5 text-sm',
+              tab === item.id && 'bg-panel-strong',
+            )}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      <Panel title={TABS.find((item) => item.id === tab)?.label ?? 'Catálogo'}>
+        {catalogos.loading ? (
+          <LoadingState label="Cargando catálogos…" />
+        ) : catalogos.error ? (
+          <ApiErrorMessage error={catalogos.error} />
+        ) : catalogos.data ? (
+          tab === 'canales' ? (
+            <CanalesPanel canales={catalogos.data.canales} onReload={catalogos.reload} />
+          ) : tab === 'tipos' ? (
+            <TiposPanel
+              tipos={catalogos.data.tipos}
+              categorias={catalogos.data.categorias}
+              onReload={catalogos.reload}
+            />
+          ) : tab === 'resultados' ? (
+            <ResultadosPanel resultados={catalogos.data.resultados} onReload={catalogos.reload} />
+          ) : tab === 'acciones' ? (
+            <AccionesPanel acciones={catalogos.data.acciones} onReload={catalogos.reload} />
+          ) : (
+            <EstadosPanel
+              estados={catalogos.data.estadosSeguimiento}
+              onReload={catalogos.reload}
+            />
+          )
+        ) : null}
+      </Panel>
+    </>
+  )
+}

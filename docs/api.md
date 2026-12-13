@@ -111,6 +111,22 @@ Devuelve todos los catálogos tipificados para poblar los formularios:
 }
 ```
 
+### Mantenimiento de catálogos
+
+Solo Administrador/`CRM_ADMIN`. Se pueden crear y activar/desactivar:
+
+| Recurso | Crear | Actualizar |
+|---|---|---|
+| Canales | `POST /catalogos/canales` | `PATCH /catalogos/canales/:id` |
+| Tipos | `POST /catalogos/tipos` | `PATCH /catalogos/tipos/:id` |
+| Resultados | `POST /catalogos/resultados` | `PATCH /catalogos/resultados/:id` |
+| Acciones | `POST /catalogos/acciones` | `PATCH /catalogos/acciones/:id` |
+| Estados | `POST /catalogos/estados` | `PATCH /catalogos/estados/:id` |
+
+`PATCH` acepta `nombre`, `activo` y, según el recurso, `plazoDias`,
+`prioridad` o `esTerminal`. Un código repetido responde `409`. La pantalla
+«Catálogos» del frontend usa estos endpoints.
+
 ## Interacciones
 
 | Método | Ruta | Uso |

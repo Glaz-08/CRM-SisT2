@@ -5,6 +5,7 @@ import { PageHeader } from './components/ui/PageHeader'
 import { button, feedback } from './styles/ui'
 import { CalificarPage } from './pages/CalificarPage'
 import { CasosPage } from './pages/CasosPage'
+import { CatalogosPage } from './pages/CatalogosPage'
 import { ClientesPage } from './pages/ClientesPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { EmpleadosPage } from './pages/EmpleadosPage'
@@ -47,6 +48,7 @@ export const router = createBrowserRouter([
           { path: 'clientes/:id/ficha', element: <FichaPage /> },
           { path: 'casos', element: <CasosPage /> },
           { path: 'segmentos', element: <SegmentosPage /> },
+          { path: 'catalogos', element: <CatalogosPage /> },
           { path: 'mis-pedidos/calificar', element: <CalificarPage /> },
           { path: 'empleados', element: <EmpleadosPage /> },
           { path: 'interacciones', element: <InteraccionesPage /> },

@@ -4,6 +4,11 @@ import type {
   CatalogosListado,
   ClearResponse,
   ClienteMaestro,
+  CreateAccionDto,
+  CreateCanalDto,
+  CreateEstadoDto,
+  CreateResultadoDto,
+  CreateTipoDto,
   ClientePromedio,
   FichaCliente,
   CreateClienteDto,
@@ -33,7 +38,12 @@ import type {
   RespuestaEncuesta,
   Seguimiento,
   SeguimientoHistorial,
+  UpdateAccionDto,
+  UpdateCanalDto,
+  UpdateEstadoDto,
+  UpdateResultadoDto,
   UpdateSeguimientoEstadoDto,
+  UpdateTipoDto,
 } from './types'
 
 /** IDs numéricos y RUT viajan en la ruta; se codifican porque el RUT trae puntos y guion. */
@@ -64,6 +74,57 @@ export const endpoints = {
 
   catalogos: {
     list: () => apiClient.get<CatalogosListado>('/catalogos'),
+    canales: {
+      crear: (dto: CreateCanalDto) =>
+        apiClient.post<CatalogosListado['canales'][number]>('/catalogos/canales', dto),
+      actualizar: (idCanal: number, dto: UpdateCanalDto) =>
+        apiClient.patch<CatalogosListado['canales'][number]>(
+          `/catalogos/canales/${id(idCanal)}`,
+          dto,
+        ),
+    },
+    tipos: {
+      crear: (dto: CreateTipoDto) =>
+        apiClient.post<CatalogosListado['tipos'][number]>('/catalogos/tipos', dto),
+      actualizar: (idTipo: number, dto: UpdateTipoDto) =>
+        apiClient.patch<CatalogosListado['tipos'][number]>(
+          `/catalogos/tipos/${id(idTipo)}`,
+          dto,
+        ),
+    },
+    resultados: {
+      crear: (dto: CreateResultadoDto) =>
+        apiClient.post<CatalogosListado['resultados'][number]>(
+          '/catalogos/resultados',
+          dto,
+        ),
+      actualizar: (idResultado: number, dto: UpdateResultadoDto) =>
+        apiClient.patch<CatalogosListado['resultados'][number]>(
+          `/catalogos/resultados/${id(idResultado)}`,
+          dto,
+        ),
+    },
+    acciones: {
+      crear: (dto: CreateAccionDto) =>
+        apiClient.post<CatalogosListado['acciones'][number]>('/catalogos/acciones', dto),
+      actualizar: (idAccion: number, dto: UpdateAccionDto) =>
+        apiClient.patch<CatalogosListado['acciones'][number]>(
+          `/catalogos/acciones/${id(idAccion)}`,
+          dto,
+        ),
+    },
+    estados: {
+      crear: (dto: CreateEstadoDto) =>
+        apiClient.post<CatalogosListado['estadosSeguimiento'][number]>(
+          '/catalogos/estados',
+          dto,
+        ),
+      actualizar: (idEstado: number, dto: UpdateEstadoDto) =>
+        apiClient.patch<CatalogosListado['estadosSeguimiento'][number]>(
+          `/catalogos/estados/${id(idEstado)}`,
+          dto,
+        ),
+    },
   },
 
   casos: {

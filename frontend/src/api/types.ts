@@ -137,6 +137,63 @@ export interface ReglaSeguimiento {
   activo: boolean
 }
 
+export interface CreateCanalDto {
+  codigo: string
+  nombre: string
+}
+
+export interface UpdateCanalDto {
+  nombre?: string
+  activo?: boolean
+}
+
+export interface CreateTipoDto {
+  idCategoria: number
+  codigo: string
+  nombre: string
+}
+
+export interface UpdateTipoDto {
+  nombre?: string
+  activo?: boolean
+}
+
+export interface CreateResultadoDto {
+  codigo: string
+  nombre: string
+}
+
+export interface UpdateResultadoDto {
+  nombre?: string
+  activo?: boolean
+}
+
+export interface CreateAccionDto {
+  codigo: string
+  nombre: string
+  plazoDias: number
+  prioridad: 'baja' | 'media' | 'alta'
+}
+
+export interface UpdateAccionDto {
+  nombre?: string
+  plazoDias?: number
+  prioridad?: 'baja' | 'media' | 'alta'
+  activo?: boolean
+}
+
+export interface CreateEstadoDto {
+  codigo: string
+  nombre: string
+  esTerminal?: boolean
+}
+
+export interface UpdateEstadoDto {
+  nombre?: string
+  esTerminal?: boolean
+  activo?: boolean
+}
+
 export interface CatalogosListado {
   tiposCliente: TipoCliente[]
   categorias: CategoriaInteraccion[]

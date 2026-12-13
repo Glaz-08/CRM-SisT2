@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { formatDate, todayInSantiago } from '../api/date'
 import { endpoints } from '../api/endpoints'
 import { opcionesClientes, opcionesInteracciones } from '../api/pickers'
@@ -334,6 +335,16 @@ export function SeguimientosPage() {
       </DetailModal>
 
       <Panel title="Nuevo seguimiento" description="Programa una acción pendiente asociada a una interacción.">
+        {catalogos.error && <ApiErrorMessage error={catalogos.error} />}
+        {!catalogos.loading && !catalogos.error && estados.length === 0 && (
+          <p className={feedback.info}>
+            No hay estados de seguimiento configurados.{' '}
+            <Link to="/catalogos" className="underline">
+              Agrégalos en Catálogos
+            </Link>
+            .
+          </p>
+        )}
         <form onSubmit={submitCreate} className={form.grid}>
           <EntityPicker
             id="create-seguimiento-interaccion"
