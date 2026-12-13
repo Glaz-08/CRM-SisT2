@@ -25,7 +25,7 @@ import { cx } from '../styles/cx'
 
 const ejecutivosColumns: Column<EmpleadoMaestro>[] = [
   { key: 'id', header: 'ID', render: (row) => <span className="font-mono text-xs">{row.idEmpleado}</span> },
-  { key: 'nombre', header: 'Ejecutivo', render: (row) => row.nombre || '—' },
+  { key: 'nombre', header: 'Empleado', render: (row) => row.nombre || '—' },
   { key: 'cargo', header: 'Roles RRHH', render: (row) => row.cargo ?? '—' },
 ]
 
@@ -62,6 +62,7 @@ export function EmpleadosPage() {
     rut: '',
     email: '',
     password: '',
+    role: 'CRM_EJECUTIVO',
     tipo: 'interno',
   })
   const [crearMensaje, setCrearMensaje] = useState<string | null>(null)
@@ -87,10 +88,12 @@ export function EmpleadosPage() {
       apellido: nuevo.apellido.trim(),
       rut: normalizarRut(nuevo.rut),
       email: nuevo.email.trim(),
+      tipo: nuevo.role === 'CRM_EJECUTIVO' ? nuevo.tipo : undefined,
     })
     if (creado) {
       setCrearMensaje(
-        `Ejecutivo #${creado.idEmpleado} creado en RRHH como CRM_EJECUTIVO (${creado.tipo}).`,
+        `Empleado #${creado.idEmpleado} creado en RRHH como ${creado.role}` +
+          (creado.tipo ? ` (${creado.tipo}).` : '.'),
       )
       setNuevo({
         nombre: '',
@@ -98,6 +101,7 @@ export function EmpleadosPage() {
         rut: '',
         email: '',
         password: '',
+        role: 'CRM_EJECUTIVO',
         tipo: 'interno',
       })
       ejecutivos.reload()
@@ -124,8 +128,8 @@ export function EmpleadosPage() {
   return (
     <>
       <PageHeader
-        title="Perfiles de ejecutivos"
-        description="Clasifica a los ejecutivos del CRM como internos (Familia B) o externos (Familia A)."
+        title="Empleados CRM"
+        description="Crea ejecutivos y analistas del CRM, y clasifica a los ejecutivos como internos (Familia B) o externos (Familia A)."
       />
 
       <p className={feedback.info}>
@@ -144,8 +148,8 @@ export function EmpleadosPage() {
       ) : (
         <>
           <Panel
-            title="Crear ejecutivo CRM"
-            description="Crea el empleado y usuario en RRHH con rol CRM_EJECUTIVO. Requiere permisos de administración en RRHH."
+            title="Crear empleado CRM"
+            description="Crea el empleado y usuario en RRHH con rol CRM_EJECUTIVO (interno/externo) o CRM_ANALISTA. Requiere permisos de administración en RRHH."
           >
             <form onSubmit={submitCrear} className={form.grid}>
               <Field label="Nombre" htmlFor="nuevo-ejecutivo-nombre">
@@ -202,22 +206,44 @@ export function EmpleadosPage() {
                 />
               </Field>
               <Field
-                label="Perfil"
-                htmlFor="nuevo-ejecutivo-tipo"
-                hint="Externo no registra interacciones/seguimientos manuales; elige Interno si los necesitará."
+                label="Rol CRM"
+                htmlFor="nuevo-empleado-role"
+                hint="El analista es solo lectura, salvo el modelo de potencial."
               >
                 <select
-                  id="nuevo-ejecutivo-tipo"
-                  value={nuevo.tipo}
+                  id="nuevo-empleado-role"
+                  value={nuevo.role}
                   onChange={(event) =>
-                    setNuevo({ ...nuevo, tipo: event.target.value as TipoEmpleado })
+                    setNuevo({
+                      ...nuevo,
+                      role: event.target.value as CreateEjecutivoDto['role'],
+                    })
                   }
                   className={form.input}
                 >
-                  <option value="interno">Interno · Familia B</option>
-                  <option value="externo">Externo · Familia A</option>
+                  <option value="CRM_EJECUTIVO">CRM_EJECUTIVO · ejecutivo</option>
+                  <option value="CRM_ANALISTA">CRM_ANALISTA · analista</option>
                 </select>
               </Field>
+              {nuevo.role === 'CRM_EJECUTIVO' && (
+                <Field
+                  label="Perfil"
+                  htmlFor="nuevo-ejecutivo-tipo"
+                  hint="Externo no registra interacciones/seguimientos manuales; elige Interno si los necesitará."
+                >
+                  <select
+                    id="nuevo-ejecutivo-tipo"
+                    value={nuevo.tipo ?? 'interno'}
+                    onChange={(event) =>
+                      setNuevo({ ...nuevo, tipo: event.target.value as TipoEmpleado })
+                    }
+                    className={form.input}
+                  >
+                    <option value="interno">Interno · Familia B</option>
+                    <option value="externo">Externo · Familia A</option>
+                  </select>
+                </Field>
+              )}
               <div className="sm:col-span-2">
                 <ApiErrorMessage error={crear.error} />
               </div>
@@ -226,13 +252,13 @@ export function EmpleadosPage() {
               )}
               <div className={cx(form.actions, 'sm:col-span-2')}>
                 <button type="submit" disabled={crear.pending} className={button.primary}>
-                  {crear.pending ? 'Creando…' : 'Crear ejecutivo'}
+                  {crear.pending ? 'Creando…' : 'Crear empleado'}
                 </button>
               </div>
             </form>
           </Panel>
 
-          <Panel title="Asignar perfil" description="El ejecutivo debe existir en RRHH con un rol del CRM.">
+          <Panel title="Asignar perfil" description="Solo aplica a CRM_EJECUTIVO; el analista no tiene familia.">
             <form onSubmit={submit} className={form.inline}>
               <div className={form.inlineField}>
                 <EntityPicker
@@ -276,7 +302,7 @@ export function EmpleadosPage() {
             />
           </Panel>
 
-          <Panel title="Ejecutivos vigentes en RRHH">
+          <Panel title="Empleados CRM vigentes en RRHH">
             <DataTable
               columns={ejecutivosColumns}
               rows={ejecutivos.data ?? []}
@@ -284,8 +310,8 @@ export function EmpleadosPage() {
               loading={ejecutivos.loading}
               error={ejecutivos.error}
               onRetry={ejecutivos.reload}
-              emptyMessage="RRHH no devolvió ejecutivos del CRM."
-              caption="Ejecutivos del CRM"
+              emptyMessage="RRHH no devolvió empleados del CRM."
+              caption="Empleados del CRM"
             />
           </Panel>
         </>

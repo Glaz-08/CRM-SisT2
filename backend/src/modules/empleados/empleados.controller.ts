@@ -29,7 +29,7 @@ export class EmpleadosController {
     private readonly crearEjecutivoService: CrearEjecutivoService,
   ) {}
 
-  /** Crea el usuario CRM_EJECUTIVO en RRHH y guarda su perfil interno/externo. */
+  /** Crea un empleado CRM en RRHH (CRM_EJECUTIVO o CRM_ANALISTA). */
   @Roles('agente')
   @Post()
   crearEjecutivo(

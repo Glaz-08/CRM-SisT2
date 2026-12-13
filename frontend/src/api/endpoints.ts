@@ -16,6 +16,7 @@ import type {
   CreateInteraccionDto,
   EmpleadoPerfil,
   TipoEmpleado,
+  EjecutivoCreado,
   CreateSeguimientoDto,
   EmpleadoMaestro,
   EncuestaPendiente,
@@ -159,12 +160,7 @@ export const endpoints = {
   empleados: {
     list: () => apiClient.get<EmpleadoMaestro[]>('/empleados'),
     create: (dto: CreateEjecutivoDto) =>
-      apiClient.post<{
-        idEmpleado: number
-        email: string
-        role: 'CRM_EJECUTIVO'
-        tipo: 'interno' | 'externo'
-      }>('/empleados', dto),
+      apiClient.post<EjecutivoCreado>('/empleados', dto),
     perfiles: {
       list: () => apiClient.get<EmpleadoPerfil[]>('/empleados/perfiles'),
       update: (empleadoId: number, tipo: TipoEmpleado) =>

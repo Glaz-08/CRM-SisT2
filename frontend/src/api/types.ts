@@ -143,14 +143,15 @@ export interface CreateEjecutivoDto {
   rut: string
   email: string
   password: string
-  tipo: 'interno' | 'externo'
+  role: 'CRM_EJECUTIVO' | 'CRM_ANALISTA'
+  tipo?: 'interno' | 'externo'
 }
 
 export interface EjecutivoCreado {
   idEmpleado: number
   email: string
-  role: 'CRM_EJECUTIVO'
-  tipo: 'interno' | 'externo'
+  role: 'CRM_EJECUTIVO' | 'CRM_ANALISTA'
+  tipo: 'interno' | 'externo' | null
 }
 
 export interface CreateCanalDto {

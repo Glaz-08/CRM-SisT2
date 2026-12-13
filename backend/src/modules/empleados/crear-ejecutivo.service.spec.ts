@@ -13,7 +13,15 @@ const dto = {
   rut: '41.111.111-1',
   email: 'nueva@demo.cl',
   password: 'clave-segura',
+  role: 'CRM_EJECUTIVO' as const,
   tipo: 'interno' as const,
+};
+
+const analista = {
+  ...dto,
+  email: 'analista@demo.cl',
+  role: 'CRM_ANALISTA' as const,
+  tipo: undefined,
 };
 
 function makeService(values: Record<string, string> = {}) {
@@ -79,8 +87,36 @@ describe('CrearEjecutivoService', () => {
     );
   });
 
-  it('usa la cuenta de servicio RRHH si está configurada', async () => {
+  it('crea un CRM_ANALISTA sin perfil de familia', async () => {
     const fetchMock = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValue(respond(201, { employeeId: 44 }));
+    const { service, perfiles } = makeService();
+
+    await expect(service.crear(analista, 'Bearer token')).resolves.toEqual({
+      idEmpleado: 44,
+      email: 'analista@demo.cl',
+      role: 'CRM_ANALISTA',
+      tipo: null,
+    });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toMatchObject({
+      role: 'CRM_ANALISTA',
+    });
+    expect(perfiles.query).not.toHaveBeenCalled();
+    expect(perfiles.upsert).not.toHaveBeenCalled();
+  });
+
+  it('exige perfil cuando el rol es CRM_EJECUTIVO', async () => {
+    const { service } = makeService();
+
+    await expect(
+      service.crear({ ...dto, tipo: undefined }, 'Bearer token'),
+    ).rejects.toThrow('Selecciona el perfil interno o externo');
+  });
+
+  it('usa la cuenta de servicio RRHH si está configurada', async () => {    const fetchMock = jest
       .spyOn(global, 'fetch')
       .mockResolvedValueOnce(respond(200, { accessToken: 'svc-token' }))
       .mockResolvedValueOnce(respond(201, { employeeId: 43 }));

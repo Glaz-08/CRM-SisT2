@@ -16,13 +16,13 @@ import { EmpleadoPerfil } from './entities/empleado-perfil.entity';
 export interface EjecutivoCreado {
   idEmpleado: number;
   email: string;
-  role: 'CRM_EJECUTIVO';
-  tipo: 'interno' | 'externo';
+  role: 'CRM_EJECUTIVO' | 'CRM_ANALISTA';
+  tipo: 'interno' | 'externo' | null;
 }
 
 /**
- * Alta de ejecutivos CRM delegando el usuario y el rol a RRHH.
- * No escribe en el esquema rrhh: usa su API con el token del administrador.
+ * Alta de empleados CRM (ejecutivos y analistas) delegando el usuario y el rol
+ * a RRHH. No escribe en el esquema rrhh: usa su API con el token del administrador.
  */
 @Injectable()
 export class CrearEjecutivoService {
@@ -46,13 +46,20 @@ export class CrearEjecutivoService {
         'RRHH_API_URL no está configurada en el CRM',
       );
     }
-    const tablas = await this.perfiles.query<
-      { tabla: string | null }[]
-    >("SELECT to_regclass('crm.empleado_perfil') AS tabla");
-    if (!tablas[0]?.tabla) {
-      throw new ServiceUnavailableException(
-        'Falta crm.empleado_perfil: aplica las migraciones del CRM antes de crear ejecutivos',
+    if (dto.role === 'CRM_EJECUTIVO' && !dto.tipo) {
+      throw new BadRequestException(
+        'Selecciona el perfil interno o externo del ejecutivo',
       );
+    }
+    if (dto.role === 'CRM_EJECUTIVO') {
+      const tablas = await this.perfiles.query<
+        { tabla: string | null }[]
+      >("SELECT to_regclass('crm.empleado_perfil') AS tabla");
+      if (!tablas[0]?.tabla) {
+        throw new ServiceUnavailableException(
+          'Falta crm.empleado_perfil: aplica las migraciones del CRM antes de crear ejecutivos',
+        );
+      }
     }
 
     const timeout = Number(this.config.get<string>('HTTP_TIMEOUT_MS', '5000'));
@@ -77,7 +84,7 @@ export class CrearEjecutivoService {
           rut: dto.rut,
           email: dto.email.trim().toLowerCase(),
           password: dto.password,
-          role: 'CRM_EJECUTIVO',
+          role: dto.role,
         }),
         signal: AbortSignal.timeout(timeout),
       });
@@ -126,16 +133,18 @@ export class CrearEjecutivoService {
       );
     }
 
-    await this.perfiles.upsert(
-      { idEmpleado, tipo: dto.tipo, fechaActualizacion: new Date() },
-      { conflictPaths: ['idEmpleado'] },
-    );
+    if (dto.role === 'CRM_EJECUTIVO' && dto.tipo) {
+      await this.perfiles.upsert(
+        { idEmpleado, tipo: dto.tipo, fechaActualizacion: new Date() },
+        { conflictPaths: ['idEmpleado'] },
+      );
+    }
 
     return {
       idEmpleado,
       email: dto.email.trim().toLowerCase(),
-      role: 'CRM_EJECUTIVO',
-      tipo: dto.tipo,
+      role: dto.role,
+      tipo: dto.role === 'CRM_EJECUTIVO' ? (dto.tipo ?? null) : null,
     };
   }
 
