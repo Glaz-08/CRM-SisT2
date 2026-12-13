@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import type { ClienteMaestro, CreateClienteDto, SegmentoCliente } from '../api/types'
 import { endpoints } from '../api/endpoints'
 import { useAuth } from '../auth/AuthContext'
@@ -23,9 +24,17 @@ const columns = (onView: (cliente: ClienteMaestro) => void): Column<ClienteMaest
     key: 'actions',
     header: '',
     render: (cliente) => (
-      <button type="button" onClick={() => onView(cliente)} className={cx(button.secondary, 'flex-none px-3 py-1.5 text-sm')}>
-        Ver
-      </button>
+      <div className="flex gap-2">
+        <button type="button" onClick={() => onView(cliente)} className={cx(button.secondary, 'flex-none px-3 py-1.5 text-sm')}>
+          Ver
+        </button>
+        <Link
+          to={`/clientes/${cliente.idCliente}/ficha`}
+          className={cx(button.secondary, 'flex-none px-3 py-1.5 text-sm')}
+        >
+          Ficha 360°
+        </Link>
+      </div>
     ),
   },
 ]

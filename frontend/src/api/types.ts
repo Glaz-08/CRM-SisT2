@@ -155,6 +155,16 @@ export interface Historial {
   fecha: string
   tipoEvento: string
   descripcion: string
+  origen: 'CRM' | 'E-Commerce' | 'Postventa' | 'Logística' | null
+  origenId: string | null
+}
+
+export interface ListHistorialFilters {
+  origen?: 'CRM' | 'E-Commerce' | 'Postventa' | 'Logística'
+  tipoEvento?: string
+  idPedido?: number
+  desde?: string
+  hasta?: string
 }
 
 /** Snapshot del maestro externo de clientes; `email` puede venir nulo. */
@@ -163,6 +173,8 @@ export interface ClienteMaestro {
   rut: string
   nombre: string
   email: string | null
+  idTipoCliente?: number | null
+  fechaRegistro?: string | null
 }
 
 /** Snapshot del maestro de empleados (mock hasta que exista el módulo RRHH). */
@@ -266,6 +278,79 @@ export interface CasoCliente {
   origenId: string | null
   idSeguimiento: number | null
   estado: string | null
+}
+
+/** Ficha 360° de `GET /clientes/:id/ficha` (2C.3). */
+export interface EcomPedido {
+  idPedido: number
+  idCliente: number
+  fechaPedido: string
+  montoTotal: number
+  estado: string
+  estadoNormalizado: string
+  direccionEntrega: string | null
+  comunaEntrega: string | null
+  metodoPago: string | null
+}
+
+export interface EcomCarrito {
+  idCarrito: number
+  idCliente: number
+  fechaCreacion: string
+  lineas: number
+  unidades: number
+}
+
+export interface PostventaReclamo {
+  idReclamo: number
+  idVenta: number
+  idCliente: number
+  motivo: string
+  estado: string
+  estadoNormalizado: string
+}
+
+export interface PostventaReembolso {
+  idReembolso: number
+  idReclamo: number
+  montoReembolsado: number
+  estado: string
+  fechaSolicitud: string
+}
+
+export interface CobroEcommerce {
+  idCobro: number
+  idSolicitud: number
+  idVenta: number
+  idPedido: number
+  idCliente: number
+  metodoPago: string
+  referenciaTransaccion: string
+  fechaConfirmacion: string
+}
+
+export interface PedidoAgrupado {
+  idPedido: string
+  pedido: EcomPedido | null
+  guias: LogisticaGuiaTracking[]
+}
+
+export interface FichaCliente {
+  cliente: ClienteMaestro
+  pedidos: PedidoAgrupado[]
+  guiasSinPedido: LogisticaGuiaTracking[]
+  carritos: EcomCarrito[]
+  reclamos: PostventaReclamo[]
+  reembolsos: PostventaReembolso[]
+  cobros: CobroEcommerce[]
+  resumen: {
+    totalPedidos: number
+    totalGastado: number
+    reclamosAbiertos: number
+    totalReembolsado: number
+    cobrosRegistrados: number
+    carritosAbiertos: number
+  }
 }
 
 export interface ListCasosFilters {

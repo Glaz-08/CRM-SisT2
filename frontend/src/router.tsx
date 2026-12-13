@@ -8,6 +8,7 @@ import { CasosPage } from './pages/CasosPage'
 import { ClientesPage } from './pages/ClientesPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { EmpleadosPage } from './pages/EmpleadosPage'
+import { FichaPage } from './pages/FichaPage'
 import { HistorialPage } from './pages/HistorialPage'
 import { IntegracionPage } from './pages/IntegracionPage'
 import { InteraccionesPage } from './pages/InteraccionesPage'
@@ -43,6 +44,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <DashboardPage /> },
           { path: 'clientes', element: <ClientesPage /> },
+          { path: 'clientes/:id/ficha', element: <FichaPage /> },
           { path: 'casos', element: <CasosPage /> },
           { path: 'segmentos', element: <SegmentosPage /> },
           { path: 'mis-pedidos/calificar', element: <CalificarPage /> },

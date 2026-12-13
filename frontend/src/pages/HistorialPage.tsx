@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { formatDate } from '../api/date'
 import { endpoints } from '../api/endpoints'
+import type { Historial, ListHistorialFilters } from '../api/types'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/AsyncState'
 import { Field } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
@@ -9,168 +10,248 @@ import { useApiResource } from '../hooks/useApiResource'
 import { badge, button, feedback, form, timeline } from '../styles/ui'
 import { cx } from '../styles/cx'
 
-/** Historial 360°: global o filtrado por cliente, con envíos de Logística. */
+type Consulta = { idCliente: number | null; filtros: ListHistorialFilters }
+
+const ORIGENES: NonNullable<ListHistorialFilters['origen']>[] = [
+  'CRM',
+  'E-Commerce',
+  'Postventa',
+  'Logística',
+]
+
+function agrupar(eventos: Historial[]): { clave: string; titulo: string; eventos: Historial[] }[] {
+  const grupos = new Map<string, Historial[]>()
+  for (const evento of eventos) {
+    const clave = evento.origenId ?? 'sin-pedido'
+    grupos.set(clave, [...(grupos.get(clave) ?? []), evento])
+  }
+  return [...grupos.entries()].map(([clave, lista]) => ({
+    clave,
+    titulo: clave === 'sin-pedido' ? 'Sin pedido asociado' : `Pedido #${clave}`,
+    eventos: lista,
+  }))
+}
+
+/** Historial 360° con filtros tipificados y agrupación por pedido (2C.4). */
 export function HistorialPage() {
-  const [draft, setDraft] = useState('')
-  const [clientId, setClientId] = useState<number | null>(null)
+  const [cliente, setCliente] = useState('')
+  const [origen, setOrigen] = useState('')
+  const [tipoEvento, setTipoEvento] = useState('')
+  const [idPedido, setIdPedido] = useState('')
+  const [desde, setDesde] = useState('')
+  const [hasta, setHasta] = useState('')
+  const [consulta, setConsulta] = useState<Consulta>({ idCliente: null, filtros: {} })
   const [formError, setFormError] = useState<string | null>(null)
 
   const historial = useApiResource(
-    () => (clientId ? endpoints.historial.byCliente(clientId) : endpoints.historial.list()),
-    [clientId],
+    () =>
+      consulta.idCliente
+        ? endpoints.historial.byCliente(consulta.idCliente, consulta.filtros)
+        : endpoints.historial.list(),
+    [consulta],
   )
 
   const envios = useApiResource(
     () =>
-      clientId
-        ? endpoints.logistica.tracking({ idCliente: clientId })
+      consulta.idCliente
+        ? endpoints.logistica.tracking({ idCliente: consulta.idCliente })
         : Promise.resolve({ disponible: false, mensaje: 'Selecciona un cliente.', guias: [] }),
-    [clientId],
+    [consulta.idCliente],
   )
 
-  const applyFilter = (event: FormEvent<HTMLFormElement>) => {
+  const aplicar = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setFormError(null)
-
-    if (!draft.trim()) {
-      setClientId(null)
+    let idCliente: number | null = null
+    if (cliente.trim()) {
+      const parsed = Number(cliente)
+      if (!Number.isInteger(parsed) || parsed < 1) {
+        setFormError('El ID del cliente debe ser un entero positivo.')
+        return
+      }
+      idCliente = parsed
+    }
+    const pedido = idPedido.trim() ? Number(idPedido) : undefined
+    if (pedido != null && (!Number.isInteger(pedido) || pedido < 1)) {
+      setFormError('El ID de pedido debe ser un entero positivo.')
       return
     }
-
-    const parsed = Number(draft)
-    if (!Number.isInteger(parsed) || parsed < 1) {
-      setFormError('El ID del cliente debe ser un entero positivo.')
-      return
-    }
-
-    setClientId(parsed)
+    setConsulta({
+      idCliente,
+      filtros: {
+        origen: (origen || undefined) as ListHistorialFilters['origen'],
+        tipoEvento: tipoEvento.trim() || undefined,
+        idPedido: pedido,
+        desde: desde || undefined,
+        hasta: hasta || undefined,
+      },
+    })
   }
 
-  const clearFilter = () => {
-    setDraft('')
-    setClientId(null)
+  const limpiar = () => {
+    setCliente('')
+    setOrigen('')
+    setTipoEvento('')
+    setIdPedido('')
+    setDesde('')
+    setHasta('')
     setFormError(null)
+    setConsulta({ idCliente: null, filtros: {} })
   }
+
+  const grupos = agrupar(historial.data ?? [])
 
   return (
     <>
       <PageHeader
         title="Historial"
-        description="Vista 360° de todo lo ocurrido con los clientes. Consulta el historial completo o filtra por cliente."
+        description="Vista 360° de lo ocurrido con los clientes, con filtros por origen, tipo, pedido y fecha."
       />
 
-      <Panel title="Filtrar por cliente">
-        <form onSubmit={applyFilter} className={form.inline}>
-          <Field
-            label="ID del cliente"
-            htmlFor="historial-cliente"
-            hint="Déjalo vacío para ver el historial global."
-            error={formError ?? undefined}
-            className={form.inlineField}
-          >
+      <Panel title="Filtros">
+        <form onSubmit={aplicar} className={form.grid}>
+          <Field label="ID cliente" htmlFor="historial-cliente" hint="Vacío = historial global." error={formError ?? undefined}>
             <input
               id="historial-cliente"
               type="number"
               min={1}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
+              value={cliente}
+              onChange={(event) => setCliente(event.target.value)}
               className={form.input}
-              placeholder="1"
             />
           </Field>
-          <button type="submit" className={cx(button.primary, 'flex-none')}>
-            Consultar
-          </button>
-          <button type="button" onClick={clearFilter} className={cx(button.secondary, 'flex-none')}>
-            Ver todo
-          </button>
+          <Field label="Origen" htmlFor="historial-origen">
+            <select
+              id="historial-origen"
+              value={origen}
+              onChange={(event) => setOrigen(event.target.value)}
+              className={form.input}
+            >
+              <option value="">Todos</option>
+              {ORIGENES.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Tipo de evento" htmlFor="historial-tipo" hint="Ej. interaccion_reclamo_creado.">
+            <input
+              id="historial-tipo"
+              value={tipoEvento}
+              onChange={(event) => setTipoEvento(event.target.value)}
+              className={form.input}
+            />
+          </Field>
+          <Field label="ID pedido" htmlFor="historial-pedido">
+            <input
+              id="historial-pedido"
+              type="number"
+              min={1}
+              value={idPedido}
+              onChange={(event) => setIdPedido(event.target.value)}
+              className={form.input}
+            />
+          </Field>
+          <Field label="Desde" htmlFor="historial-desde">
+            <input
+              id="historial-desde"
+              type="date"
+              value={desde}
+              onChange={(event) => setDesde(event.target.value)}
+              className={form.input}
+            />
+          </Field>
+          <Field label="Hasta" htmlFor="historial-hasta">
+            <input
+              id="historial-hasta"
+              type="date"
+              value={hasta}
+              onChange={(event) => setHasta(event.target.value)}
+              className={form.input}
+            />
+          </Field>
+          <div className={cx(form.actions, 'sm:col-span-2')}>
+            <button type="submit" className={button.primary}>
+              Consultar
+            </button>
+            <button type="button" onClick={limpiar} className={button.secondary}>
+              Limpiar
+            </button>
+          </div>
         </form>
         <p className={feedback.info}>
-          {clientId ? `Mostrando eventos del cliente ${clientId}.` : 'Mostrando el historial completo.'}
+          {consulta.idCliente
+            ? `Cliente ${consulta.idCliente} · ${historial.data?.length ?? 0} evento(s)`
+            : 'Mostrando el historial global.'}
         </p>
       </Panel>
 
-      {clientId != null && (
-        <Panel
-          title="Envíos"
-          description="Despachos del cliente y su estado de entrega."
-        >
+      {consulta.idCliente != null && (
+        <Panel title="Envíos" description="Despachos del cliente y su estado de entrega.">
           {envios.loading && <LoadingState />}
           {!envios.loading && envios.error && (
             <ErrorState error={envios.error} onRetry={envios.reload} />
           )}
           {!envios.loading && !envios.error && envios.data && !envios.data.disponible && (
-            <EmptyState
-              message="La información de envíos no está disponible en este momento."
-            />
+            <EmptyState message="La información de envíos no está disponible en este momento." />
           )}
-          {!envios.loading &&
-            !envios.error &&
-            envios.data?.disponible &&
-            (envios.data.guias.length ?? 0) === 0 && (
-              <EmptyState message="Este cliente no tiene envíos registrados." />
-            )}
-          {!envios.loading &&
-            !envios.error &&
-            envios.data?.disponible &&
-            (envios.data.guias.length ?? 0) > 0 && (
-              <ol className={timeline.list}>
-                {envios.data.guias.map((guia) => (
-                  <li key={guia.idGuia} className={timeline.item}>
-                    <div className={timeline.meta}>
-                      <span className={cx(badge.base, badge.neutral)}>{guia.estadoActual}</span>
-                      {guia.fechaEmision && <span>{formatDate(guia.fechaEmision.slice(0, 10))}</span>}
-                      {guia.numSeguimiento && (
-                        <span className="font-mono">#{guia.numSeguimiento}</span>
-                      )}
-                      {guia.transportista && <span>{guia.transportista}</span>}
-                    </div>
-                    <p className={timeline.text}>
-                      Guía {guia.idGuia}
-                      {guia.clienteNombre ? ` · ${guia.clienteNombre}` : ''}
-                    </p>
-                    {guia.eventos.length > 0 && (
-                      <ul className="mt-2 space-y-1 text-sm text-muted">
-                        {guia.eventos.map((evento, index) => (
-                          <li key={`${guia.idGuia}-${index}`}>
-                            <span className="font-medium text-ink">{evento.estado}</span>
-                            {evento.fechaHora ? ` · ${evento.fechaHora}` : ''}
-                            {evento.observacion ? ` — ${evento.observacion}` : ''}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            )}
+          {!envios.loading && !envios.error && envios.data?.disponible && (envios.data.guias.length ?? 0) === 0 && (
+            <EmptyState message="Este cliente no tiene envíos registrados." />
+          )}
+          {!envios.loading && !envios.error && envios.data?.disponible && (envios.data.guias.length ?? 0) > 0 && (
+            <ol className={timeline.list}>
+              {envios.data.guias.map((guia) => (
+                <li key={guia.idGuia} className={timeline.item}>
+                  <div className={timeline.meta}>
+                    <span className={cx(badge.base, badge.neutral)}>{guia.estadoActual}</span>
+                    {guia.fechaEmision && <span>{formatDate(guia.fechaEmision.slice(0, 10))}</span>}
+                    {guia.numSeguimiento && <span className="font-mono">#{guia.numSeguimiento}</span>}
+                    {guia.transportista && <span>{guia.transportista}</span>}
+                  </div>
+                  <p className={timeline.text}>
+                    Guía {guia.idGuia}
+                    {guia.clienteNombre ? ` · ${guia.clienteNombre}` : ''}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          )}
         </Panel>
       )}
 
       <Panel
         title="Eventos"
-        description={historial.data ? `${historial.data.length} ${historial.data.length === 1 ? 'evento' : 'eventos'}, del más reciente al más antiguo.` : undefined}
+        description={historial.data ? `${historial.data.length} evento(s), agrupados por pedido.` : undefined}
       >
         {historial.loading && <LoadingState />}
         {!historial.loading && historial.error && (
           <ErrorState error={historial.error} onRetry={historial.reload} />
         )}
-        {!historial.loading && !historial.error && (historial.data?.length ?? 0) === 0 && (
+        {!historial.loading && !historial.error && grupos.length === 0 && (
           <EmptyState message="No hay eventos de historial para este filtro." />
         )}
-        {!historial.loading && !historial.error && (historial.data?.length ?? 0) > 0 && (
-          <ol className={timeline.list}>
-            {historial.data?.map((evento) => (
-              <li key={evento.idHistorial} className={timeline.item}>
-                <div className={timeline.meta}>
-                  <span className={cx(badge.base, badge.neutral)}>{evento.tipoEvento}</span>
-                  <span>{formatDate(evento.fecha)}</span>
-                  <span>Cliente {evento.idCliente}</span>
-                </div>
-                <p className={timeline.text}>{evento.descripcion}</p>
-              </li>
+        {!historial.loading && !historial.error && (
+          <div className="flex flex-col gap-4">
+            {grupos.map((grupo) => (
+              <section key={grupo.clave}>
+                <h3 className="mb-2 font-display text-sm font-semibold text-ink">{grupo.titulo}</h3>
+                <ol className={timeline.list}>
+                  {grupo.eventos.map((evento) => (
+                    <li key={evento.idHistorial} className={timeline.item}>
+                      <div className={timeline.meta}>
+                        <span className={cx(badge.base, badge.neutral)}>{evento.tipoEvento}</span>
+                        {evento.origen && <span>{evento.origen}</span>}
+                        <span>{formatDate(evento.fecha)}</span>
+                        <span>Cliente {evento.idCliente}</span>
+                      </div>
+                      <p className={timeline.text}>{evento.descripcion}</p>
+                    </li>
+                  ))}
+                </ol>
+              </section>
             ))}
-          </ol>
+          </div>
         )}
       </Panel>
     </>

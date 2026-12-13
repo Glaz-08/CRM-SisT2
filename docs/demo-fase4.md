@@ -30,19 +30,21 @@ asignación cae a `crm.empleado_perfil` (8 interno, 10 externo).
 ## 3. Recorrido
 
 1. **Ficha 360:** `GET /api/clientes/1/ficha` → pedidos agrupados, cobros,
-   reclamos, reembolsos y resumen. En la UI, Clientes → Ver.
-2. **Casos y grafo:** `GET /api/clientes/1/casos` y luego el botón «Grafo» del
-   caso. Alternar «Grafo» y «Lista / línea de tiempo».
-3. **Detección automática:** con `AUTOMATICAS_INTERVAL_MS=60000`, el job
+   reclamos, reembolsos y resumen. En la UI, Clientes → «Ficha 360°».
+2. **Historial filtrado:** Historial → cliente 1, origen/estado/pedido/fechas;
+   los eventos se agrupan por pedido.
+3. **Casos y grafo:** `GET /api/clientes/1/casos` y luego el botón «Grafo» del
+   caso. Alternar «Grafo» (React Flow + ELK) y «Lista / línea de tiempo».
+4. **Detección automática:** con `AUTOMATICAS_INTERVAL_MS=60000`, el job
    detecta el carrito abandonado y el reclamo cerrado, y crea interacciones
    idempotentes. Ver `GET /api/interacciones`.
-4. **Encuesta:** `GET /api/encuestas/pendientes` con login de cliente y
+5. **Encuesta:** `GET /api/encuestas/pendientes` con login de cliente y
    `POST /api/encuestas/:id/responder` con `no_me_llego_bien`. Queda una
    interacción `encuesta_recepcion` y un seguimiento `derivar_postventa`.
-5. **Segmentos:** `GET /api/segmentacion/clientes` y
+6. **Segmentos:** `GET /api/segmentacion/clientes` y
    `GET /api/segmentacion/cliente-promedio`. En la UI, Segmentos →
    «Recalcular» y «Solo potenciales».
-6. **KPIs:** `GET /api/reportes/kpis` y página Reportes.
+7. **KPIs:** `GET /api/reportes/kpis` y página Reportes.
 
 ## 4. Verificación automática
 

@@ -5,6 +5,7 @@ import type {
   ClearResponse,
   ClienteMaestro,
   ClientePromedio,
+  FichaCliente,
   CreateClienteDto,
   CreateInteraccionDto,
   EmpleadoPerfil,
@@ -23,6 +24,7 @@ import type {
   ListSeguimientosFilters,
   KpisCrm,
   ListCasosFilters,
+  ListHistorialFilters,
   LogisticaTrackingResponse,
   MockEventsResponse,
   MockReceiverResponse,
@@ -56,6 +58,8 @@ export const endpoints = {
       apiClient.get<ClienteMaestro>(`/clientes/rut/${rutPath(rut)}`),
     create: (dto: CreateClienteDto) =>
       apiClient.post<ClienteMaestro>('/clientes', dto),
+    ficha: (clienteId: number) =>
+      apiClient.get<FichaCliente>(`/clientes/${id(clienteId)}/ficha`),
   },
 
   catalogos: {
@@ -141,8 +145,16 @@ export const endpoints = {
 
   historial: {
     list: () => apiClient.get<Historial[]>('/historial'),
-    byCliente: (clienteId: number) =>
-      apiClient.get<Historial[]>(`/historial/cliente/${id(clienteId)}`),
+    byCliente: (clienteId: number, filters: ListHistorialFilters = {}) =>
+      apiClient.get<Historial[]>(
+        `/historial/cliente/${id(clienteId)}${buildQuery({
+          origen: filters.origen,
+          tipoEvento: filters.tipoEvento,
+          idPedido: filters.idPedido,
+          desde: filters.desde,
+          hasta: filters.hasta,
+        })}`,
+      ),
   },
 
   logistica: {

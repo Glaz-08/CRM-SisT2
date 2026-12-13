@@ -1,0 +1,227 @@
+import { Link, useParams } from 'react-router-dom'
+import { formatDate, formatDateTime } from '../api/date'
+import { endpoints } from '../api/endpoints'
+import { ErrorState, LoadingState } from '../components/ui/AsyncState'
+import { DataTable, type Column } from '../components/ui/DataTable'
+import { PageHeader } from '../components/ui/PageHeader'
+import { Panel } from '../components/ui/Panel'
+import { useApiResource } from '../hooks/useApiResource'
+import { button, feedback, stat, table } from '../styles/ui'
+import type {
+  CobroEcommerce,
+  PostventaReclamo,
+  PostventaReembolso,
+} from '../api/types'
+
+const reclamoColumns: Column<PostventaReclamo>[] = [
+  { key: 'id', header: 'Reclamo', render: (row) => <span className={table.mono}>#{row.idReclamo}</span> },
+  { key: 'venta', header: 'Venta', render: (row) => <span className={table.mono}>#{row.idVenta}</span> },
+  { key: 'motivo', header: 'Motivo', render: (row) => row.motivo },
+  { key: 'estado', header: 'Estado', render: (row) => row.estado },
+]
+
+const reembolsoColumns: Column<PostventaReembolso>[] = [
+  { key: 'id', header: 'Reembolso', render: (row) => <span className={table.mono}>#{row.idReembolso}</span> },
+  { key: 'reclamo', header: 'Reclamo', render: (row) => <span className={table.mono}>#{row.idReclamo}</span> },
+  {
+    key: 'monto',
+    header: 'Monto',
+    render: (row) => `$${row.montoReembolsado.toLocaleString('es-CL')}`,
+  },
+  { key: 'estado', header: 'Estado', render: (row) => row.estado },
+  { key: 'fecha', header: 'Solicitado', render: (row) => formatDateTime(row.fechaSolicitud) },
+]
+
+const cobroColumns: Column<CobroEcommerce>[] = [
+  { key: 'id', header: 'Cobro', render: (row) => <span className={table.mono}>#{row.idCobro}</span> },
+  { key: 'pedido', header: 'Pedido', render: (row) => <span className={table.mono}>#{row.idPedido}</span> },
+  { key: 'metodo', header: 'Método', render: (row) => row.metodoPago },
+  { key: 'referencia', header: 'Referencia', render: (row) => row.referenciaTransaccion },
+  { key: 'fecha', header: 'Confirmado', render: (row) => formatDateTime(row.fechaConfirmacion) },
+]
+
+/** Ficha 360° del cliente: compras, envíos, reclamos, reembolsos y cobros (2C.3). */
+export function FichaPage() {
+  const { id } = useParams()
+  const idCliente = Number(id)
+  const ficha = useApiResource(
+    () => (Number.isInteger(idCliente) && idCliente > 0
+      ? endpoints.clientes.ficha(idCliente)
+      : Promise.reject(new Error('ID de cliente inválido'))),
+    [idCliente],
+  )
+  const segmentos = useApiResource(() => endpoints.segmentacion.clientes(), [])
+  const segmento = segmentos.data?.find((item) => item.idCliente === idCliente)
+
+  if (ficha.loading) {
+    return (
+      <>
+        <PageHeader title="Ficha 360°" description="Cargando la vista del cliente…" />
+        <LoadingState label="Cargando ficha…" />
+      </>
+    )
+  }
+
+  if (ficha.error) {
+    return (
+      <>
+        <PageHeader title="Ficha 360°" />
+        <ErrorState error={ficha.error} onRetry={ficha.reload} />
+      </>
+    )
+  }
+
+  const data = ficha.data
+  if (!data) {
+    return (
+      <>
+        <PageHeader title="Ficha 360°" />
+        <p className={feedback.info}>No hay datos del cliente.</p>
+      </>
+    )
+  }
+
+  return (
+    <>
+      <PageHeader
+        title={`${data.cliente.nombre || 'Cliente'} · Ficha 360°`}
+        description={`RUT ${data.cliente.rut || '—'} · alta ${data.cliente.fechaRegistro ?? '—'}`}
+        actions={
+          <Link to="/clientes" className={button.secondary}>
+            Volver a clientes
+          </Link>
+        }
+      />
+
+      <div className={stat.grid}>
+        <div className={stat.card}>
+          <span className={stat.label}>Pedidos</span>
+          <span className={stat.value}>{data.resumen.totalPedidos}</span>
+          <span className={stat.detail}>${data.resumen.totalGastado.toLocaleString('es-CL')} en total</span>
+        </div>
+        <div className={stat.card}>
+          <span className={stat.label}>Reclamos abiertos</span>
+          <span className={stat.value}>{data.resumen.reclamosAbiertos}</span>
+          <span className={stat.detail}>{data.reclamos.length} reclamo(s) en total</span>
+        </div>
+        <div className={stat.card}>
+          <span className={stat.label}>Reembolsos</span>
+          <span className={stat.value}>{data.reembolsos.length}</span>
+          <span className={stat.detail}>${data.resumen.totalReembolsado.toLocaleString('es-CL')}</span>
+        </div>
+        <div className={stat.card}>
+          <span className={stat.label}>Cobros</span>
+          <span className={stat.value}>{data.resumen.cobrosRegistrados}</span>
+          <span className={stat.detail}>Pagos confirmados por Finanzas</span>
+        </div>
+        <div className={stat.card}>
+          <span className={stat.label}>Carritos con líneas</span>
+          <span className={stat.value}>{data.resumen.carritosAbiertos}</span>
+          <span className={stat.detail}>Últimos carritos del cliente</span>
+        </div>
+        <div className={stat.card}>
+          <span className={stat.label}>Potencial</span>
+          <span className={stat.value}>
+            {segmento ? `${segmento.indicePotencial.toFixed(1)} · ${segmento.tramo}` : '—'}
+          </span>
+          <span className={stat.detail}>
+            {segmento
+              ? `Satisfacción ${segmento.satisfaccion} · Vigencia ${segmento.vigencia}`
+              : 'Sin segmento calculado'}
+          </span>
+        </div>
+      </div>
+
+      <Panel title="Compras y envíos" description="Pedidos de E-Commerce agrupados con sus guías de Logística.">
+        {data.pedidos.length === 0 ? (
+          <p className={feedback.info}>El cliente no tiene pedidos.</p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {data.pedidos.map((grupo) => (
+              <li key={grupo.idPedido} className="rounded-2xl border border-panel-strong bg-white p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-display font-semibold">Pedido #{grupo.idPedido}</p>
+                  <p className="text-sm text-muted">
+                    {grupo.pedido
+                      ? `${formatDate(grupo.pedido.fechaPedido)} · $${grupo.pedido.montoTotal.toLocaleString('es-CL')} · ${grupo.pedido.estadoNormalizado}`
+                      : 'Pedido no presente en E-Commerce'}
+                  </p>
+                </div>
+                {grupo.pedido?.direccionEntrega && (
+                  <p className="mt-1 text-xs text-muted">
+                    Entrega: {grupo.pedido.direccionEntrega}
+                    {grupo.pedido.comunaEntrega ? `, ${grupo.pedido.comunaEntrega}` : ''}
+                  </p>
+                )}
+                {grupo.guias.length === 0 ? (
+                  <p className="mt-2 text-xs text-muted">Sin guía de despacho.</p>
+                ) : (
+                  <ul className="mt-2 flex flex-col gap-1 text-xs">
+                    {grupo.guias.map((guia) => (
+                      <li key={guia.idGuia} className="rounded-lg bg-panel px-2 py-1">
+                        Guía {guia.numSeguimiento ?? guia.idGuia} · {guia.estadoActual}
+                        {guia.fechaEmision ? ` · ${formatDate(guia.fechaEmision)}` : ''}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {data.guiasSinPedido.length > 0 && (
+          <p className={feedback.info}>
+            {data.guiasSinPedido.length} guía(s) de Logística sin pedido asociado.
+          </p>
+        )}
+      </Panel>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Panel title="Reclamos">
+          <DataTable
+            columns={reclamoColumns}
+            rows={data.reclamos}
+            getRowKey={(row) => row.idReclamo}
+            loading={false}
+            emptyMessage="Sin reclamos."
+            caption="Reclamos del cliente"
+          />
+        </Panel>
+        <Panel title="Reembolsos">
+          <DataTable
+            columns={reembolsoColumns}
+            rows={data.reembolsos}
+            getRowKey={(row) => row.idReembolso}
+            loading={false}
+            emptyMessage="Sin reembolsos."
+            caption="Reembolsos del cliente"
+          />
+        </Panel>
+        <Panel title="Cobros">
+          <DataTable
+            columns={cobroColumns}
+            rows={data.cobros}
+            getRowKey={(row) => row.idCobro}
+            loading={false}
+            emptyMessage="Sin cobros."
+            caption="Cobros del cliente"
+          />
+        </Panel>
+        <Panel title="Carritos">
+          {data.carritos.length === 0 ? (
+            <p className={feedback.info}>Sin carritos.</p>
+          ) : (
+            <ul className="flex flex-col gap-2 text-sm">
+              {data.carritos.map((carrito) => (
+                <li key={carrito.idCarrito} className="rounded-xl bg-panel p-3">
+                  Carrito #{carrito.idCarrito} · {carrito.lineas} línea(s) ·{' '}
+                  {carrito.unidades} unidad(es) · {formatDateTime(carrito.fechaCreacion)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </div>
+    </>
+  )
+}

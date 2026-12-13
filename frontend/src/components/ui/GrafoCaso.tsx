@@ -1,45 +1,137 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  Background,
+  Controls,
+  ReactFlow,
+  type Edge,
+  type Node,
+} from '@xyflow/react'
+import ELK from 'elkjs/lib/elk.bundled.js'
+import '@xyflow/react/dist/style.css'
 import type { GrafoCaso as Grafo, GrafoNodo } from '../../api/types'
+import { formatDateTime } from '../../api/date'
 import { button } from '../../styles/ui'
 import { cx } from '../../styles/cx'
 
-const nivelDe = (nodo: GrafoNodo): number => {
-  if (nodo.tipo === 'interaccion') return 0
-  if (nodo.tipo === 'seguimiento') return 1
-  return 2
-}
-
 const colores: Record<GrafoNodo['tipo'], string> = {
-  interaccion: 'border-brick/50 bg-brick/10',
-  seguimiento: 'border-lego-blue/40 bg-lego-blue/10',
-  cambio_estado: 'border-lego-green/40 bg-lego-green/10',
+  interaccion: '#fde8e4',
+  seguimiento: '#e3eefc',
+  cambio_estado: '#e5f6ea',
 }
 
-const ANCHO = 190
-const ALTO = 72
+const elk = new ELK()
+
+const ANCHO = 210
+const ALTO = 84
+
+async function ubicar(
+  nodos: GrafoNodo[],
+  aristas: Grafo['aristas'],
+): Promise<Map<string, { x: number; y: number }>> {
+  const layout = await elk.layout({
+    id: 'raiz',
+    layoutOptions: {
+      'elk.algorithm': 'layered',
+      'elk.direction': 'RIGHT',
+      'elk.spacing.nodeNode': '40',
+      'elk.layered.spacing.nodeNodeBetweenLayers': '90',
+    },
+    children: nodos.map((nodo) => ({
+      id: nodo.id,
+      width: ANCHO,
+      height: ALTO,
+    })),
+    edges: aristas.map((arista) => ({
+      id: arista.id,
+      sources: [arista.origen],
+      targets: [arista.destino],
+    })),
+  });
+
+  return new Map(
+    (layout.children ?? []).map((hijo) => [
+      hijo.id,
+      { x: hijo.x ?? 0, y: hijo.y ?? 0 },
+    ]),
+  )
+}
 
 /**
- * Vista de solo lectura del caso (3A.2/3A.3): grafo horizontal y lista.
- * Sin dependencias externas: posiciones por nivel y líneas SVG.
+ * Vista de solo lectura del caso (3A.2/3A.3): grafo horizontal con React Flow
+ * y layout ELK, más una vista de lista/línea de tiempo.
  */
 export function GrafoCaso({ grafo }: { grafo: Grafo }) {
   const [vista, setVista] = useState<'grafo' | 'lista'>('grafo')
+  const [posiciones, setPosiciones] = useState<
+    Map<string, { x: number; y: number }>
+  >(new Map())
 
-  const niveles = new Map<number, GrafoNodo[]>()
-  for (const nodo of grafo.nodos) {
-    const nivel = nivelDe(nodo)
-    niveles.set(nivel, [...(niveles.get(nivel) ?? []), nodo])
-  }
-
-  const posiciones = new Map<string, { x: number; y: number }>()
-  for (const [nivel, nodos] of niveles) {
-    nodos.forEach((nodo, indice) => {
-      posiciones.set(nodo.id, { x: nivel * 230 + 12, y: indice * 100 + 12 })
+  useEffect(() => {
+    let vigente = true
+    void ubicar(grafo.nodos, grafo.aristas).then((mapa) => {
+      if (vigente) setPosiciones(mapa);
     })
-  }
+    return () => {
+      vigente = false
+    }
+  }, [grafo])
 
-  const filas = Math.max(...[...niveles.values()].map((nodos) => nodos.length), 1)
-  const columnas = Math.max(...niveles.keys(), 0) + 1
+  const nodos = useMemo<Node[]>(
+    () =>
+      grafo.nodos.map((nodo) => ({
+        id: nodo.id,
+        position: posiciones.get(nodo.id) ?? { x: 0, y: 0 },
+        data: {
+          label: (
+            <div className="text-left">
+              <p className="font-display text-xs font-semibold text-ink">
+                {nodo.etiqueta}
+              </p>
+              {nodo.detalle && (
+                <p className="mt-1 line-clamp-2 text-[10px] text-muted">
+                  {nodo.detalle}
+                </p>
+              )}
+              <p className="mt-1 text-[10px] text-muted">
+                {nodo.fecha ?? '—'}
+                {nodo.responsable ? ` · ${nodo.responsable}` : ''}
+              </p>
+            </div>
+          ),
+        },
+        style: {
+          width: ANCHO,
+          minHeight: ALTO,
+          background: colores[nodo.tipo],
+          border: '1px solid #d8d4cc',
+          borderRadius: 12,
+          padding: 8,
+        },
+      })),
+    [grafo, posiciones],
+  )
+
+  const aristas = useMemo<Edge[]>(
+    () =>
+      grafo.aristas.map((arista) => {
+        const destino = grafo.nodos.find((nodo) => nodo.id === arista.destino)
+        const etiqueta = destino
+          ? `${destino.fecha ? formatDateTime(destino.fecha) : ''}${
+              destino.responsable ? ` · ${destino.responsable}` : ''
+            }`
+          : ''
+        return {
+          id: arista.id,
+          source: arista.origen,
+          target: arista.destino,
+          label: etiqueta || undefined,
+          labelStyle: { fontSize: 10 },
+          labelBgStyle: { fill: '#f7f5f0' },
+          style: { stroke: '#c9c2b5', strokeWidth: 1.5 },
+        }
+      }),
+    [grafo],
+  )
 
   return (
     <div className="flex flex-col gap-3">
@@ -61,65 +153,11 @@ export function GrafoCaso({ grafo }: { grafo: Grafo }) {
       </div>
 
       {vista === 'grafo' ? (
-        <div
-          className="relative overflow-auto rounded-2xl bg-panel/60 p-2"
-          style={{ width: '100%', minHeight: filas * 100 + 24 }}
-        >
-          <div
-            className="relative"
-            style={{ width: columnas * 230 + 12, height: filas * 100 + 12 }}
-          >
-            <svg
-              className="absolute inset-0 h-full w-full"
-              aria-hidden="true"
-            >
-              {grafo.aristas.map((arista) => {
-                const origen = posiciones.get(arista.origen)
-                const destino = posiciones.get(arista.destino)
-                if (!origen || !destino) return null
-                const x1 = origen.x + ANCHO
-                const y1 = origen.y + ALTO / 2
-                const x2 = destino.x
-                const y2 = destino.y + ALTO / 2
-                return (
-                  <line
-                    key={arista.id}
-                    x1={x1}
-                    y1={y1}
-                    x2={x2}
-                    y2={y2}
-                    stroke="currentColor"
-                    className="text-panel-strong"
-                    strokeWidth={2}
-                  />
-                )
-              })}
-            </svg>
-            {grafo.nodos.map((nodo) => {
-              const posicion = posiciones.get(nodo.id)
-              if (!posicion) return null
-              return (
-                <article
-                  key={nodo.id}
-                  title={`${nodo.etiqueta}${nodo.fecha ? ` · ${nodo.fecha}` : ''}${
-                    nodo.responsable ? ` · responsable ${nodo.responsable}` : ''
-                  }`}
-                  className={cx(
-                    'absolute rounded-xl border p-2 text-xs shadow-sm',
-                    colores[nodo.tipo],
-                  )}
-                  style={{ left: posicion.x, top: posicion.y, width: ANCHO, minHeight: ALTO }}
-                >
-                  <p className="font-display font-semibold text-ink">{nodo.etiqueta}</p>
-                  {nodo.detalle && <p className="mt-1 line-clamp-2 text-muted">{nodo.detalle}</p>}
-                  <p className="mt-1 text-[10px] text-muted">
-                    {nodo.fecha ?? '—'}
-                    {nodo.responsable ? ` · ${nodo.responsable}` : ''}
-                  </p>
-                </article>
-              )
-            })}
-          </div>
+        <div className="h-[430px] overflow-hidden rounded-2xl border border-panel-strong bg-white">
+          <ReactFlow nodes={nodos} edges={aristas} fitView nodesDraggable={false}>
+            <Background />
+            <Controls showInteractive={false} />
+          </ReactFlow>
         </div>
       ) : (
         <ol className="flex flex-col gap-2">
