@@ -19,9 +19,25 @@ import { useNombres } from '../hooks/useNombres'
 import { button, feedback, form as formStyle, stat } from '../styles/ui'
 import { cx } from '../styles/cx'
 
+const CATEGORIA_LABEL: Record<string, string> = {
+  premium: 'Premium',
+  gold: 'Gold',
+  basico: 'Básico',
+}
+
 const columns: Column<SegmentoCliente>[] = [
   { key: 'id', header: 'ID', sortValue: (row) => row.idCliente, render: (row) => <span className="font-mono text-xs">{row.idCliente}</span> },
   { key: 'nombre', header: 'Cliente', sortValue: (row) => row.nombre, render: (row) => row.nombre || '—' },
+  {
+    key: 'categoria',
+    header: 'Categoría',
+    sortValue: (row) => row.categoriaComercial,
+    render: (row) => (
+      <span className="font-display text-xs font-bold">
+        {CATEGORIA_LABEL[row.categoriaComercial] ?? row.categoriaComercial}
+      </span>
+    ),
+  },
   {
     key: 'indice',
     header: 'Potencial',

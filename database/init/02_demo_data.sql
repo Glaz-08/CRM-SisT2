@@ -14,13 +14,17 @@ INSERT INTO crm.empleado_perfil (id_empleado, tipo) VALUES
 ON CONFLICT (id_empleado) DO NOTHING;
 
 INSERT INTO crm.interaccion_crm
-  (id_cliente, id_empleado, fecha, id_canal, id_tipo, id_resultado, detalle)
+  (id_cliente, id_empleado, fecha, id_canal, id_tipo, id_resultado, detalle,
+   id_estado, id_empleado_asignado)
 SELECT 1, 10, CURRENT_DATE, c.id_canal, t.id_tipo, r.id_resultado,
-       'Entrega detectada por tracking (demo)'
-FROM crm.canal c, crm.tipo_interaccion t, crm.resultado r
+       'Entrega detectada por tracking (demo)',
+       ei.id_estado, 8
+FROM crm.canal c, crm.tipo_interaccion t, crm.resultado r,
+     crm.estado_interaccion ei
 WHERE c.codigo = 'sistema'
   AND t.codigo = 'entrega'
   AND r.codigo = 'contactado'
+  AND ei.codigo = 'en_gestion'
   AND NOT EXISTS (SELECT 1 FROM crm.interaccion_crm WHERE id_cliente = 1);
 
 -- Seguimiento pendiente vencido: lo usa la tarea 2A.4 de la demo local.

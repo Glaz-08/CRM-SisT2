@@ -5,6 +5,8 @@ import {
   Accion,
   Canal,
   CategoriaInteraccion,
+  EstadoCliente,
+  EstadoInteraccion,
   EstadoSeguimiento,
   ReglaSeguimiento,
   Resultado,
@@ -20,6 +22,8 @@ export interface CatalogosResponse {
   resultados: Resultado[];
   acciones: Accion[];
   estadosSeguimiento: EstadoSeguimiento[];
+  estadosInteraccion: EstadoInteraccion[];
+  estadosCliente: EstadoCliente[];
   reglas: ReglaSeguimiento[];
 }
 
@@ -41,6 +45,10 @@ export class CatalogosService {
     private readonly acciones: Repository<Accion>,
     @InjectRepository(EstadoSeguimiento)
     private readonly estados: Repository<EstadoSeguimiento>,
+    @InjectRepository(EstadoInteraccion)
+    private readonly estadosInteraccion: Repository<EstadoInteraccion>,
+    @InjectRepository(EstadoCliente)
+    private readonly estadosCliente: Repository<EstadoCliente>,
     @InjectRepository(ReglaSeguimiento)
     private readonly reglas: Repository<ReglaSeguimiento>,
   ) {}
@@ -60,6 +68,8 @@ export class CatalogosService {
       resultados,
       acciones,
       estadosSeguimiento,
+      estadosInteraccion,
+      estadosCliente,
       reglas,
     ] = await Promise.all([
       this.tiposCliente.find({ order: { idTipoCliente: 'ASC' } }),
@@ -69,6 +79,8 @@ export class CatalogosService {
       this.resultados.find({ order: { idResultado: 'ASC' } }),
       this.acciones.find({ order: { idAccion: 'ASC' } }),
       this.estados.find({ order: { idEstado: 'ASC' } }),
+      this.estadosInteraccion.find({ order: { idEstado: 'ASC' } }),
+      this.estadosCliente.find({ order: { idEstado: 'ASC' } }),
       this.reglas.find({ order: { idRegla: 'ASC' } }),
     ]);
     return {
@@ -79,6 +91,8 @@ export class CatalogosService {
       resultados,
       acciones,
       estadosSeguimiento,
+      estadosInteraccion,
+      estadosCliente,
       reglas,
     };
   }

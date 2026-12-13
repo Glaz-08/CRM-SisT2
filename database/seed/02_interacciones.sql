@@ -8,10 +8,11 @@ BEGIN;
 -- 1. Interacciones.
 INSERT INTO crm.interaccion_crm
   (id_cliente, id_empleado, fecha, id_canal, id_tipo, id_resultado,
-   origen_tipo, origen_id, detalle)
+   origen_tipo, origen_id, detalle, id_estado, id_empleado_asignado)
 SELECT cl.id_cliente, v.id_empleado, CURRENT_DATE - v.dias,
        ca.id_canal, ti.id_tipo, re.id_resultado,
-       v.origen_tipo, v.origen_id, v.detalle
+       v.origen_tipo, v.origen_id, v.detalle,
+       ei.id_estado, v.id_empleado
 FROM (VALUES
   -- Ana Pérez
   ('40.000.001-8', 'whatsapp',          'whatsapp', 'interesado',       10, NULL::text, NULL::text, 8, 'Escribió por WhatsApp por la demora del pedido #50001; se envió el tracking.'),
@@ -48,6 +49,7 @@ JOIN master.cliente cl ON cl.rut = v.rut
 JOIN crm.tipo_interaccion ti ON ti.codigo = v.tipo
 JOIN crm.canal ca ON ca.codigo = v.canal
 LEFT JOIN crm.resultado re ON re.codigo = v.resultado
+JOIN crm.estado_interaccion ei ON ei.codigo = 'en_gestion'
 WHERE NOT EXISTS (
   SELECT 1 FROM crm.interaccion_crm x
   WHERE x.id_cliente = cl.id_cliente

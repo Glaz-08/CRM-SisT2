@@ -23,6 +23,12 @@ import { cx } from '../styles/cx'
 
 type SearchMode = 'id' | 'rut'
 
+const CATEGORIA_LABEL: Record<string, string> = {
+  premium: 'Premium',
+  gold: 'Gold',
+  basico: 'Básico',
+}
+
 const columns = (onView: (cliente: ClienteMaestro) => void): Column<ClienteMaestro>[] => [
   { key: 'id', header: 'ID', sortValue: (cliente) => cliente.idCliente, render: (cliente) => <span className="font-mono text-xs">{cliente.idCliente}</span> },
   { key: 'rut', header: 'RUT', sortValue: (cliente) => cliente.rut, render: (cliente) => cliente.rut || '—' },
@@ -78,7 +84,8 @@ function ClienteDetalle({
       <div className="mt-3 rounded-xl bg-panel p-3 text-sm">
         <p className="font-display font-semibold">
           Potencial {segmento.indicePotencial.toFixed(1)} · tramo {segmento.tramo}
-          {segmento.esPotencial ? ' ★' : ''}
+          {segmento.esPotencial ? ' ★' : ''} ·{' '}
+          {CATEGORIA_LABEL[segmento.categoriaComercial] ?? segmento.categoriaComercial}
         </p>
         <p className="mt-1 text-xs text-muted">
           Satisfacción {segmento.satisfaccion.replaceAll('_', ' ')} · Volumen {segmento.volumen} ·

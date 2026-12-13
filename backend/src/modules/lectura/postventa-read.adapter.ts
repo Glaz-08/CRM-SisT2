@@ -48,6 +48,24 @@ export interface PostventaReembolso {
   fechaSolicitud: string;
 }
 
+export interface PostventaDevolucion {
+  idDevolucion: number;
+  idReclamo: number;
+  idProducto: number;
+  cantidad: number;
+  fechaDevolucion: string;
+  motivo: string;
+  estadoReclamo: string;
+}
+
+export interface PostventaCambio {
+  idCambio: number;
+  idReclamo: number;
+  idProductoNuevo: number;
+  justificacion: string;
+  estadoReclamo: string;
+}
+
 /** Normaliza los estados de Postventa a un código estable. */
 export function normalizarEstadoReclamo(estado: string): EstadoReclamo {
   const limpio = estado
@@ -193,6 +211,50 @@ export class PostventaReadAdapter {
     }));
   }
 
+  async findDevolucionesByCliente(
+    idCliente: number,
+  ): Promise<PostventaDevolucion[]> {
+    const filas = await this.queryOpcional<Record<string, unknown>>(
+      `SELECT d.id_devolucion, d.id_reclamo, d.id_producto, d.cantidad,
+              d.fecha_devolucion, d.motivo, r.estado AS estado_reclamo
+         FROM postventa.devolucion d
+         JOIN postventa.reclamo r ON r.id_reclamo = d.id_reclamo
+        WHERE r.id_cliente = $1
+        ORDER BY d.fecha_devolucion DESC, d.id_devolucion DESC`,
+      [idCliente],
+    );
+
+    return filas.map((fila) => ({
+      idDevolucion: Number(fila.id_devolucion),
+      idReclamo: Number(fila.id_reclamo),
+      idProducto: Number(fila.id_producto),
+      cantidad: Number(fila.cantidad),
+      fechaDevolucion: String(fila.fecha_devolucion),
+      motivo: String(fila.motivo ?? ''),
+      estadoReclamo: String(fila.estado_reclamo ?? ''),
+    }));
+  }
+
+  async findCambiosByCliente(idCliente: number): Promise<PostventaCambio[]> {
+    const filas = await this.queryOpcional<Record<string, unknown>>(
+      `SELECT c.id_cambio, c.id_reclamo, c.id_producto_nuevo, c.justificacion,
+              r.estado AS estado_reclamo
+         FROM postventa.cambio_producto c
+         JOIN postventa.reclamo r ON r.id_reclamo = c.id_reclamo
+        WHERE r.id_cliente = $1
+        ORDER BY c.id_cambio DESC`,
+      [idCliente],
+    );
+
+    return filas.map((fila) => ({
+      idCambio: Number(fila.id_cambio),
+      idReclamo: Number(fila.id_reclamo),
+      idProductoNuevo: Number(fila.id_producto_nuevo),
+      justificacion: String(fila.justificacion ?? ''),
+      estadoReclamo: String(fila.estado_reclamo ?? ''),
+    }));
+  }
+
   private async query<T>(sql: string, params: unknown[] = []): Promise<T[]> {
     try {
       return await this.dataSource.query<T[]>(sql, params);
@@ -205,6 +267,23 @@ export class PostventaReadAdapter {
       throw new MaestroNoDisponibleError(
         'No se pudo leer los datos de Postventa',
       );
+    }
+  }
+
+  /** Lectura degradable: si la tabla no existe devuelve [] sin romper la ficha. */
+  private async queryOpcional<T>(
+    sql: string,
+    params: unknown[] = [],
+  ): Promise<T[]> {
+    try {
+      return await this.dataSource.query<T[]>(sql, params);
+    } catch (error) {
+      this.logger.warn(
+        `Dato opcional de Postventa no disponible: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return [];
     }
   }
 }

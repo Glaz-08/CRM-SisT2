@@ -25,6 +25,7 @@ import {
   mediana,
   parametrosDesde,
   umbralesDesde,
+  categoriaComercial,
   type MetricasCliente,
   type Parametros,
   type SegmentoCalculado,
@@ -637,31 +638,36 @@ export class SegmentacionService
       clientes.map((cliente) => [cliente.idCliente, cliente.nombre]),
     );
 
-    return filas.map((fila) => ({
-      idCliente: Number(fila.id_cliente),
-      nombre: nombres.get(Number(fila.id_cliente)) ?? '',
-      pedidos: Number(fila.pedidos),
-      unidades: Number(fila.unidades),
-      unidadesPorPedido: Number(fila.unidades_por_pedido),
-      ticketPromedio: Number(fila.ticket_promedio),
-      gastoTotal: Number(fila.gasto_total),
-      reclamos: Number(fila.reclamos),
-      tasaReclamos: Number(fila.tasa_reclamos),
-      entregasFallidas: Number(fila.entregas_fallidas),
-      diasRecompra:
-        fila.dias_recompra == null ? null : Number(fila.dias_recompra),
-      satisfaccion: String(fila.satisfaccion) as SegmentoCalculado['satisfaccion'],
-      volumen: String(fila.volumen) as SegmentoCalculado['volumen'],
-      frecuencia: String(fila.frecuencia) as SegmentoCalculado['frecuencia'],
-      poderAdquisitivo: String(
-        fila.poder_adquisitivo,
-      ) as SegmentoCalculado['poderAdquisitivo'],
-      vigencia: String(fila.vigencia) as SegmentoCalculado['vigencia'],
-      indicePotencial: Number(fila.indice_potencial),
-      tramo: String(fila.tramo) as SegmentoCalculado['tramo'],
-      esPotencial: Boolean(fila.es_potencial),
-      fechaCalculo: String(fila.fecha_calculo),
-    }));
+    return filas.map((fila) => {
+      const tramo = String(fila.tramo) as SegmentoCalculado['tramo'];
+      const esPotencial = Boolean(fila.es_potencial);
+      return {
+        idCliente: Number(fila.id_cliente),
+        nombre: nombres.get(Number(fila.id_cliente)) ?? '',
+        pedidos: Number(fila.pedidos),
+        unidades: Number(fila.unidades),
+        unidadesPorPedido: Number(fila.unidades_por_pedido),
+        ticketPromedio: Number(fila.ticket_promedio),
+        gastoTotal: Number(fila.gasto_total),
+        reclamos: Number(fila.reclamos),
+        tasaReclamos: Number(fila.tasa_reclamos),
+        entregasFallidas: Number(fila.entregas_fallidas),
+        diasRecompra:
+          fila.dias_recompra == null ? null : Number(fila.dias_recompra),
+        satisfaccion: String(fila.satisfaccion) as SegmentoCalculado['satisfaccion'],
+        volumen: String(fila.volumen) as SegmentoCalculado['volumen'],
+        frecuencia: String(fila.frecuencia) as SegmentoCalculado['frecuencia'],
+        poderAdquisitivo: String(
+          fila.poder_adquisitivo,
+        ) as SegmentoCalculado['poderAdquisitivo'],
+        vigencia: String(fila.vigencia) as SegmentoCalculado['vigencia'],
+        indicePotencial: Number(fila.indice_potencial),
+        tramo,
+        esPotencial,
+        categoriaComercial: categoriaComercial({ tramo, esPotencial }),
+        fechaCalculo: String(fila.fecha_calculo),
+      };
+    });
   }
 
   async getClientePromedio(): Promise<ClientePromedio> {

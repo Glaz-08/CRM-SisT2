@@ -75,6 +75,7 @@ const nombreCanal = (canales: Canal[], id: number): string =>
 
 const columns = (
   canales: Canal[],
+  estados: { idEstado: number; codigo: string; nombre: string }[],
   onView: (row: Interaccion) => void,
   clienteNombre: (id: number) => string,
   empleadoNombre: (id: number) => string,
@@ -87,8 +88,16 @@ const columns = (
   },
   { key: 'fecha', header: 'Fecha', className: 'whitespace-nowrap', sortValue: (row) => row.fecha, render: (row) => formatDate(row.fecha) },
   { key: 'cliente', header: 'Cliente', sortValue: (row) => clienteNombre(row.idCliente), render: (row) => clienteNombre(row.idCliente) },
-  { key: 'empleado', header: 'Responsable', sortValue: (row) => empleadoNombre(row.idEmpleado), render: (row) => empleadoNombre(row.idEmpleado) },
+  { key: 'empleado', header: 'Responsable', sortValue: (row) => empleadoNombre(row.idEmpleadoAsignado ?? row.idEmpleado), render: (row) => empleadoNombre(row.idEmpleadoAsignado ?? row.idEmpleado) },
   { key: 'canal', header: 'Canal', sortValue: (row) => nombreCanal(canales, row.idCanal), render: (row) => nombreCanal(canales, row.idCanal) },
+  {
+    key: 'estado',
+    header: 'Estado',
+    sortValue: (row) => estados.find((e) => e.idEstado === row.idEstado)?.nombre ?? '',
+    render: (row) => (
+      <StatusBadge estado={estados.find((e) => e.idEstado === row.idEstado)?.codigo ?? 'registrada'} />
+    ),
+  },
   {
     key: 'detalle',
     header: 'Detalle',
@@ -142,6 +151,7 @@ export function InteraccionesPage() {
   const tipos = catalogos.data?.tipos ?? []
   const resultados = catalogos.data?.resultados ?? []
   const categorias = catalogos.data?.categorias ?? []
+  const estadosInteraccion = catalogos.data?.estadosInteraccion ?? []
   const esAdmin =
     auth.user?.role?.toLowerCase() === 'administrador' ||
     auth.user?.role?.toLowerCase() === 'crm_admin' ||
@@ -293,6 +303,7 @@ export function InteraccionesPage() {
         <DataTable
           columns={columns(
             canales,
+            estadosInteraccion,
             (row) => void detail.run(row.idInteraccion),
             nombres.cliente,
             nombres.empleado,
@@ -479,12 +490,49 @@ function InteraccionDetail({
   clienteNombre: (id: number) => string
   empleadoNombre: (id: number) => string
 }) {
+  const auth = useAuth()
   const canales = catalogos?.canales ?? []
   const tipos = catalogos?.tipos ?? []
   const resultados = catalogos?.resultados ?? []
   const estados = catalogos?.estadosSeguimiento ?? []
+  const estadosInt = catalogos?.estadosInteraccion ?? []
+  const [empleadoId, setEmpleadoId] = useState('')
+
   const nombreEstado = (idEstado: number) =>
     estados.find((estado) => estado.idEstado === idEstado)?.codigo ?? 'pendiente'
+  const estadoActual =
+    estadosInt.find((estado) => estado.idEstado === interaccion.idEstado)?.codigo ??
+    'registrada'
+  const idEstado = (codigo: string) =>
+    estadosInt.find((estado) => estado.codigo === codigo)?.idEstado
+
+  const cambiar = useApiAction((nuevo: number) =>
+    endpoints.interacciones.updateEstado(interaccion.idInteraccion, nuevo),
+  )
+  const asignar = useApiAction((idEmpleado: number) =>
+    endpoints.interacciones.asignar(interaccion.idInteraccion, idEmpleado),
+  )
+  const historial = useApiResource(
+    () => endpoints.interacciones.historial(interaccion.idInteraccion),
+    [interaccion.idInteraccion],
+  )
+
+  const esAdmin =
+    auth.user?.role?.toLowerCase() === 'administrador' ||
+    auth.user?.role?.toLowerCase() === 'crm_admin' ||
+    (auth.user?.roles ?? []).some((rol) =>
+      ['administrador', 'crm_admin'].includes(rol.toLowerCase()),
+    )
+
+  const submitAsignar = async () => {
+    const idEmpleado = Number(empleadoId)
+    if (!Number.isInteger(idEmpleado) || idEmpleado < 1) return
+    const result = await asignar.run(idEmpleado)
+    if (result) {
+      setEmpleadoId('')
+      historial.reload()
+    }
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -495,7 +543,7 @@ function InteraccionDetail({
         </div>
         <div>
           <dt className="text-xs font-semibold text-muted">Responsable</dt>
-          <dd>{empleadoNombre(interaccion.idEmpleado)}</dd>
+          <dd>{empleadoNombre(interaccion.idEmpleadoAsignado ?? interaccion.idEmpleado)}</dd>
         </div>
         <div>
           <dt className="text-xs font-semibold text-muted">Fecha</dt>
@@ -508,6 +556,12 @@ function InteraccionDetail({
         <div>
           <dt className="text-xs font-semibold text-muted">Tipo</dt>
           <dd>{tipos.find((tipo) => tipo.idTipo === interaccion.idTipo)?.nombre ?? `Tipo ${interaccion.idTipo}`}</dd>
+        </div>
+        <div>
+          <dt className="text-xs font-semibold text-muted">Estado</dt>
+          <dd>
+            <StatusBadge estado={estadoActual} />
+          </dd>
         </div>
         {interaccion.idResultado != null && (
           <div>
@@ -523,6 +577,80 @@ function InteraccionDetail({
           <dd className="leading-relaxed">{interaccion.detalle}</dd>
         </div>
       </dl>
+
+      {auth.canWrite && estadoActual !== 'cerrada' && (
+        <div className="rounded-xl bg-panel p-3">
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {estadoActual === 'asignada' && idEstado('en_gestion') && (
+                <button
+                  type="button"
+                  className={button.primary}
+                  onClick={() => void cambiar.run(idEstado('en_gestion')!)}
+                >
+                  {cambiar.pending ? 'Guardando…' : 'En gestión'}
+                </button>
+              )}
+              {estadoActual === 'en_gestion' && idEstado('cerrada') && (
+                <button
+                  type="button"
+                  className={button.primary}
+                  onClick={() => void cambiar.run(idEstado('cerrada')!)}
+                >
+                  {cambiar.pending ? 'Guardando…' : 'Cerrar'}
+                </button>
+              )}
+              {estadoActual === 'registrada' && esAdmin && idEstado('cerrada') && (
+                <button
+                  type="button"
+                  className={button.secondary}
+                  onClick={() => void cambiar.run(idEstado('cerrada')!)}
+                >
+                  Cierre directo
+                </button>
+              )}
+            </div>
+            {['registrada', 'asignada', 'en_gestion'].includes(estadoActual) && (
+              <div className="flex flex-wrap items-end gap-2">
+                <EntityPicker
+                  id={`asignar-interaccion-${interaccion.idInteraccion}`}
+                  label="Asignar / reasignar"
+                  value={empleadoId ? Number(empleadoId) : null}
+                  onChange={(id) => setEmpleadoId(id ? String(id) : '')}
+                  fetchOptions={opcionesEmpleados}
+                />
+                <button
+                  type="button"
+                  className={button.secondary}
+                  disabled={asignar.pending || !empleadoId}
+                  onClick={() => void submitAsignar()}
+                >
+                  {asignar.pending ? 'Guardando…' : 'Asignar'}
+                </button>
+              </div>
+            )}
+            {cambiar.error && <ApiErrorMessage error={cambiar.error} />}
+            {asignar.error && <ApiErrorMessage error={asignar.error} />}
+          </div>
+        </div>
+      )}
+
+      {historial.data && historial.data.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <h3 className="font-display text-base font-semibold text-ink">Historial de estados</h3>
+          <ul className="flex flex-col gap-1 text-sm">
+            {historial.data.map((h) => (
+              <li key={h.idHist} className="flex flex-wrap items-center gap-2 text-muted">
+                <span className="font-mono text-xs">{formatDate(String(h.fecha).slice(0, 10))}</span>
+                <span>
+                  {h.estadoAnterior ?? '—'} → {h.estadoNuevo}
+                </span>
+                <span className="text-xs">· {h.responsable}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="flex flex-col gap-2">
         <h3 className="font-display text-base font-semibold text-ink">Seguimientos asociados</h3>

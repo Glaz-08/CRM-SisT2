@@ -31,6 +31,12 @@ export class CreateInteraccionDto {
   @Min(1)
   idEmpleado?: number;
 
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  idEmpleadoAsignado?: number;
+
   @IsDateOnly()
   @IsNotPastDate()
   fecha: string;

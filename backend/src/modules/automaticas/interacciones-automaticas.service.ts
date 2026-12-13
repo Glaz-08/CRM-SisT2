@@ -126,14 +126,20 @@ export class InteraccionesAutomaticasService {
         id_resultado: number | null;
         origen_tipo: string | null;
         origen_id: string | null;
+        id_estado: number;
+        id_empleado_asignado: number | null;
         detalle: string;
       }[]
     >(
       `INSERT INTO crm.interaccion_crm
-         (id_cliente, id_empleado, fecha, id_canal, id_tipo, origen_tipo, origen_id, detalle)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         (id_cliente, id_empleado, fecha, id_canal, id_tipo, origen_tipo,
+          origen_id, detalle, id_estado, id_empleado_asignado)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
+               (SELECT id_estado FROM crm.estado_interaccion WHERE codigo = 'asignada'),
+               $2)
        RETURNING id_interaccion, id_cliente, id_empleado, fecha, id_canal,
-                 id_tipo, id_resultado, origen_tipo, origen_id, detalle`,
+                 id_tipo, id_resultado, origen_tipo, origen_id, id_estado,
+                 id_empleado_asignado, detalle`,
       [
         datos.idCliente,
         idEmpleado,
@@ -188,6 +194,9 @@ export class InteraccionesAutomaticasService {
       idResultado: interaccion.id_resultado,
       origenTipo: interaccion.origen_tipo as Interaccion['origenTipo'],
       origenId: interaccion.origen_id,
+      idEstado: interaccion.id_estado,
+      idEmpleadoAsignado: interaccion.id_empleado_asignado,
+      fechaAsignacion: null,
       detalle: interaccion.detalle,
       seguimientos: [],
     };

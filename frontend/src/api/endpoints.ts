@@ -27,6 +27,7 @@ import type {
   HistorialPagina,
   IngestEventResponse,
   Interaccion,
+  InteraccionHistorial,
   ListInteraccionesFilters,
   ListSeguimientosFilters,
   KpisCrm,
@@ -47,9 +48,12 @@ import type {
   UpdateAccionDto,
   UpdateCanalDto,
   UpdateEstadoDto,
+  UpdateInteraccionEstadoDto,
+  AsignarInteraccionDto,
   UpdateResultadoDto,
   UpdateSeguimientoEstadoDto,
   UpdateTipoDto,
+  ClienteEstado,
 } from './types'
 
 /** IDs numéricos y RUT viajan en la ruta; se codifican porque el RUT trae puntos y guion. */
@@ -76,6 +80,8 @@ export const endpoints = {
       apiClient.post<ClienteMaestro>('/clientes', dto),
     ficha: (clienteId: number) =>
       apiClient.get<FichaCliente>(`/clientes/${id(clienteId)}/ficha`),
+    estado: (clienteId: number) =>
+      apiClient.get<ClienteEstado>(`/clientes/${id(clienteId)}/estado`),
   },
 
   catalogos: {
@@ -183,6 +189,24 @@ export const endpoints = {
       apiClient.get<Interaccion>(`/interacciones/${id(interaccionId)}`),
     create: (dto: CreateInteraccionDto) =>
       apiClient.post<Interaccion>('/interacciones', dto),
+    updateEstado: (interaccionId: number, idEstado: number) => {
+      const dto: UpdateInteraccionEstadoDto = { idEstado }
+      return apiClient.patch<Interaccion>(
+        `/interacciones/${id(interaccionId)}/estado`,
+        dto,
+      )
+    },
+    asignar: (interaccionId: number, idEmpleadoAsignado: number) => {
+      const dto: AsignarInteraccionDto = { idEmpleadoAsignado }
+      return apiClient.patch<Interaccion>(
+        `/interacciones/${id(interaccionId)}/asignacion`,
+        dto,
+      )
+    },
+    historial: (interaccionId: number) =>
+      apiClient.get<InteraccionHistorial[]>(
+        `/interacciones/${id(interaccionId)}/historial`,
+      ),
   },
 
   seguimientos: {

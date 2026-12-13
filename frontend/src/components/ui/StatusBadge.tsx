@@ -6,6 +6,14 @@ export const ESTADO_LABELS: Record<string, string> = {
   en_proceso: 'En proceso',
   completado: 'Completado',
   cancelado: 'Cancelado',
+  registrada: 'Registrada',
+  asignada: 'Asignada',
+  en_gestion: 'En gestión',
+  cerrada: 'Cerrada',
+  nuevo: 'Nuevo',
+  activo: 'Activo',
+  inactivo: 'Inactivo',
+  recuperado: 'Recuperado',
 }
 
 /** Badge con el color y la etiqueta en español de cada estado de seguimiento. */

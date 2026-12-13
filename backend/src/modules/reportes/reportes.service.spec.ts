@@ -59,6 +59,13 @@ describe('ReportesService', () => {
     expect(kpis.clientesPorSegmento).toEqual([{ tramo: 'alto', total: 1 }]);
     expect(kpis.clientesPotenciales).toBe(1);
     expect(kpis.clientesReactivados).toBe(3);
+    expect(kpis.ltvPromedio).toBeNull();
+    expect(kpis.tasaRecompra).toEqual({
+      numerador: 0,
+      denominador: 0,
+      porcentaje: null,
+    });
+    expect(kpis.ventasPorCategoria).toEqual([]);
   });
 
   it('devuelve null cuando no hay seguimientos completados', async () => {

@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, EntityManager, Repository } from 'typeorm';
 import type { EventEnvelope } from '../../common/contracts/events/event-envelope.dto';
 import { EVENT_PUBLISHER } from '../../common/ports/event-publisher.port';
 import type { EventPublisherPort } from '../../common/ports/event-publisher.port';
@@ -74,10 +74,15 @@ export class SeguimientosService {
           detalleAccion: dto.detalleAccion ?? null,
           prioridad: dto.prioridad ?? 'media',
           fechaVencimiento: dto.fechaVencimiento ?? null,
-          idEmpleadoAsignado: dto.idEmpleadoAsignado ?? null,
+          // Hereda el responsable de la interacción si no se indica uno.
+          idEmpleadoAsignado:
+            dto.idEmpleadoAsignado ?? interaccion.idEmpleadoAsignado ?? null,
           idInteraccionOrigen: dto.idInteraccionOrigen ?? null,
         }),
       );
+
+      // La interacción pasa a "en gestión" al tener un seguimiento.
+      await this.moverInteraccionAEnGestion(manager, interaccion);
 
       await this.historialService.registrar(
         {
@@ -200,6 +205,21 @@ export class SeguimientosService {
         throw new NotFoundException(`Seguimiento ${id} no encontrado`);
       }
 
+      // Los estados terminales no admiten cambios posteriores.
+      const [estadoActual] = await manager.query<{ codigo: string }[]>(
+        `SELECT codigo FROM crm.estado_seguimiento WHERE id_estado = $1`,
+        [seguimiento.idEstado],
+      );
+      if (
+        estadoActual &&
+        ['completado', 'cancelado'].includes(estadoActual.codigo) &&
+        seguimiento.idEstado !== dto.idEstado
+      ) {
+        throw new BadRequestException(
+          `El seguimiento ya está ${estadoActual.codigo}: no admite más cambios`,
+        );
+      }
+
       if (seguimiento.idEstado === dto.idEstado) {
         return seguimiento;
       }
@@ -214,6 +234,11 @@ export class SeguimientosService {
       const estadoNuevo = await manager
         .getRepository(EstadoSeguimiento)
         .findOneBy({ idEstado: dto.idEstado });
+
+      // Al entrar en proceso, la interacción de origen pasa a "en gestión".
+      if (estadoNuevo?.codigo === 'en_proceso' && seguimiento.interaccion) {
+        await this.moverInteraccionAEnGestion(manager, seguimiento.interaccion);
+      }
 
       // 2A.2: completar con resultado encadena la siguiente regla.
       if (
@@ -255,11 +280,46 @@ export class SeguimientosService {
   }
 
   /**
+   * Pasa la interacción de origen a "en gestión" cuando recibe un seguimiento.
+   * Se limita a registrada/asignada y escribe el historial de estado.
+   */
+  private async moverInteraccionAEnGestion(
+    manager: EntityManager,
+    interaccion: Interaccion,
+  ): Promise<void> {
+    const estados = await manager.query<{ id_estado: number; codigo: string }[]>(
+      `SELECT id_estado, codigo
+         FROM crm.estado_interaccion
+        WHERE codigo IN ('registrada', 'asignada', 'en_gestion')`,
+    );
+    const porCodigo = new Map(
+      estados.map((fila) => [fila.codigo, Number(fila.id_estado)]),
+    );
+    const actualCodigo =
+      estados.find((fila) => Number(fila.id_estado) === interaccion.idEstado)
+        ?.codigo ?? '';
+    if (actualCodigo === 'en_gestion' || actualCodigo === 'cerrada') return;
+    if (!['registrada', 'asignada'].includes(actualCodigo)) return;
+
+    const idNuevo = porCodigo.get('en_gestion');
+    if (idNuevo == null) return;
+    const idAnterior = interaccion.idEstado;
+    await manager
+      .getRepository(Interaccion)
+      .update(interaccion.idInteraccion, { idEstado: idNuevo });
+    await manager.query(
+      `INSERT INTO crm.interaccion_estado_hist
+         (id_interaccion, id_estado_anterior, id_estado_nuevo, responsable)
+       VALUES ($1, $2, $3, $4)`,
+      [interaccion.idInteraccion, idAnterior, idNuevo, 'Sistema'],
+    );
+  }
+
+  /**
    * Publica el evento después del commit.
    * Un fallo de entrega se registra pero no revierte el seguimiento ya guardado.
    */
-  private async publishSeguimientoCreado(
-    seguimiento: Seguimiento,
+  private async publishSeguimientoCreado(    seguimiento: Seguimiento,
     interaccion: Interaccion,
   ): Promise<void> {
     const event = buildSeguimientoCreadoEvent(seguimiento, interaccion);

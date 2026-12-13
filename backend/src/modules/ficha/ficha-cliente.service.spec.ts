@@ -3,6 +3,7 @@ import { EcommerceReadAdapter } from '../lectura/ecommerce-read.adapter';
 import { FinanzasReadAdapter } from '../lectura/finanzas-read.adapter';
 import { PostventaReadAdapter } from '../lectura/postventa-read.adapter';
 import { LogisticaService } from '../logistica/logistica.service';
+import { DataSource } from 'typeorm';
 import { FichaClienteService } from './ficha-cliente.service';
 
 const pedido = (idPedido: number, montoTotal: number) => ({
@@ -56,6 +57,8 @@ function makeService(opciones: { trackingFalla?: boolean } = {}) {
     findReembolsosByCliente: jest
       .fn()
       .mockResolvedValue([{ idReembolso: 1, montoReembolsado: 200 }]),
+    findDevolucionesByCliente: jest.fn().mockResolvedValue([]),
+    findCambiosByCliente: jest.fn().mockResolvedValue([]),
   };
   const finanzas = {
     findCobrosByCliente: jest.fn().mockResolvedValue([{ idCobro: 1 }]),
@@ -65,6 +68,7 @@ function makeService(opciones: { trackingFalla?: boolean } = {}) {
       ? jest.fn().mockRejectedValue(new Error('sin tracking'))
       : jest.fn().mockResolvedValue({ disponible: true, guias: [guia] }),
   };
+  const dataSource = { query: jest.fn().mockResolvedValue([]) };
 
   return new FichaClienteService(
     maestros as unknown as MaestrosService,
@@ -72,6 +76,7 @@ function makeService(opciones: { trackingFalla?: boolean } = {}) {
     postventa as unknown as PostventaReadAdapter,
     finanzas as unknown as FinanzasReadAdapter,
     logistica as unknown as LogisticaService,
+    dataSource as unknown as DataSource,
   );
 }
 
@@ -94,6 +99,8 @@ describe('FichaClienteService', () => {
       totalReembolsado: 200,
       cobrosRegistrados: 1,
       carritosAbiertos: 1,
+      totalDevuelto: 0,
+      totalCambios: 0,
     });
   });
 

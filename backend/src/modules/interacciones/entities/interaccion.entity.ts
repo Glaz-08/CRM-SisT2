@@ -34,6 +34,15 @@ export class Interaccion {
   @Column({ name: 'origen_id', type: 'text', nullable: true })
   origenId: string | null;
 
+  @Column({ name: 'id_estado', type: 'integer' })
+  idEstado: number;
+
+  @Column({ name: 'id_empleado_asignado', type: 'integer', nullable: true })
+  idEmpleadoAsignado: number | null;
+
+  @Column({ name: 'fecha_asignacion', type: 'timestamptz', nullable: true })
+  fechaAsignacion: Date | null;
+
   @Column({ type: 'text' })
   detalle: string;
 

@@ -48,9 +48,22 @@ export interface Interaccion {
   idResultado: number | null
   origenTipo: 'pedido' | 'reclamo' | 'guia' | null
   origenId: string | null
+  idEstado: number
+  idEmpleadoAsignado: number | null
+  fechaAsignacion: string | null
   detalle: string
   seguimientos?: Seguimiento[]
 }
+
+/** Estados del ciclo de vida de la interacción (`crm.estado_interaccion`). */
+export const ESTADOS_INTERACCION = [
+  'registrada',
+  'asignada',
+  'en_gestion',
+  'cerrada',
+] as const
+
+export type EstadoInteraccion = (typeof ESTADOS_INTERACCION)[number]
 
 /** Tarea derivada de una interacción (`SEGUIMIENTO_CRM`); `interaccion` viene poblada en el detalle. */
 export interface Seguimiento {
@@ -121,6 +134,21 @@ export interface EstadoSeguimientoCatalogo {
   codigo: string
   nombre: string
   esTerminal: boolean
+  activo: boolean
+}
+
+export interface EstadoInteraccionCatalogo {
+  idEstado: number
+  codigo: string
+  nombre: string
+  esTerminal: boolean
+  activo: boolean
+}
+
+export interface EstadoClienteCatalogo {
+  idEstado: number
+  codigo: string
+  nombre: string
   activo: boolean
 }
 
@@ -224,6 +252,8 @@ export interface CatalogosListado {
   resultados: Resultado[]
   acciones: Accion[]
   estadosSeguimiento: EstadoSeguimientoCatalogo[]
+  estadosInteraccion: EstadoInteraccionCatalogo[]
+  estadosCliente: EstadoClienteCatalogo[]
   reglas: ReglaSeguimiento[]
 }
 
@@ -291,6 +321,8 @@ export interface CreateInteraccionDto {
   idCliente: number
   /** Opcional: con AUTH_ENABLED el backend usa employeeId del JWT. */
   idEmpleado?: number
+  /** Responsable asignado; si se omite, el backend lo asigna automáticamente. */
+  idEmpleadoAsignado?: number
   fecha: string
   idCanal: number
   idTipo: number
@@ -298,6 +330,25 @@ export interface CreateInteraccionDto {
   origenTipo?: 'pedido' | 'reclamo' | 'guia'
   origenId?: string
   detalle: string
+}
+
+export interface UpdateInteraccionEstadoDto {
+  idEstado: number
+}
+
+export interface AsignarInteraccionDto {
+  idEmpleadoAsignado: number
+}
+
+/** Cambio de estado de una interacción (sprint final). */
+export interface InteraccionHistorial {
+  idHist: number
+  idEstadoAnterior: number | null
+  estadoAnterior: string | null
+  idEstadoNuevo: number
+  estadoNuevo: string
+  fecha: string
+  responsable: string
 }
 
 /** Body de `POST /api/seguimientos`; la interacción referenciada debe existir. */
@@ -402,6 +453,24 @@ export interface PostventaReembolso {
   fechaSolicitud: string
 }
 
+export interface PostventaDevolucion {
+  idDevolucion: number
+  idReclamo: number
+  idProducto: number
+  cantidad: number
+  fechaDevolucion: string
+  motivo: string
+  estadoReclamo: string
+}
+
+export interface PostventaCambio {
+  idCambio: number
+  idReclamo: number
+  idProductoNuevo: number
+  justificacion: string
+  estadoReclamo: string
+}
+
 export interface CobroEcommerce {
   idCobro: number
   idSolicitud: number
@@ -419,6 +488,44 @@ export interface PedidoAgrupado {
   guias: LogisticaGuiaTracking[]
 }
 
+export interface FichaInteraccion {
+  idInteraccion: number
+  fecha: string
+  estado: string
+  tipo: string
+  detalle: string
+  idEmpleadoAsignado: number | null
+}
+
+export interface FichaSeguimiento {
+  idSeguimientoCrm: number
+  idInteraccion: number
+  fechaProgramada: string
+  accionRequerida: string
+  estado: string
+  idEmpleadoAsignado: number | null
+}
+
+export type Evento360Tipo =
+  | 'compra'
+  | 'envio'
+  | 'reclamo'
+  | 'cambio'
+  | 'devolucion'
+  | 'reembolso'
+  | 'cobro'
+  | 'interaccion'
+  | 'seguimiento'
+
+export interface Evento360 {
+  fecha: string | null
+  tipo: Evento360Tipo
+  origen: 'CRM' | 'E-Commerce' | 'Postventa' | 'Logística' | 'Finanzas'
+  estado: string
+  detalle: string
+  idOrigen: string
+}
+
 export interface FichaCliente {
   cliente: ClienteMaestro
   pedidos: PedidoAgrupado[]
@@ -426,7 +533,12 @@ export interface FichaCliente {
   carritos: EcomCarrito[]
   reclamos: PostventaReclamo[]
   reembolsos: PostventaReembolso[]
+  devoluciones: PostventaDevolucion[]
+  cambios: PostventaCambio[]
   cobros: CobroEcommerce[]
+  interacciones: FichaInteraccion[]
+  seguimientos: FichaSeguimiento[]
+  historial: Evento360[]
   resumen: {
     totalPedidos: number
     totalGastado: number
@@ -434,6 +546,8 @@ export interface FichaCliente {
     totalReembolsado: number
     cobrosRegistrados: number
     carritosAbiertos: number
+    totalDevuelto: number
+    totalCambios: number
   }
 }
 
@@ -505,6 +619,7 @@ export interface SegmentoCliente {
   indicePotencial: number
   tramo: 'alto' | 'medio' | 'bajo'
   esPotencial: boolean
+  categoriaComercial: 'premium' | 'gold' | 'basico'
   fechaCalculo: string
 }
 
@@ -599,6 +714,32 @@ export interface KpisCrm {
   clientesPorSegmento: { tramo: string; total: number }[]
   clientesPotenciales: number
   clientesReactivados: number
+  ltvPromedio: number | null
+  ticketPromedioGlobal: number | null
+  tasaRecompra: IndicadorPorcentaje
+  tasaChurn: IndicadorPorcentaje
+  clientesRecuperados: number
+  ventasPorCategoria: { categoria: string; total: number }[]
+  clientesPorCategoria: { categoria: string; total: number }[]
+  ventasPorTipoCliente: { tipo: string; total: number }[]
+  cotizacionesPorEstado: { estado: string; total: number }[]
+  clientesPorEstadoCicloVida: { estado: string; total: number }[]
+  tasaDevolucion: number | null
+  tasaCambio: number | null
+}
+
+/** Estado persistido del ciclo de vida del cliente (sprint final). */
+export interface ClienteEstado {
+  estado: 'nuevo' | 'activo' | 'inactivo' | 'recuperado' | null
+  fechaCambio: string | null
+  fechaUltimaCompra: string | null
+  historial: {
+    estadoAnterior: string | null
+    estadoNuevo: string
+    fecha: string
+    responsable: string
+    motivo: string | null
+  }[]
 }
 
 export interface HealthResponse {

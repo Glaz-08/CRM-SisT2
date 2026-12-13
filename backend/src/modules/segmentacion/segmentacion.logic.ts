@@ -6,6 +6,7 @@ export type SatisfaccionNivel =
   | 'Sin datos';
 export type Vigencia = 'Sin compras' | 'Nuevo' | 'Activo' | 'Inactivo';
 export type Tramo = 'alto' | 'medio' | 'bajo';
+export type CategoriaComercial = 'premium' | 'gold' | 'basico';
 export type ModoUmbral = 'FIJO' | 'PERCENTIL';
 
 export interface Parametros {
@@ -75,6 +76,7 @@ export interface SegmentoCalculado {
   indicePotencial: number;
   tramo: Tramo;
   esPotencial: boolean;
+  categoriaComercial: CategoriaComercial;
 }
 
 const num = (valor: unknown, porDefecto: number): number =>
@@ -349,6 +351,15 @@ export function tramoPotencial(indice: number, p: Parametros): Tramo {
   return 'bajo';
 }
 
+/** Categoría comercial: el tramo de potencial, respetando el bloqueo. */
+export function categoriaComercial(
+  segmento: Pick<SegmentoCalculado, 'tramo' | 'esPotencial'>,
+): CategoriaComercial {
+  if (segmento.esPotencial && segmento.tramo === 'alto') return 'premium';
+  if (segmento.esPotencial && segmento.tramo === 'medio') return 'gold';
+  return 'basico';
+}
+
 export function mediana(valores: number[]): number {
   if (valores.length === 0) return 0;
   const ordenados = [...valores].sort((a, b) => a - b);
@@ -386,5 +397,9 @@ export function calcularSegmento(
     tramo: tramoPotencial(indice, p),
     // Potencial = tramo medio o alto; el bloqueo anula a los insatisfechos.
     esPotencial: indice >= p.umbralPotencialMedio && !bloqueado,
+    categoriaComercial: categoriaComercial({
+      tramo: tramoPotencial(indice, p),
+      esPotencial: indice >= p.umbralPotencialMedio && !bloqueado,
+    }),
   };
 }
