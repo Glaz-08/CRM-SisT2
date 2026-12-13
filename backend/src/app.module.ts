@@ -6,6 +6,7 @@ import { AuthModule } from './auth/auth.module';
 import { databaseConfig } from './config/database.config';
 import { HealthDbModule } from './health/health-db.module';
 import { HealthModule } from './health/health.module';
+import { CatalogosModule } from './modules/catalogos/catalogos.module';
 import { ClientesModule } from './modules/clientes/clientes.module';
 import { EmpleadosModule } from './modules/empleados/empleados.module';
 import { HistorialModule } from './modules/historial/historial.module';
@@ -31,6 +32,7 @@ import { SeguimientosModule } from './modules/seguimientos/seguimientos.module';
     AuthModule,
     HealthModule,
     HealthDbModule,
+    CatalogosModule,
     ClientesModule,
     EmpleadosModule,
     InteraccionesModule,

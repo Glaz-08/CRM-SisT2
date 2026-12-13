@@ -1,0 +1,65 @@
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import {
+  Accion,
+  Canal,
+  CategoriaInteraccion,
+  EstadoSeguimiento,
+  ReglaSeguimiento,
+  Resultado,
+  TipoInteraccion,
+} from './entities/catalogos.entity';
+
+export interface CatalogosResponse {
+  categorias: CategoriaInteraccion[];
+  tipos: TipoInteraccion[];
+  canales: Canal[];
+  resultados: Resultado[];
+  acciones: Accion[];
+  estadosSeguimiento: EstadoSeguimiento[];
+  reglas: ReglaSeguimiento[];
+}
+
+/** Catálogos tipificados que alimentan los formularios del CRM. */
+@Injectable()
+export class CatalogosService {
+  constructor(
+    @InjectRepository(CategoriaInteraccion)
+    private readonly categorias: Repository<CategoriaInteraccion>,
+    @InjectRepository(TipoInteraccion)
+    private readonly tipos: Repository<TipoInteraccion>,
+    @InjectRepository(Canal)
+    private readonly canales: Repository<Canal>,
+    @InjectRepository(Resultado)
+    private readonly resultados: Repository<Resultado>,
+    @InjectRepository(Accion)
+    private readonly acciones: Repository<Accion>,
+    @InjectRepository(EstadoSeguimiento)
+    private readonly estados: Repository<EstadoSeguimiento>,
+    @InjectRepository(ReglaSeguimiento)
+    private readonly reglas: Repository<ReglaSeguimiento>,
+  ) {}
+
+  async findAll(): Promise<CatalogosResponse> {
+    const [categorias, tipos, canales, resultados, acciones, estadosSeguimiento, reglas] =
+      await Promise.all([
+        this.categorias.find({ order: { idCategoria: 'ASC' } }),
+        this.tipos.find({ order: { idTipo: 'ASC' } }),
+        this.canales.find({ order: { idCanal: 'ASC' } }),
+        this.resultados.find({ order: { idResultado: 'ASC' } }),
+        this.acciones.find({ order: { idAccion: 'ASC' } }),
+        this.estados.find({ order: { idEstado: 'ASC' } }),
+        this.reglas.find({ order: { idRegla: 'ASC' } }),
+      ]);
+    return {
+      categorias,
+      tipos,
+      canales,
+      resultados,
+      acciones,
+      estadosSeguimiento,
+      reglas,
+    };
+  }
+}
