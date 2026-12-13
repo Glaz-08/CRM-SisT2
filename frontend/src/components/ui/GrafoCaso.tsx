@@ -26,6 +26,16 @@ const elk = new ELK()
 const ANCHO = 250
 const ALTO = 104
 
+/** Posición lineal de respaldo si ELK no devuelve todos los nodos. */
+function lineaSimple(nodos: GrafoNodo[]): Map<string, { x: number; y: number }> {
+  return new Map(
+    nodos.map((nodo, indice) => [
+      nodo.id,
+      { x: indice * (ANCHO + 60), y: 0 },
+    ]),
+  )
+}
+
 /** Códigos del backend (`pago_pendiente`, `en_proceso`) a texto legible. */
 function humanizar(texto: string): string {
   return texto
@@ -96,20 +106,14 @@ export function GrafoCaso({ grafo }: { grafo: Grafo }) {
     setPosiciones(new Map())
     void ubicar(grafo.nodos, grafo.aristas)
       .then((mapa) => {
-        if (vigente) setPosiciones(mapa)
+        if (!vigente) return
+        setPosiciones(
+          mapa.size === grafo.nodos.length ? mapa : lineaSimple(grafo.nodos),
+        )
       })
       .catch(() => {
         // Si ELK falla (por ejemplo, un ciclo), se usa una línea simple.
-        if (vigente) {
-          setPosiciones(
-            new Map(
-              grafo.nodos.map((nodo, indice) => [
-                nodo.id,
-                { x: indice * (ANCHO + 60), y: 0 },
-              ]),
-            ),
-          )
-        }
+        if (vigente) setPosiciones(lineaSimple(grafo.nodos))
       })
     return () => {
       vigente = false
