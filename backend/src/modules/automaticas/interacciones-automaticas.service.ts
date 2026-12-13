@@ -152,6 +152,8 @@ export class InteraccionesAutomaticasService {
         idCliente: datos.idCliente,
         fecha,
         tipoEvento: `interaccion_${datos.tipo}`,
+        origen: this.origenDe(datos),
+        origenId: datos.origenId,
         descripcion: datos.detalle,
       },
       manager,
@@ -189,5 +191,17 @@ export class InteraccionesAutomaticasService {
       detalle: interaccion.detalle,
       seguimientos: [],
     };
+  }
+
+  private origenDe(
+    datos: DatosInteraccionAutomatica,
+  ): 'CRM' | 'E-Commerce' | 'Postventa' | 'Logística' {
+    if (datos.tipo.startsWith('reclamo') || datos.origenTipo === 'reclamo') {
+      return 'Postventa';
+    }
+    if (datos.tipo.startsWith('entrega') || datos.origenTipo === 'guia') {
+      return 'Logística';
+    }
+    return 'E-Commerce';
   }
 }

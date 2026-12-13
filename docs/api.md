@@ -50,6 +50,25 @@ Si el maestro no está configurado o falla, responde `503`.
   transacción. E-Commerce valida esa misma credencial sin cambios.
 - Requiere permiso de escritura (`agente`).
 
+### `GET /clientes/:id/ficha`
+
+Vista 360° de solo lectura (tareas 2C.3/2C.4). Compone E-Commerce,
+Postventa, Finanzas y tracking de Logística, agrupando envíos por pedido:
+
+```json
+{
+  "cliente": { "idCliente": 1, "rut": "...", "idTipoCliente": 1, "fechaRegistro": "2026-01-01" },
+  "pedidos": [{ "idPedido": "16", "pedido": { "...": "..." }, "guias": [] }],
+  "guiasSinPedido": [],
+  "carritos": [], "reclamos": [], "reembolsos": [], "cobros": [],
+  "resumen": { "totalPedidos": 1, "totalGastado": 19990, "reclamosAbiertos": 0,
+               "totalReembolsado": 0, "cobrosRegistrados": 1, "carritosAbiertos": 0 }
+}
+```
+
+Acepta `agente`, `consulta` y el propio cliente. Si una fuente falla, el
+tracking se devuelve vacío y el resto de la ficha sigue disponible.
+
 ## Catálogos
 
 ### `GET /catalogos`
@@ -209,9 +228,18 @@ Si el estado no cambia, no se escribe historial. Si cambia, se inserta en
 | Método | Ruta | Uso |
 |---|---|---|
 | GET | `/historial` | Historial global para el landing |
-| GET | `/historial/cliente/:idCliente` | Historial de un cliente |
+| GET | `/historial/cliente/:idCliente` | Historial de un cliente con filtros |
 
-Orden: fecha descendente y luego ID descendente.
+Filtros opcionales de `GET /historial/cliente/:idCliente` (tarea 2C.4):
+
+| Parámetro | Valores | Uso |
+|---|---|---|
+| `origen` | `CRM`, `E-Commerce`, `Postventa`, `Logística` | Módulo que originó el evento |
+| `tipoEvento` | texto | `interaccion_reclamo_creado`, `seguimiento_creado`, etc. |
+| `idPedido` | entero | Agrupa/filtra por `origen_id` |
+| `desde`, `hasta` | `YYYY-MM-DD` | Rango de fechas |
+
+Cada fila trae `origen` y `origenId`. Orden: fecha descendente y luego ID descendente.
 
 ## Reportes
 

@@ -4,6 +4,10 @@ export interface ClienteMaestro {
   rut: string;
   nombre: string;
   email: string | null;
+  /** Catálogo `crm.tipo_cliente`; opcional en adaptadores sin ese dato. */
+  idTipoCliente?: number | null;
+  /** Alta del cliente; para los históricos, fecha de su primer pedido. */
+  fechaRegistro?: string | null;
 }
 
 /** Subconjunto del maestro de empleados que el CRM necesita para validar identidad. */

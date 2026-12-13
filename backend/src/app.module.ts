@@ -10,6 +10,7 @@ import { HealthModule } from './health/health.module';
 import { CatalogosModule } from './modules/catalogos/catalogos.module';
 import { ClientesModule } from './modules/clientes/clientes.module';
 import { EmpleadosModule } from './modules/empleados/empleados.module';
+import { FichaModule } from './modules/ficha/ficha.module';
 import { HistorialModule } from './modules/historial/historial.module';
 import { IntegracionModule } from './modules/integracion/integracion.module';
 import { InteraccionesModule } from './modules/interacciones/interacciones.module';
@@ -38,6 +39,7 @@ import { SeguimientosModule } from './modules/seguimientos/seguimientos.module';
     CatalogosModule,
     ClientesModule,
     EmpleadosModule,
+    FichaModule,
     LecturaModule,
     InteraccionesModule,
     SeguimientosModule,

@@ -111,6 +111,8 @@ export class SeguimientosVencidosService
               fila.prioridad === 'alta'
                 ? 'seguimiento_escalado'
                 : 'seguimiento_vencido',
+            origen: 'CRM',
+            origenId: String(fila.id),
             descripcion:
               fila.prioridad === 'alta'
                 ? `El seguimiento #${fila.id} venció y se escaló al supervisor`

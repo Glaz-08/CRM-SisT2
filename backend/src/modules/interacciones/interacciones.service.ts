@@ -76,6 +76,8 @@ export class InteraccionesService {
           idCliente: interaccion.idCliente,
           fecha: interaccion.fecha,
           tipoEvento: 'contacto_comercial',
+          origen: 'CRM',
+          origenId: String(interaccion.idInteraccion),
           descripcion: `Se registró la interacción #${interaccion.idInteraccion} (canal ${interaccion.idCanal}): ${interaccion.detalle}`,
         },
         manager,

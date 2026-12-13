@@ -182,6 +182,8 @@ externo.
 | `fecha` | date | no | default `CURRENT_DATE` | Fecha del evento |
 | `tipo_evento` | text | no | `btrim(tipo_evento) <> ''` | Tipo de evento |
 | `descripcion` | text | no | `btrim(descripcion) <> ''` | Texto legible |
+| `origen` | text | sí | `CRM`, `E-Commerce`, `Postventa`, `Logística` | Módulo de origen |
+| `origen_id` | text | sí | — | Pedido/reclamo/guía para agrupar |
 
 Tipos de evento generados por el CRM:
 

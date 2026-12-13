@@ -51,6 +51,8 @@ describe('IntegracionService', () => {
         idCliente: 1,
         fecha: '2026-10-25',
         tipoEvento: 'cliente_actualizado',
+        origen: 'Postventa',
+        origenId: '11.111.111-1',
         descripcion:
           'Actualización de datos del cliente (email); RUT 11.111.111-1',
       },

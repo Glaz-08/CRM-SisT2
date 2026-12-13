@@ -11,6 +11,8 @@ interface ClienteMaestroRow {
   rut: string | null;
   nombre: string | null;
   correo: string | null;
+  id_tipo_cliente: number | string | null;
+  fecha_registro: string | null;
 }
 
 /**
@@ -39,6 +41,9 @@ export class DbClienteMaestroAdapter implements ClienteMaestroPort {
       rut: row.rut ?? '',
       nombre: row.nombre ?? '',
       email: row.correo ?? null,
+      idTipoCliente:
+        row.id_tipo_cliente == null ? null : Number(row.id_tipo_cliente),
+      fechaRegistro: row.fecha_registro ?? null,
     };
   }
 
@@ -66,7 +71,7 @@ export class DbClienteMaestroAdapter implements ClienteMaestroPort {
 
   async findAll(): Promise<ClienteMaestro[]> {
     const rows = await this.query<ClienteMaestroRow>(`
-      SELECT id_cliente, rut, nombre, correo
+      SELECT id_cliente, rut, nombre, correo, id_tipo_cliente, fecha_registro
       FROM "master"."cliente"
       ORDER BY id_cliente
     `);
@@ -79,7 +84,7 @@ export class DbClienteMaestroAdapter implements ClienteMaestroPort {
   async findById(id: number): Promise<ClienteMaestro | null> {
     const rows = await this.query<ClienteMaestroRow>(
       `
-        SELECT id_cliente, rut, nombre, correo
+        SELECT id_cliente, rut, nombre, correo, id_tipo_cliente, fecha_registro
         FROM "master"."cliente"
         WHERE id_cliente = $1
         LIMIT 1
@@ -100,7 +105,7 @@ export class DbClienteMaestroAdapter implements ClienteMaestroPort {
 
     const rows = await this.query<ClienteMaestroRow>(
       `
-        SELECT id_cliente, rut, nombre, correo
+        SELECT id_cliente, rut, nombre, correo, id_tipo_cliente, fecha_registro
         FROM "master"."cliente"
         WHERE lower(correo) = $1
         ORDER BY id_cliente
@@ -128,7 +133,7 @@ export class DbClienteMaestroAdapter implements ClienteMaestroPort {
 
     const rows = await this.query<ClienteMaestroRow>(
       `
-        SELECT id_cliente, rut, nombre, correo
+        SELECT id_cliente, rut, nombre, correo, id_tipo_cliente, fecha_registro
         FROM "master"."cliente"
         WHERE regexp_replace(upper(rut), '[^0-9K]', '', 'g') = $1
         ORDER BY id_cliente

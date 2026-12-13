@@ -144,6 +144,13 @@ export class IntegracionService {
             idCliente: payload.idCliente,
             fecha,
             tipoEvento: 'cliente_actualizado',
+            origen:
+              event.source === 'ecommerce' || event.source === 'ventas'
+                ? 'E-Commerce'
+                : event.source === 'postventa'
+                  ? 'Postventa'
+                  : 'CRM',
+            origenId: payload.rut ?? null,
             descripcion: campos
               ? `Actualización de datos del cliente (${campos})${
                   payload.rut ? `; RUT ${payload.rut}` : ''
