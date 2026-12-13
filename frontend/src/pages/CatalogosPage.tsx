@@ -9,6 +9,8 @@ import type {
   TipoInteraccion,
 } from '../api/types'
 import { ApiErrorMessage, LoadingState } from '../components/ui/AsyncState'
+import { DetailModal } from '../components/ui/DetailModal'
+import { Field } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
 import { useApiAction, useApiResource } from '../hooks/useApiResource'
@@ -36,11 +38,47 @@ function Lista({
   return <ul className="flex flex-col divide-y divide-panel-strong">{children}</ul>
 }
 
+function EditarModal({
+  open,
+  title,
+  onClose,
+  onSubmit,
+  pending,
+  error,
+  children,
+}: {
+  open: boolean
+  title: string
+  onClose: () => void
+  onSubmit: (event: FormEvent) => void
+  pending: boolean
+  error: Parameters<typeof ApiErrorMessage>[0]['error']
+  children: ReactNode
+}) {
+  return (
+    <DetailModal open={open} title={title} onClose={onClose}>
+      <form onSubmit={onSubmit} className="flex flex-col gap-3">
+        {children}
+        <ApiErrorMessage error={error} />
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onClose} className={button.secondary}>
+            Cancelar
+          </button>
+          <button type="submit" disabled={pending} className={button.primary}>
+            {pending ? 'Guardando…' : 'Guardar cambios'}
+          </button>
+        </div>
+      </form>
+    </DetailModal>
+  )
+}
+
 function Fila({
   codigo,
   nombre,
   detalle,
   activo,
+  onEdit,
   onToggle,
   pending,
 }: {
@@ -48,6 +86,7 @@ function Fila({
   nombre: string
   detalle?: string
   activo: boolean
+  onEdit: () => void
   onToggle: () => void
   pending: boolean
 }) {
@@ -63,6 +102,13 @@ function Fila({
         <span className={cx('text-xs', activo ? 'text-lego-green' : 'text-muted')}>
           {activo ? 'Activo' : 'Inactivo'}
         </span>
+        <button
+          type="button"
+          onClick={onEdit}
+          className={cx(button.secondary, 'px-3 py-1 text-xs')}
+        >
+          Editar
+        </button>
         <button
           type="button"
           disabled={pending}
@@ -87,6 +133,20 @@ function CanalesPanel({
   const [nombre, setNombre] = useState('')
   const crear = useApiAction(endpoints.catalogos.canales.crear)
   const actualizar = useApiAction(endpoints.catalogos.canales.actualizar)
+  const [editando, setEditando] = useState<Canal | null>(null)
+  const [nombreEdit, setNombreEdit] = useState('')
+
+  const guardarEdicion = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!editando) return
+    const guardado = await actualizar.run(editando.idCanal, {
+      nombre: nombreEdit.trim(),
+    })
+    if (guardado) {
+      setEditando(null)
+      onReload()
+    }
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -130,12 +190,34 @@ function CanalesPanel({
             nombre={canal.nombre}
             activo={canal.activo}
             pending={actualizar.pending}
+            onEdit={() => {
+              setEditando(canal)
+              setNombreEdit(canal.nombre)
+            }}
             onToggle={() =>
               void actualizar.run(canal.idCanal, { activo: !canal.activo }).then(() => onReload())
             }
           />
         ))}
       </Lista>
+      <EditarModal
+        open={!!editando}
+        title={`Editar canal ${editando?.codigo ?? ''}`}
+        onClose={() => setEditando(null)}
+        onSubmit={guardarEdicion}
+        pending={actualizar.pending}
+        error={actualizar.error}
+      >
+        <Field label="Nombre" htmlFor="editar-canal-nombre">
+          <input
+            id="editar-canal-nombre"
+            value={nombreEdit}
+            onChange={(event) => setNombreEdit(event.target.value)}
+            required
+            className={form.input}
+          />
+        </Field>
+      </EditarModal>
     </>
   )
 }
@@ -154,6 +236,20 @@ function TiposPanel({
   const [nombre, setNombre] = useState('')
   const crear = useApiAction(endpoints.catalogos.tipos.crear)
   const actualizar = useApiAction(endpoints.catalogos.tipos.actualizar)
+  const [editando, setEditando] = useState<TipoInteraccion | null>(null)
+  const [nombreEdit, setNombreEdit] = useState('')
+
+  const guardarEdicion = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!editando) return
+    const guardado = await actualizar.run(editando.idTipo, {
+      nombre: nombreEdit.trim(),
+    })
+    if (guardado) {
+      setEditando(null)
+      onReload()
+    }
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -216,12 +312,34 @@ function TiposPanel({
             detalle={categorias.find((c) => c.idCategoria === tipo.idCategoria)?.nombre}
             activo={tipo.activo}
             pending={actualizar.pending}
+            onEdit={() => {
+              setEditando(tipo)
+              setNombreEdit(tipo.nombre)
+            }}
             onToggle={() =>
               void actualizar.run(tipo.idTipo, { activo: !tipo.activo }).then(() => onReload())
             }
           />
         ))}
       </Lista>
+      <EditarModal
+        open={!!editando}
+        title={`Editar tipo ${editando?.codigo ?? ''}`}
+        onClose={() => setEditando(null)}
+        onSubmit={guardarEdicion}
+        pending={actualizar.pending}
+        error={actualizar.error}
+      >
+        <Field label="Nombre visible" htmlFor="editar-tipo-nombre">
+          <input
+            id="editar-tipo-nombre"
+            value={nombreEdit}
+            onChange={(event) => setNombreEdit(event.target.value)}
+            required
+            className={form.input}
+          />
+        </Field>
+      </EditarModal>
     </>
   )
 }
@@ -237,6 +355,20 @@ function ResultadosPanel({
   const [nombre, setNombre] = useState('')
   const crear = useApiAction(endpoints.catalogos.resultados.crear)
   const actualizar = useApiAction(endpoints.catalogos.resultados.actualizar)
+  const [editando, setEditando] = useState<Resultado | null>(null)
+  const [nombreEdit, setNombreEdit] = useState('')
+
+  const guardarEdicion = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!editando) return
+    const guardado = await actualizar.run(editando.idResultado, {
+      nombre: nombreEdit.trim(),
+    })
+    if (guardado) {
+      setEditando(null)
+      onReload()
+    }
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -280,6 +412,10 @@ function ResultadosPanel({
             nombre={resultado.nombre}
             activo={resultado.activo}
             pending={actualizar.pending}
+            onEdit={() => {
+              setEditando(resultado)
+              setNombreEdit(resultado.nombre)
+            }}
             onToggle={() =>
               void actualizar
                 .run(resultado.idResultado, { activo: !resultado.activo })
@@ -288,6 +424,24 @@ function ResultadosPanel({
           />
         ))}
       </Lista>
+      <EditarModal
+        open={!!editando}
+        title={`Editar resultado ${editando?.codigo ?? ''}`}
+        onClose={() => setEditando(null)}
+        onSubmit={guardarEdicion}
+        pending={actualizar.pending}
+        error={actualizar.error}
+      >
+        <Field label="Nombre visible" htmlFor="editar-resultado-nombre">
+          <input
+            id="editar-resultado-nombre"
+            value={nombreEdit}
+            onChange={(event) => setNombreEdit(event.target.value)}
+            required
+            className={form.input}
+          />
+        </Field>
+      </EditarModal>
     </>
   )
 }
@@ -305,6 +459,24 @@ function AccionesPanel({
   const [prioridad, setPrioridad] = useState<'baja' | 'media' | 'alta'>('media')
   const crear = useApiAction(endpoints.catalogos.acciones.crear)
   const actualizar = useApiAction(endpoints.catalogos.acciones.actualizar)
+  const [editando, setEditando] = useState<Accion | null>(null)
+  const [nombreEdit, setNombreEdit] = useState('')
+  const [plazoEdit, setPlazoEdit] = useState('1')
+  const [prioridadEdit, setPrioridadEdit] = useState<'baja' | 'media' | 'alta'>('media')
+
+  const guardarEdicion = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!editando) return
+    const guardado = await actualizar.run(editando.idAccion, {
+      nombre: nombreEdit.trim(),
+      plazoDias: Number(plazoEdit),
+      prioridad: prioridadEdit,
+    })
+    if (guardado) {
+      setEditando(null)
+      onReload()
+    }
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -372,12 +544,58 @@ function AccionesPanel({
             detalle={`${accion.plazoDias} día(s) · ${accion.prioridad}`}
             activo={accion.activo}
             pending={actualizar.pending}
+            onEdit={() => {
+              setEditando(accion)
+              setNombreEdit(accion.nombre)
+              setPlazoEdit(String(accion.plazoDias))
+              setPrioridadEdit(accion.prioridad)
+            }}
             onToggle={() =>
               void actualizar.run(accion.idAccion, { activo: !accion.activo }).then(() => onReload())
             }
           />
         ))}
       </Lista>
+      <EditarModal
+        open={!!editando}
+        title={`Editar acción ${editando?.codigo ?? ''}`}
+        onClose={() => setEditando(null)}
+        onSubmit={guardarEdicion}
+        pending={actualizar.pending}
+        error={actualizar.error}
+      >
+        <Field label="Nombre visible" htmlFor="editar-accion-nombre">
+          <input
+            id="editar-accion-nombre"
+            value={nombreEdit}
+            onChange={(event) => setNombreEdit(event.target.value)}
+            required
+            className={form.input}
+          />
+        </Field>
+        <Field label="Plazo (días)" htmlFor="editar-accion-plazo">
+          <input
+            id="editar-accion-plazo"
+            type="number"
+            min={0}
+            value={plazoEdit}
+            onChange={(event) => setPlazoEdit(event.target.value)}
+            className={form.input}
+          />
+        </Field>
+        <Field label="Prioridad" htmlFor="editar-accion-prioridad">
+          <select
+            id="editar-accion-prioridad"
+            value={prioridadEdit}
+            onChange={(event) => setPrioridadEdit(event.target.value as typeof prioridadEdit)}
+            className={form.input}
+          >
+            <option value="baja">Baja</option>
+            <option value="media">Media</option>
+            <option value="alta">Alta</option>
+          </select>
+        </Field>
+      </EditarModal>
     </>
   )
 }
@@ -394,6 +612,22 @@ function EstadosPanel({
   const [esTerminal, setEsTerminal] = useState(false)
   const crear = useApiAction(endpoints.catalogos.estados.crear)
   const actualizar = useApiAction(endpoints.catalogos.estados.actualizar)
+  const [editando, setEditando] = useState<EstadoSeguimientoCatalogo | null>(null)
+  const [nombreEdit, setNombreEdit] = useState('')
+  const [terminalEdit, setTerminalEdit] = useState(false)
+
+  const guardarEdicion = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!editando) return
+    const guardado = await actualizar.run(editando.idEstado, {
+      nombre: nombreEdit.trim(),
+      esTerminal: terminalEdit,
+    })
+    if (guardado) {
+      setEditando(null)
+      onReload()
+    }
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -447,12 +681,43 @@ function EstadosPanel({
             detalle={estado.esTerminal ? 'Terminal' : 'No terminal'}
             activo={estado.activo}
             pending={actualizar.pending}
+            onEdit={() => {
+              setEditando(estado)
+              setNombreEdit(estado.nombre)
+              setTerminalEdit(estado.esTerminal)
+            }}
             onToggle={() =>
               void actualizar.run(estado.idEstado, { activo: !estado.activo }).then(() => onReload())
             }
           />
         ))}
       </Lista>
+      <EditarModal
+        open={!!editando}
+        title={`Editar estado ${editando?.codigo ?? ''}`}
+        onClose={() => setEditando(null)}
+        onSubmit={guardarEdicion}
+        pending={actualizar.pending}
+        error={actualizar.error}
+      >
+        <Field label="Nombre visible" htmlFor="editar-estado-nombre">
+          <input
+            id="editar-estado-nombre"
+            value={nombreEdit}
+            onChange={(event) => setNombreEdit(event.target.value)}
+            required
+            className={form.input}
+          />
+        </Field>
+        <label className="flex items-center gap-2 text-sm text-muted">
+          <input
+            type="checkbox"
+            checked={terminalEdit}
+            onChange={(event) => setTerminalEdit(event.target.checked)}
+          />
+          Estado terminal (cierra el seguimiento)
+        </label>
+      </EditarModal>
     </>
   )
 }
