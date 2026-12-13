@@ -100,20 +100,33 @@ export function EntityPicker({
     <>
       <Field label={label} htmlFor={id} hint={hint} error={fieldError}>
         <div className="flex gap-2">
-          <input
-            id={id}
-            readOnly
-            value={textoValor}
-            placeholder={placeholder}
-            className={cx(form.input, 'flex-1')}
-            onClick={() => void abrir()}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                void abrir()
-              }
-            }}
-          />
+          <div className="relative flex-1">
+            <input
+              id={id}
+              readOnly
+              value={textoValor}
+              placeholder={placeholder}
+              className={cx(form.input, 'pr-9')}
+              onClick={() => void abrir()}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  void abrir()
+                }
+              }}
+            />
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+          </div>
           {/* <button
             type="button"
             onClick={() => void abrir()}

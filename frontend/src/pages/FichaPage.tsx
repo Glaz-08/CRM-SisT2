@@ -122,6 +122,10 @@ export function FichaPage() {
     )
   }
 
+  const pedidosSinGuia = data.pedidos.filter(
+    (grupo) => grupo.guias.length === 0,
+  ).length
+
   return (
     <>
       <PageHeader
@@ -225,9 +229,7 @@ export function FichaPage() {
                     {grupo.pedido.comunaEntrega ? `, ${grupo.pedido.comunaEntrega}` : ''}
                   </p>
                 )}
-                {grupo.guias.length === 0 ? (
-                  <p className="mt-2 text-xs text-muted">Sin guía de despacho.</p>
-                ) : (
+                {grupo.guias.length > 0 && (
                   <ul className="mt-2 flex flex-col gap-1 text-xs">
                     {grupo.guias.map((guia) => (
                       <li key={guia.idGuia} className="rounded-lg bg-panel px-2 py-1">
@@ -240,6 +242,11 @@ export function FichaPage() {
               </li>
             ))}
           </ul>
+        )}
+        {pedidosSinGuia > 0 && (
+          <p className={feedback.info}>
+            {pedidosSinGuia} de {data.pedidos.length} pedido(s) sin guía de despacho.
+          </p>
         )}
         {data.guiasSinPedido.length > 0 && (
           <p className={feedback.info}>
