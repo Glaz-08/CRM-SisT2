@@ -7,8 +7,8 @@ export const crmId = (name: string): string => `${CRM_PREFIX}-${name}`
 export const crmHref = (name: string): string => `#${crmId(name)}`
 
 /**
- * Catálogo único de módulos: alimenta el header, el sidebar, el dashboard y el
- * conteo de registros. Mantener `path` sincronizado con `src/router.tsx`.
+ * Catálogo de módulos que alimenta la navegación superior.
+ * Mantener `path` sincronizado con `src/router.tsx`.
  */
 export type CrmModule = {
   id: string
@@ -24,7 +24,7 @@ export type CrmModule = {
   group: 'principal' | 'herramientas'
 }
 
-/** Orden de navegación y de las tarjetas del dashboard. */
+/** Orden de navegación superior. */
 export const crmModules: CrmModule[] = [
   {
     id: 'clientes',
@@ -149,7 +149,5 @@ export const crmModules: CrmModule[] = [
   },
 ]
 
-export const mainModules = crmModules.filter((module) => module.group === 'principal')
-export const toolModules = crmModules.filter((module) => module.group === 'herramientas')
 /** Navegación superior: todo menos el entorno de pruebas. */
 export const navModules = crmModules.filter((module) => module.id !== 'mock-erp')

@@ -1,11 +1,4 @@
-import { useEffect, useState } from 'react'
-import { apiBaseUrl, apiClient, toApiError } from '../api/client'
-import { crmModules } from '../data/modules'
-
-export const apiUrl = apiBaseUrl
-
-/** Cantidad de registros por módulo: número, null (cargando) o 'error'. */
-export type Counts = Record<string, number | null | 'error'>
+import { apiClient, toApiError } from '../api/client'
 
 export type HealthResult =
   | { status: 'ok'; ms: number }
@@ -35,31 +28,4 @@ export async function checkHealth(): Promise<HealthResult> {
     }
     return { status: 'error', reason: 'network', detail: apiError.message }
   }
-}
-
-/**
- * Cuenta los registros de cada módulo con sus endpoints GET.
- * Solo lee datos: no modifica nada del ERP.
- */
-export function useCrmApi() {
-  const [counts, setCounts] = useState<Counts>(() =>
-    Object.fromEntries(crmModules.filter((module) => module.countable).map((module) => [module.id, null])),
-  )
-
-  useEffect(() => {
-    let active = true
-
-    for (const module of crmModules.filter((item) => item.countable)) {
-      apiClient
-        .get<unknown[]>(module.endpoint)
-        .then((rows) => active && setCounts((previous) => ({ ...previous, [module.id]: rows.length })))
-        .catch(() => active && setCounts((previous) => ({ ...previous, [module.id]: 'error' })))
-    }
-
-    return () => {
-      active = false
-    }
-  }, [])
-
-  return { counts }
 }
