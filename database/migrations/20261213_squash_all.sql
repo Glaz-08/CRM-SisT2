@@ -159,6 +159,18 @@ CREATE TABLE IF NOT EXISTS crm.encuesta_recepcion (
   fecha_respuesta TIMESTAMPTZ
 );
 
+CREATE TABLE IF NOT EXISTS crm.user_review (
+  id_review      INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  id_pedido      INTEGER NOT NULL,
+  id_cliente     INTEGER NOT NULL,
+  comentario     TEXT,
+  calificacion   NUMERIC(2,1) NOT NULL
+    CHECK (calificacion >= 0 AND calificacion <= 5
+           AND calificacion * 2 = floor(calificacion * 2)),
+  fecha_creacion TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT uq_user_review_pedido_cliente UNIQUE (id_pedido, id_cliente)
+);
+
 CREATE TABLE IF NOT EXISTS crm.parametro (
   clave       TEXT PRIMARY KEY,
   valor       NUMERIC NOT NULL,
@@ -579,6 +591,8 @@ CREATE INDEX IF NOT EXISTS idx_historial_origen
   ON crm.historial_cliente (id_cliente, origen, origen_id);
 CREATE INDEX IF NOT EXISTS idx_encuesta_cliente
   ON crm.encuesta_recepcion (id_cliente, estado);
+CREATE INDEX IF NOT EXISTS idx_user_review_cliente
+  ON crm.user_review (id_cliente);
 CREATE INDEX IF NOT EXISTS idx_segmento_tramo
   ON crm.cliente_segmento (tramo, indice_potencial DESC);
 

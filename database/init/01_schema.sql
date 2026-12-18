@@ -40,6 +40,19 @@ CREATE TABLE IF NOT EXISTS crm.cliente_credencial (
   activo        BOOLEAN NOT NULL DEFAULT TRUE
 );
 
+-- Satisfacción del cliente por pedido (calificación 0..5 en pasos de 0,5).
+CREATE TABLE IF NOT EXISTS crm.user_review (
+  id_review      INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  id_pedido      INTEGER NOT NULL,
+  id_cliente     INTEGER NOT NULL,
+  comentario     TEXT,
+  calificacion   NUMERIC(2,1) NOT NULL
+    CHECK (calificacion >= 0 AND calificacion <= 5
+           AND calificacion * 2 = floor(calificacion * 2)),
+  fecha_creacion TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT uq_user_review_pedido_cliente UNIQUE (id_pedido, id_cliente)
+);
+
 -- Índices de la base compartida; se declaran para que un Postgres local los tenga igual.
 CREATE INDEX IF NOT EXISTS idx_interaccion_cliente
   ON crm.interaccion_crm (id_cliente);
@@ -52,3 +65,6 @@ CREATE INDEX IF NOT EXISTS idx_seguimiento_interaccion
 
 CREATE INDEX IF NOT EXISTS idx_historial_cliente
   ON crm.historial_cliente (id_cliente);
+
+CREATE INDEX IF NOT EXISTS idx_user_review_cliente
+  ON crm.user_review (id_cliente);

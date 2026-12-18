@@ -10,6 +10,8 @@ import { DeteccionProgramadaService } from './deteccion-programada.service';
 import { EncuestasController } from './encuestas.controller';
 import { EncuestasService } from './encuestas.service';
 import { InteraccionesAutomaticasService } from './interacciones-automaticas.service';
+import { ResenasController } from './resenas.controller';
+import { ResenasService } from './resenas.service';
 
 /** Interacciones automáticas (Familia A) y encuesta de recepción. */
 @Module({
@@ -21,11 +23,12 @@ import { InteraccionesAutomaticasService } from './interacciones-automaticas.ser
     LogisticaModule,
     SeguimientosModule,
   ],
-  controllers: [EncuestasController],
+  controllers: [EncuestasController, ResenasController],
   providers: [
     InteraccionesAutomaticasService,
     DeteccionProgramadaService,
     EncuestasService,
+    ResenasService,
   ],
   exports: [InteraccionesAutomaticasService],
 })
