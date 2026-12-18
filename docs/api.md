@@ -87,10 +87,17 @@ fecha y responsable. Solo lectura.
 |---|---|---|
 | GET | `/encuestas/pendientes` | Encuestas de recepción del cliente autenticado |
 | POST | `/encuestas/:id/responder` | Responde `me_llego_bien` o `no_me_llego_bien` |
+| POST | `/resenas` | Guarda la calificación (0–5, pasos de 0,5) y un comentario opcional del pedido |
 
 `POST /encuestas/:id/responder` crea la interacción `encuesta_recepcion` con
 el resultado, aplica la regla (`derivar_postventa` o `cerrar_caso`) y devuelve
 `derivadoPostventa`. Solo accesible con login de cliente del CRM.
+
+`POST /resenas` guarda una fila por pedido y cliente en `crm.user_review`. Toma
+`idEncuesta` del cuerpo y resuelve `id_cliente` e `id_pedido` desde la encuesta
+del JWT; la calificación va de 0 a 5 en pasos de 0,5. La pantalla envía primero
+la reseña y después `POST /encuestas/:id/responder` con `me_llego_bien` o
+`no_me_llego_bien` para cerrar la encuesta.
 
 ## Empleados CRM
 

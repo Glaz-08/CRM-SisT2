@@ -156,6 +156,52 @@ estado se guardan además en `crm.seguimiento_estado_hist` con fecha y responsab
 | `fecha` | timestamptz | no | default `now()` | Momento del cambio |
 | `responsable` | text | no | — | ID del empleado o `Sistema` |
 
+## `crm.user_review`
+
+Satisfacción declarada por el cliente para un pedido. Se escribe desde
+`POST /api/resenas` con el `id_cliente` del JWT; el pedido debe figurar en las
+encuestas de ese cliente. Una fila por pedido y cliente.
+
+| Columna | Tipo | Nulo | Restricción | Descripción |
+|---|---|---|---|---|
+| `id_review` | integer | no | PK, identity | Identificador interno |
+| `id_pedido` | integer | no | unique con `id_cliente` | Pedido de `ecommerce_ventas.ecom_pedido` |
+| `id_cliente` | integer | no | unique con `id_pedido` | Cliente del maestro externo |
+| `comentario` | text | sí | — | Comentario libre del cliente |
+| `calificacion` | numeric(2,1) | no | `0..5`, pasos de `0,5` | Satisfacción del pedido |
+| `fecha_creacion` | timestamptz | no | default `now()` | Momento del guardado (también en cada actualización) |
+
+### Cómo se genera una reseña pendiente
+
+`pedido.creado` no crea reseñas: el pendiente nace de la **detección de entrega
+de Logística**.
+
+1. E-Commerce crea `ecommerce_ventas.ecom_pedido` y emite `pedido.creado`; en el
+   CRM eso solo genera una interacción `pedido_creado`.
+2. Logística debe tener una guía con `ot.id_pedido` igual a ese pedido,
+   `clienteRut` que exista en `"master"."cliente"` y `estadoActual` que contenga
+   `ENTREGADO`.
+3. `DeteccionProgramadaService.detectar()` corre cada
+   `AUTOMATICAS_INTERVAL_MS` (15 min por defecto; no hay endpoint manual).
+   `detectarGuias()` consulta `logistica.getTracking({})` por `LOGISTICA_PORT`
+   (requiere `LOGISTICA_API_URL` y las cabeceras `X-Caller-Module: crm` y
+   `X-Module-API-Key`); si el tracking no está disponible, no hace nada.
+4. Para cada guía entregada con `idPedido`, resuelve `idCliente` por RUT y crea
+   una interacción `entrega` con `InteraccionesAutomaticasService.registrar`,
+   usando la clave idempotente `auto:guia:<idGuia>:entrega`. Requiere los catálogos
+   `sistema`/`entrega` y un ejecutivo `externo` asignado al cliente
+   (`crm.empleado_perfil.tipo = 'externo'`).
+5. Ese registro inserta `crm.encuesta_recepcion (id_interaccion, id_cliente,
+   id_pedido)` con `estado = 'pendiente'`, que es lo que lista
+   `GET /api/encuestas/pendientes` y muestra «Mis pedidos › Calificar».
+
+Para la demo local se pueden sembrar `crm.interaccion_crm` y
+`crm.encuesta_recepcion` directamente, como en `database/init/04_demo_full.sql`
+(pedido `1604`, cliente `1`), sin depender de Logística.
+
+Nota: `encuesta_recepcion.id_pedido` es texto y `user_review.id_pedido` es entero;
+el id del pedido debe ser numérico para poder guardar la reseña.
+
 ## Catálogos
 
 `crm.categoria_interaccion`, `crm.tipo_interaccion`, `crm.canal`,

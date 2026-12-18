@@ -89,6 +89,7 @@ levantado, no lo uses: el comando por defecto ya apunta a la base cloud.
 4. Demo auth (detalle en `docs/auth-rrhh.md`):
    - Agente: `admin` / `admin123` (puede operar)
    - Consulta: `benjamin.araya@lesgo.cl` / `consulta123` (solo lectura)
+   - Cliente: ruta `/cliente/login`, `cliente1@demo.cl` / `demo1234` (tras `npm run seed:clientes-auth`)
    - Sin sesión → `401`
 
 Con RRHH también en Docker, no uses `host.docker.internal:3001`: el gateway del
@@ -114,6 +115,9 @@ Todas las pantallas comparten el mismo layout (`Header` + `Sidebar`) y consumen 
 | `/historial` | Historial global o por cliente |
 | `/reportes` | Métricas del CRM |
 | `/integracion` | Envío de eventos inbound (`POST /api/events`) |
+| `/cliente/login` | Acceso de clientes (endpoint `POST /api/auth/clientes/login`) |
+| `/cliente/pedidos` | Portal del cliente: pedidos pendientes, calificación y comentario (solo clientes) |
+| `/cliente/perfil` | Portal del cliente: sus datos de cliente, solo lectura (solo clientes) |
 | `/mock-erp` | Maestros y receptores mock (requiere `ENABLE_MOCKS=true`) |
 
 Los tipos se mantienen a mano desde las entidades/DTO del backend; `frontend/docs/api.json` es solo el inventario de operaciones y no genera código.
@@ -135,5 +139,8 @@ Los tipos se mantienen a mano desde las entidades/DTO del backend; `frontend/doc
 | POST | `/api/events` | Recibe payloads de otros grupos (exige clave si `INTEGRATION_API_KEY` está configurada) |
 | POST | `/api/integraciones/ecommerce/pedidos` | Recibe el pedido de E-Commerce y lo convierte en `pedido.creado` |
 | POST | `/api/auth/clientes/login` | Valida credenciales de cliente contra `crm.cliente_credencial` |
+| GET | `/api/encuestas/pendientes` | Pedidos pendientes de confirmación del cliente autenticado |
+| POST | `/api/encuestas/:id/responder` | Confirma la recepción del pedido (solo clientes) |
+| POST | `/api/resenas` | Guarda calificación (0–5, pasos de 0,5) y comentario de la encuesta del cliente |
 
 Documentación detallada: [`docs/api.md`](docs/api.md), [`docs/crm-schema.md`](docs/crm-schema.md), [`docs/events.md`](docs/events.md), [`docs/demo.md`](docs/demo.md) y [`docs/auth-clientes.md`](docs/auth-clientes.md).

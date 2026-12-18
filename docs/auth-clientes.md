@@ -4,6 +4,15 @@ El CRM valida credenciales de clientes contra su propia tabla
 `crm.cliente_credencial`, cuya clave es el **email**. No llama a un validador
 externo y no guarda contraseñas en el frontend.
 
+## Entrar al CRM
+
+Hay dos rutas de acceso separadas. `/login` es solo de empleados y usa
+`POST /api/auth/login` (proxy a RRHH). `/cliente/login` es solo de clientes y usa
+`POST /api/auth/clientes/login`, guardando la sesión con permiso `cliente`. El
+cliente queda en su propio flujo (`/cliente/pedidos` y `/cliente/perfil`): no ve
+el dashboard ni las páginas de empleados. Para la demo:
+`cliente1@demo.cl` / `demo1234` (tras `npm run seed:clientes-auth`).
+
 ## Flujo
 
 1. El cliente envía `POST /api/auth/clientes/login` con
@@ -47,10 +56,13 @@ el dueño de la tabla (`si2_22026`) o un superusuario.
 
 ## Permisos
 
-El token de cliente puede leer únicamente:
+El token de cliente puede leer y escribir únicamente:
 
 - `GET /api/clientes/:id`
 - `GET /api/historial/cliente/:idCliente`
+- `GET /api/encuestas/pendientes`
+- `POST /api/encuestas/:id/responder`
+- `POST /api/resenas` (la calificación y el comentario se guardan en `crm.user_review`)
 
 El id debe coincidir con `idCliente` del token; si no, `403`. Listados globales,
 reportes, interacciones, seguimientos, integraciones y mocks siguen siendo solo
