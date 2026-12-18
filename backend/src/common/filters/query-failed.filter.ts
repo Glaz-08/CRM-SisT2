@@ -42,6 +42,14 @@ export class QueryFailedFilter implements ExceptionFilter {
       case '22P02':
         message = 'Formato de dato inválido';
         break;
+      case '23502':
+        message = 'Faltan datos obligatorios en la operación';
+        break;
+      // Falta una tabla del esquema compartido: no es un error del cliente.
+      case '42P01':
+        status = HttpStatus.SERVICE_UNAVAILABLE;
+        message = 'La base de datos no está actualizada; falta aplicar una migración';
+        break;
       default:
         break;
     }
