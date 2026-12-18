@@ -3,7 +3,9 @@ import type {
   CasoCliente,
   CatalogosListado,
   ClearResponse,
+  ClienteLoginResponse,
   ClienteMaestro,
+  CrearResenaDto,
   CreateAccionDto,
   CreateCanalDto,
   CreateEjecutivoDto,
@@ -43,6 +45,7 @@ import type {
   ResultadoParametros,
   SegmentoCliente,
   RespuestaEncuesta,
+  ResenaGuardada,
   Seguimiento,
   SeguimientoHistorial,
   UpdateAccionDto,
@@ -65,6 +68,14 @@ const rutPath = (rut: string): string => encodeURIComponent(rut)
  * operación por módulo para que las páginas no escriban URLs a mano.
  */
 export const endpoints = {
+  auth: {
+    clienteLogin: (usuario: string, password: string) =>
+      apiClient.post<ClienteLoginResponse>('/auth/clientes/login', {
+        usuario,
+        password,
+      }),
+  },
+
   health: {
     check: () => apiClient.get<HealthResponse>('/health'),
     db: () => apiClient.get<HealthDbResponse>('/health/db'),
@@ -161,6 +172,11 @@ export const endpoints = {
         `/encuestas/${id(encuestaId)}/responder`,
         { resultado },
       ),
+  },
+
+  resenas: {
+    guardar: (dto: CrearResenaDto) =>
+      apiClient.post<ResenaGuardada>('/resenas', dto),
   },
 
   empleados: {

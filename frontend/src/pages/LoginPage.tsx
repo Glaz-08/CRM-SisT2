@@ -82,7 +82,6 @@ export function LoginPage() {
             Ir al portal de RRHH
           </a>
         </div>
-
       </div>
     </div>
   )

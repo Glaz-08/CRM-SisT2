@@ -1,36 +1,63 @@
 import { useState } from 'react'
+import type { EncuestaPendiente } from '../api/types'
 import { endpoints } from '../api/endpoints'
-import { useAuth } from '../auth/AuthContext'
 import { ApiErrorMessage, LoadingState } from '../components/ui/AsyncState'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
+import { StarRating } from '../components/ui/StarRating'
 import { useApiAction, useApiResource } from '../hooks/useApiResource'
-import { button, feedback } from '../styles/ui'
+import { button, feedback, form } from '../styles/ui'
 import { cx } from '../styles/cx'
 
-/** «Mis pedidos › Calificar»: el cliente responde la encuesta de recepción (2C.6). */
+type ResultadoEntrega = 'me_llego_bien' | 'no_me_llego_bien'
+type ValorResena = {
+  calificacion: number
+  comentario: string
+  resultado: ResultadoEntrega | ''
+}
+
+const valorInicial: ValorResena = { calificacion: 0, comentario: '', resultado: '' }
+
+/** Reseña de pedidos: estrellas, comentario y resultado de la entrega en un solo envío. */
 export function CalificarPage() {
-  const auth = useAuth()
   const encuestas = useApiResource(() => endpoints.encuestas.pendientes(), [])
-  const responder = useApiAction(
-    (idEncuesta: number, resultado: 'me_llego_bien' | 'no_me_llego_bien') =>
-      endpoints.encuestas.responder(idEncuesta, resultado),
+  const enviar = useApiAction(
+    async (encuesta: EncuestaPendiente, valor: ValorResena) => {
+      await endpoints.resenas.guardar({
+        idEncuesta: encuesta.idEncuesta,
+        calificacion: valor.calificacion,
+        comentario: valor.comentario.trim() || undefined,
+      })
+      return endpoints.encuestas.responder(
+        encuesta.idEncuesta,
+        valor.resultado as ResultadoEntrega,
+      )
+    },
   )
+  const [valores, setValores] = useState<Record<number, ValorResena>>({})
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [derivado, setDerivado] = useState(false)
 
-  const contestar = async (
-    idEncuesta: number,
-    resultado: 'me_llego_bien' | 'no_me_llego_bien',
-  ) => {
+  const valorDe = (idEncuesta: number): ValorResena =>
+    valores[idEncuesta] ?? valorInicial
+
+  const actualizar = (idEncuesta: number, cambios: Partial<ValorResena>) =>
+    setValores((actuales) => ({
+      ...actuales,
+      [idEncuesta]: { ...valorDe(idEncuesta), ...cambios },
+    }))
+
+  /** Guardar primero la reseña permite reintentar la encuesta si esa llamada falla. */
+  const enviarResena = async (encuesta: EncuestaPendiente) => {
     setMensaje(null)
-    const respuesta = await responder.run(idEncuesta, resultado)
+    setDerivado(false)
+    const respuesta = await enviar.run(encuesta, valorDe(encuesta.idEncuesta))
     if (respuesta) {
       setDerivado(respuesta.derivadoPostventa)
       setMensaje(
         respuesta.derivadoPostventa
-          ? `Pedido #${encuestas.data?.find((e) => e.idEncuesta === idEncuesta)?.idPedido ?? ''}: tu caso quedó derivado a Postventa.`
-          : '¡Gracias! Registramos que recibiste tu pedido correctamente.',
+          ? `Pedido #${encuesta.idPedido}: tu caso quedó derivado a Postventa.`
+          : `¡Gracias! Tu reseña del pedido #${encuesta.idPedido} fue enviada.`,
       )
       encuestas.reload()
     }
@@ -40,14 +67,8 @@ export function CalificarPage() {
     <>
       <PageHeader
         title="Mis pedidos › Calificar"
-        description="Cuéntanos cómo llegó tu pedido para cerrar el caso o derivarlo a Postventa."
+        description="Califica tus pedidos, cuéntanos cómo llegaron y déjanos un comentario."
       />
-
-      {auth.user?.tipo !== 'cliente' && (
-        <p className={feedback.info}>
-          Esta página es para clientes con login del CRM.
-        </p>
-      )}
 
       {mensaje && <p className={feedback.success}>{mensaje}</p>}
       {derivado && (
@@ -57,38 +78,90 @@ export function CalificarPage() {
         </p>
       )}
 
-      <ApiErrorMessage error={responder.error} />
+      <ApiErrorMessage error={enviar.error} />
 
       {encuestas.loading ? (
-        <LoadingState label="Cargando encuestas…" />
+        <LoadingState label="Cargando pedidos…" />
       ) : (encuestas.data ?? []).length === 0 ? (
-        <Panel title="Sin encuestas pendientes">
+        <Panel title="Sin pedidos pendientes">
           <p className="text-sm text-muted">No tienes pedidos por calificar.</p>
         </Panel>
       ) : (
-        (encuestas.data ?? []).map((encuesta) => (
-          <Panel key={encuesta.idEncuesta} title={`Pedido #${encuesta.idPedido}`}>
-            <p className="text-sm text-muted">{encuesta.detalle}</p>
-            <div className={cx('mt-4 flex flex-col gap-2 sm:flex-row')}>
-              <button
-                type="button"
-                disabled={responder.pending}
-                onClick={() => void contestar(encuesta.idEncuesta, 'me_llego_bien')}
-                className={button.primary}
-              >
-                Me llegó bien
-              </button>
-              <button
-                type="button"
-                disabled={responder.pending}
-                onClick={() => void contestar(encuesta.idEncuesta, 'no_me_llego_bien')}
-                className={cx(button.secondary, 'text-brick-dark')}
-              >
-                No me llegó bien
-              </button>
-            </div>
-          </Panel>
-        ))
+        (encuestas.data ?? []).map((encuesta) => {
+          const valor = valorDe(encuesta.idEncuesta)
+          const incompleto = valor.calificacion === 0 || valor.resultado === ''
+          return (
+            <Panel key={encuesta.idEncuesta} title={`Pedido #${encuesta.idPedido}`}>
+              <p className="text-sm text-muted">{encuesta.detalle}</p>
+
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <div className={form.field}>
+                  <span className={form.label}>Tu calificación</span>
+                  <div className="mt-1 flex items-center gap-3">
+                    <StarRating
+                      value={valor.calificacion}
+                      onChange={(calificacion) =>
+                        actualizar(encuesta.idEncuesta, { calificacion })
+                      }
+                    />
+                    <span className="text-sm text-muted">
+                      {valor.calificacion > 0
+                        ? `${valor.calificacion} / 5`
+                        : 'Sin calificación'}
+                    </span>
+                  </div>
+                </div>
+
+                <label className={form.field}>
+                  <span className={form.label}>¿Cómo llegó tu pedido?</span>
+                  <select
+                    value={valor.resultado}
+                    onChange={(event) =>
+                      actualizar(encuesta.idEncuesta, {
+                        resultado: event.target.value as ResultadoEntrega | '',
+                      })
+                    }
+                    className={form.input}
+                  >
+                    <option value="">Selecciona una opción</option>
+                    <option value="me_llego_bien">Me llegó bien</option>
+                    <option value="no_me_llego_bien">No me llegó bien</option>
+                  </select>
+                </label>
+              </div>
+
+              <label className={cx(form.field, 'mt-4')}>
+                <span className={form.label}>Comentario (opcional)</span>
+                <textarea
+                  value={valor.comentario}
+                  onChange={(event) =>
+                    actualizar(encuesta.idEncuesta, { comentario: event.target.value })
+                  }
+                  maxLength={1000}
+                  rows={2}
+                  placeholder="Cuéntanos cómo fue tu pedido…"
+                  className={form.textarea}
+                />
+              </label>
+
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  disabled={enviar.pending || incompleto}
+                  onClick={() => void enviarResena(encuesta)}
+                  className={button.primary}
+                >
+                  {enviar.pending ? 'Enviando…' : 'Enviar reseña'}
+                </button>
+                {incompleto && (
+                  <span className="text-xs text-muted">
+                    Elige las estrellas y cómo llegó el pedido.
+                  </span>
+                )}
+              </div>
+            </Panel>
+          )
+        })
       )}
     </>
   )

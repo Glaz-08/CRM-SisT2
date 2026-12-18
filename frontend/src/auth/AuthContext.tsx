@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { ApiError, apiClient } from '../api/client'
+import { endpoints } from '../api/endpoints'
 import {
   clearSession,
   readSession,
@@ -42,6 +43,7 @@ type AuthContextValue = {
   sinAcceso: boolean
   canWrite: boolean
   login: (username: string, password: string) => Promise<void>
+  loginCliente: (usuario: string, password: string) => Promise<void>
   logout: () => void
 }
 
@@ -145,6 +147,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [persist],
   )
 
+  /** El login de cliente no pasa por RRHH: su respuesta trae el permiso en `user`. */
+  const loginCliente = useCallback(
+    async (usuario: string, password: string) => {
+      const response = await endpoints.auth.clienteLogin(usuario, password)
+      const next: AuthSession = {
+        accessToken: response.accessToken,
+        user: response.user,
+      }
+      writeSession(next)
+      setSession(next)
+    },
+    [],
+  )
+
   const logout = useCallback(() => {
     clearSession()
     setSession(null)
@@ -161,9 +177,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sinAcceso,
       canWrite: session?.user?.permission === 'agente',
       login,
+      loginCliente,
       logout,
     }),
-    [session, validando, sinAcceso, login, logout],
+    [session, validando, sinAcceso, login, loginCliente, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

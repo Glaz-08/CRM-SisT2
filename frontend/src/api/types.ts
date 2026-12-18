@@ -9,6 +9,20 @@
  * - Los IDs numéricos son las claves primarias del backend.
  */
 
+/** Respuesta de `POST /auth/clientes/login`: el permiso viene dentro de `user`. */
+export interface ClienteLoginResponse {
+  accessToken: string
+  user: {
+    id: number
+    username: string
+    role: string
+    idCliente: number
+    tipo: 'cliente'
+    source: string
+    permission: 'cliente'
+  }
+}
+
 /** Estados válidos de `SEGUIMIENTO_CRM`; el backend rechaza cualquier otro valor. */
 export const ESTADOS_SEGUIMIENTO = [
   'pendiente',
@@ -572,6 +586,20 @@ export interface RespuestaEncuesta {
   estado: 'respondida'
   idInteraccion: number
   derivadoPostventa: boolean
+}
+
+/** Calificación de un pedido (0 a 5 en pasos de 0,5) y comentario opcional. */
+export interface CrearResenaDto {
+  idEncuesta: number
+  calificacion: number
+  comentario?: string
+}
+
+export interface ResenaGuardada {
+  idPedido: number
+  idCliente: number
+  calificacion: number
+  comentario: string | null
 }
 
 /** Grafo de un caso (tarea 3A.1). */

@@ -1,10 +1,13 @@
-import { createBrowserRouter, Link } from 'react-router-dom'
+import { createBrowserRouter, Link, Navigate } from 'react-router-dom'
 import { RequireAuth } from './auth/RequireAuth'
+import { RequireCliente, RequireEmpleado } from './auth/RequireRole'
 import { AppLayout } from './components/AppLayout'
+import { ClientLayout } from './components/ClientLayout'
 import { PageHeader } from './components/ui/PageHeader'
 import { button, feedback } from './styles/ui'
 import { CalificarPage } from './pages/CalificarPage'
 import { CasosPage } from './pages/CasosPage'
+import { ClienteLoginPage } from './pages/ClienteLoginPage'
 import { CatalogosPage } from './pages/CatalogosPage'
 import { ClientesPage } from './pages/ClientesPage'
 import { DashboardPage } from './pages/DashboardPage'
@@ -15,6 +18,7 @@ import { IntegracionPage } from './pages/IntegracionPage'
 import { InteraccionesPage } from './pages/InteraccionesPage'
 import { LoginPage } from './pages/LoginPage'
 import { MockErpPage } from './pages/MockErpPage'
+import { PerfilClientePage } from './pages/PerfilClientePage'
 import { ReportesPage } from './pages/ReportesPage'
 import { SegmentosPage } from './pages/SegmentosPage'
 import { SeguimientosPage } from './pages/SeguimientosPage'
@@ -33,31 +37,59 @@ function NotFoundPage() {
   )
 }
 
-/** Mapa de rutas; cada pantalla consume los endpoints de un módulo del CRM. */
+/**
+ * Dos flujos separados: el panel de empleados y el portal del cliente.
+ * Cada uno tiene su propio layout y guard de rol; el cliente nunca ve el dashboard.
+ */
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
+  { path: '/cliente/login', element: <ClienteLoginPage /> },
   {
     path: '/',
     element: <RequireAuth />,
     children: [
       {
-        element: <AppLayout />,
+        element: <RequireEmpleado />,
         children: [
-          { index: true, element: <DashboardPage /> },
-          { path: 'clientes', element: <ClientesPage /> },
-          { path: 'clientes/:id/ficha', element: <FichaPage /> },
-          { path: 'casos', element: <CasosPage /> },
-          { path: 'segmentos', element: <SegmentosPage /> },
-          { path: 'catalogos', element: <CatalogosPage /> },
-          { path: 'mis-pedidos/calificar', element: <CalificarPage /> },
-          { path: 'empleados', element: <EmpleadosPage /> },
-          { path: 'interacciones', element: <InteraccionesPage /> },
-          { path: 'seguimientos', element: <SeguimientosPage /> },
-          { path: 'historial', element: <HistorialPage /> },
-          { path: 'reportes', element: <ReportesPage /> },
-          { path: 'integracion', element: <IntegracionPage /> },
-          { path: 'mock-erp', element: <MockErpPage /> },
-          { path: '*', element: <NotFoundPage /> },
+          {
+            element: <AppLayout />,
+            children: [
+              { index: true, element: <DashboardPage /> },
+              { path: 'clientes', element: <ClientesPage /> },
+              { path: 'clientes/:id/ficha', element: <FichaPage /> },
+              { path: 'casos', element: <CasosPage /> },
+              { path: 'segmentos', element: <SegmentosPage /> },
+              { path: 'catalogos', element: <CatalogosPage /> },
+              { path: 'empleados', element: <EmpleadosPage /> },
+              { path: 'interacciones', element: <InteraccionesPage /> },
+              { path: 'seguimientos', element: <SeguimientosPage /> },
+              { path: 'historial', element: <HistorialPage /> },
+              { path: 'reportes', element: <ReportesPage /> },
+              { path: 'integracion', element: <IntegracionPage /> },
+              { path: 'mock-erp', element: <MockErpPage /> },
+              { path: '*', element: <NotFoundPage /> },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    path: '/cliente',
+    element: <RequireAuth />,
+    children: [
+      {
+        element: <RequireCliente />,
+        children: [
+          {
+            element: <ClientLayout />,
+            children: [
+              { index: true, element: <Navigate to="/cliente/pedidos" replace /> },
+              { path: 'pedidos', element: <CalificarPage /> },
+              { path: 'perfil', element: <PerfilClientePage /> },
+              { path: '*', element: <Navigate to="/cliente/pedidos" replace /> },
+            ],
+          },
         ],
       },
     ],
