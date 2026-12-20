@@ -47,6 +47,8 @@ const metricas = (parcial: Partial<MetricasCliente> = {}): MetricasCliente => ({
   primeraCompra: '2026-01-01',
   ultimaCompra: '2026-12-01',
   fechaRegistro: '2026-01-01',
+  resenas: 0,
+  calificacionPromedio: null,
   ...parcial,
 });
 
@@ -58,10 +60,18 @@ describe('parametrosDesde', () => {
     expect(p.pesoSatisfaccion).toBe(0.3);
     expect(p.pesoFrecuencia).toBe(0.2);
     expect(p.pesoVolumen).toBe(0.15);
+    expect(p.pesoCalificacionSatisfaccion).toBe(0.5);
     expect(p.vigenciaActivo).toBe(1);
     expect(p.vigenciaSinCompras).toBe(0);
     expect(p.umbralPotencialMedio).toBe(55);
     expect(p.umbralPotencialAlto).toBe(80);
+  });
+
+  it('lee el peso de las reseñas desde crm.parametro', () => {
+    const p = parametrosDesde([
+      { clave: 'peso_calificacion_satisfaccion', valor: '0.2' },
+    ]);
+    expect(p.pesoCalificacionSatisfaccion).toBe(0.2);
   });
 });
 
@@ -92,6 +102,48 @@ describe('clasificación por dimensiones (2D.3)', () => {
         parametros,
       ),
     ).toBe('insatisfecho');
+  });
+
+  it('mezcla la calificación del cliente con las métricas operativas', () => {
+    // Sin reseñas el resultado es puramente operativo (muy satisfecho).
+    expect(clasificarSatisfaccion(metricas(), parametros)).toBe(
+      'muy_satisfecho',
+    );
+
+    // Misma operación (2 reclamos → score operativo 50), distinta reseña:
+    // calificación alta (5) sube el score a 75 → satisfecho;
+    // calificación baja (0) baja el score a 25 → insatisfecho.
+    const conReclamos = { reclamos: 2 };
+    expect(
+      clasificarSatisfaccion(
+        metricas({ ...conReclamos, resenas: 2, calificacionPromedio: 5 }),
+        parametros,
+      ),
+    ).toBe('satisfecho');
+    expect(
+      clasificarSatisfaccion(
+        metricas({ ...conReclamos, resenas: 2, calificacionPromedio: 0 }),
+        parametros,
+      ),
+    ).toBe('insatisfecho');
+
+    // Con w_R = 1 la calificación manda incluso con operación impecable.
+    const soloResenas = { ...parametros, pesoCalificacionSatisfaccion: 1 };
+    expect(
+      clasificarSatisfaccion(
+        metricas({ resenas: 3, calificacionPromedio: 1 }),
+        soloResenas,
+      ),
+    ).toBe('insatisfecho');
+
+    // Con w_R = 0 se ignora la reseña y vuelve al resultado operativo.
+    const sinResenas = { ...parametros, pesoCalificacionSatisfaccion: 0 };
+    expect(
+      clasificarSatisfaccion(
+        metricas({ ...conReclamos, resenas: 3, calificacionPromedio: 0 }),
+        sinResenas,
+      ),
+    ).toBe('satisfecho');
   });
 
   it('clasifica volumen, frecuencia y poder con sus umbrales', () => {

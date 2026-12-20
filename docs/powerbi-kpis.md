@@ -11,6 +11,9 @@ mantiene las métricas operativas anteriores.
 | Tiempo real de respuesta | `tiempoRealRespuestaDias` | Promedio de `fecha_cambio - fecha_interaccion` en completados |
 | Tasa de respuesta | `tasaRespuestaEncuestas` | Encuestas respondidas / encuestas creadas |
 | CSAT | `csat` | Respuestas `me_llego_bien` / encuestas respondidas |
+| Calificación promedio | `calificacionPromedio` | `avg(crm.user_review.calificacion)` (0–5), `null` sin reseñas |
+| Total reseñas | `totalResenas` | `count(crm.user_review)` |
+| Reseñas positivas | `resenasPositivas` | Reseñas con calificación ≥ 4 / total de reseñas |
 | Reclamos cada 100 pedidos | `reclamosCada100Pedidos` | Reclamos de Postventa / pedidos de E-Commerce × 100 |
 | Clientes por segmento | `clientesPorSegmento` | `crm.cliente_segmento` agrupado por tramo |
 | Clientes potenciales | `clientesPotenciales` | Segmentos con `es_potencial` |
@@ -25,7 +28,8 @@ El archivo `.pbix` no vive en este repositorio. Para actualizarlo:
 2. Expandir `seguimientosDentroDePlazo`, `tasaRespuestaEncuestas` y `csat` como
    columnas (porcentaje, numerador, denominador).
 3. Añadir dos páginas:
-   - **Táctica:** plazos, tiempo real, tasa de respuesta, CSAT y reclamos.
+   - **Táctica:** plazos, tiempo real, tasa de respuesta, CSAT, calificación
+     promedio y reseñas positivas.
    - **Estratégica:** clientes por segmento, potenciales, reactivados y producto
      más comprado (`GET /api/segmentacion/cliente-promedio`).
 4. Programar la actualización diaria después de la tarea de segmentación.

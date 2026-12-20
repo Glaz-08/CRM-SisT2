@@ -59,6 +59,11 @@ export interface KpisCrm {
   clientesPorEstadoCicloVida: { estado: string; total: number }[];
   tasaDevolucion: number | null;
   tasaCambio: number | null;
+  /** Promedio de las reseñas (0–5); null si no hay reseñas. */
+  calificacionPromedio: number | null;
+  totalResenas: number;
+  /** Reseñas con calificación >= 4 sobre el total de reseñas. */
+  resenasPositivas: IndicadorPorcentaje;
 }
 
 function indicador(numerador: number, denominador: number): IndicadorPorcentaje {
@@ -155,6 +160,7 @@ export class ReportesService {
       porEstadoVida,
       devoluciones,
       cambios,
+      resenas,
     ] = await Promise.all([
         this.dataSource.query<{ en_plazo: number; total: number }[]>(`
           SELECT count(*) FILTER (
@@ -308,6 +314,12 @@ export class ReportesService {
           SELECT (SELECT count(*) FROM postventa.cambio_producto)::int AS cambios,
                  (SELECT count(*) FROM ecommerce_ventas.ecom_pedido)::int AS pedidos
         `),
+        this.safeQuery<{ total: number; promedio: number | null; positivas: number }[]>(`
+          SELECT count(*)::int AS total,
+                 round(avg(calificacion), 2)::float AS promedio,
+                 count(*) FILTER (WHERE calificacion >= 4)::int AS positivas
+            FROM crm.user_review
+        `),
       ]);
 
     const plazoFila = plazo[0] ?? { en_plazo: 0, total: 0 };
@@ -318,6 +330,7 @@ export class ReportesService {
     const churnFila = churn[0] ?? { inactivos: 0, total: 0 };
     const devolucionesFila = devoluciones[0];
     const cambiosFila = cambios[0];
+    const resenasFila = resenas[0] ?? { total: 0, promedio: null, positivas: 0 };
 
     return {
       generadoEn: new Date().toISOString(),
@@ -368,6 +381,12 @@ export class ReportesService {
               (Number(cambiosFila.cambios) / Number(cambiosFila.pedidos)) * 10000,
             ) / 100
           : null,
+      calificacionPromedio: resenasFila.promedio ?? null,
+      totalResenas: Number(resenasFila.total),
+      resenasPositivas: indicador(
+        Number(resenasFila.positivas),
+        Number(resenasFila.total),
+      ),
     };
   }
 

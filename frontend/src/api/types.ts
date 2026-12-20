@@ -639,6 +639,9 @@ export interface SegmentoCliente {
   tasaReclamos: number
   entregasFallidas: number
   diasRecompra: number | null
+  /** Reseñas del cliente en `crm.user_review` (derivadas, no persistidas). */
+  resenas: number
+  calificacionPromedio: number | null
   satisfaccion: string
   volumen: string
   frecuencia: string
@@ -657,7 +660,12 @@ export interface ClientePromedio {
   ticketPromedio: number
   gastoTotal: number
   tipoCliente: string | null
-  productosMasComprados: { idProducto: number; unidades: number }[]
+  productosMasComprados: {
+    idProducto: number
+    nombreProducto: string | null
+    sku: string | null
+    unidades: number
+  }[]
 }
 
 export type ModoUmbral = 'FIJO' | 'PERCENTIL'
@@ -668,6 +676,8 @@ export interface ParametrosPotencial {
   pesoSatisfaccion: number
   pesoFrecuencia: number
   pesoVolumen: number
+  /** Peso de las reseñas dentro de la satisfacción (0 a 1, independiente). */
+  pesoCalificacionSatisfaccion: number
   vigenciaActivo: number
   vigenciaNuevo: number
   vigenciaInactivo: number
@@ -754,6 +764,11 @@ export interface KpisCrm {
   clientesPorEstadoCicloVida: { estado: string; total: number }[]
   tasaDevolucion: number | null
   tasaCambio: number | null
+  /** Promedio de las reseñas (0–5); null si no hay reseñas. */
+  calificacionPromedio: number | null
+  totalResenas: number
+  /** Reseñas con calificación >= 4 sobre el total de reseñas. */
+  resenasPositivas: IndicadorPorcentaje
 }
 
 /** Estado persistido del ciclo de vida del cliente (sprint final). */

@@ -16,7 +16,8 @@ Requiere el esquema del squash (`20261213_squash_all.sql` y
   y encuestas de recepción.
 - `03_compras_postventa.sql`: 33 pedidos con detalle (unidades por pedido),
   facturas, 7 reclamos (abiertos, en revisión, cerrados y rechazados),
-  reembolsos y un carrito abandonado.
+  reembolsos, un carrito abandonado y 9 reseñas (`crm.user_review`) con
+  calificaciones mixtas para los KPIs de retroalimentación.
 
 ## Ejecución
 

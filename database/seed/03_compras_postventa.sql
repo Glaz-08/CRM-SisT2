@@ -132,4 +132,26 @@ WHERE c.rut = '40.000.002-6'
     WHERE d.id_carrito = ca.id_carrito
   );
 
+-- 7. Reseñas: calificaciones declaradas por los clientes en pedidos pagados,
+-- con mezcla de positivas y negativas para que los KPIs tengan variedad.
+INSERT INTO crm.user_review (id_pedido, id_cliente, comentario, calificacion)
+SELECT p.id_pedido, p.id_cliente, v.comentario, v.calificacion
+FROM ecommerce_ventas.ecom_pedido p
+JOIN master.cliente c ON c.id_cliente = p.id_cliente
+JOIN (VALUES
+  (90008, 'Excelente calidad, llegó antes de lo esperado', 5.0),
+  (90007, 'Buen producto pero el envío tardó', 4.0),
+  (90004, 'Caja abollada al recibir', 2.0),
+  (90014, 'Todo bien, precio justo', 4.5),
+  (90027, 'Muy conforme con la compra', 4.5),
+  (90026, 'El color no era el esperado', 3.0),
+  (90034, 'Producto pequeño para lo que pagué', 3.5),
+  (90049, 'Entrega rápida y completa', 5.0),
+  (90046, 'Faltó un set en el pedido', 2.5)
+) AS v(id_pedido, comentario, calificacion) ON v.id_pedido = p.id_pedido
+WHERE c.rut LIKE '40.000.%'
+  AND NOT EXISTS (
+    SELECT 1 FROM crm.user_review r WHERE r.id_pedido = p.id_pedido
+  );
+
 COMMIT;

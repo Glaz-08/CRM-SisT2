@@ -50,6 +50,19 @@ const columns: Column<SegmentoCliente>[] = [
     ),
   },
   { key: 'satisfaccion', header: 'Satisfacción', sortValue: (row) => row.satisfaccion, render: (row) => row.satisfaccion.replaceAll('_', ' ') },
+  {
+    key: 'resena',
+    header: 'Reseña',
+    sortValue: (row) => row.calificacionPromedio ?? -1,
+    render: (row) =>
+      row.calificacionPromedio === null ? (
+        <span className="text-muted">—</span>
+      ) : (
+        <span title={`${row.resenas} reseña(s)`}>
+          ★ {row.calificacionPromedio.toFixed(1)} ({row.resenas})
+        </span>
+      ),
+  },
   { key: 'volumen', header: 'Volumen', sortValue: (row) => row.volumen, render: (row) => row.volumen },
   { key: 'frecuencia', header: 'Frecuencia', sortValue: (row) => row.frecuencia, render: (row) => row.frecuencia },
   { key: 'poder', header: 'Poder adq.', sortValue: (row) => row.poderAdquisitivo, render: (row) => row.poderAdquisitivo },
@@ -139,6 +152,7 @@ export function SegmentosPage() {
   )
   const [soloPotenciales, setSoloPotenciales] = useState(false)
   const [soloConCompras, setSoloConCompras] = useState(true)
+  const [productosModalAbierto, setProductosModalAbierto] = useState(false)
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [modelo, setModelo] = useState<ParametrosPotencial | null>(null)
   const [preview, setPreview] = useState<PreviewParametros | null>(null)
@@ -159,6 +173,7 @@ export function SegmentosPage() {
       (!soloConCompras || segmento.pedidos > 0) &&
       (!soloPotenciales || segmento.esPotencial),
   )
+  const productosMasComprados = promedio.data?.productosMasComprados ?? []
 
   const recalcularAhora = async () => {
     setMensaje(null)
@@ -193,7 +208,7 @@ export function SegmentosPage() {
   }
 
   const guardarModelo = async () => {
-    if (!modelo || !preview) return
+    if (!modelo) return
     setMensaje(null)
     const resultado = await guardar.run(modelo)
     if (resultado) {
@@ -250,15 +265,54 @@ export function SegmentosPage() {
             {promedio.data ? `$${promedio.data.gastoTotal.toLocaleString('es-CL')}` : '—'}
           </p>
         </div>
-        <div className={stat.card}>
+        <button
+          type="button"
+          onClick={() => setProductosModalAbierto(true)}
+          className={cx(
+            stat.card,
+            'text-left transition-colors hover:border-brick/30 focus-visible:ring-2 focus-visible:ring-brick/20',
+          )}
+        >
           <p className="text-xs font-semibold text-muted">Productos más comprados</p>
-          <p className="text-sm">
-            {(promedio.data?.productosMasComprados ?? [])
-              .map((producto) => `#${producto.idProducto} (${producto.unidades})`)
-              .join(', ') || '—'}
+          <p className="font-display text-xl font-semibold">
+            {productosMasComprados.length} producto(s)
           </p>
-        </div>
+          <p className="text-sm text-brick-dark">Ver detalle →</p>
+        </button>
       </div>
+
+      <DetailModal
+        open={productosModalAbierto}
+        title="Productos más comprados"
+        onClose={() => setProductosModalAbierto(false)}
+      >
+        {productosMasComprados.length === 0 ? (
+          <p className={feedback.info}>Sin productos registrados.</p>
+        ) : (
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs text-muted">
+              <tr>
+                <th className="py-2 pr-3">Producto</th>
+                <th className="py-2 pr-3">SKU</th>
+                <th className="py-2 text-right">Unidades</th>
+              </tr>
+            </thead>
+            <tbody>
+              {productosMasComprados.map((producto) => (
+                <tr key={producto.idProducto} className="border-t border-line/60">
+                  <td className="py-2 pr-3 font-semibold">
+                    {producto.nombreProducto ?? `Producto #${producto.idProducto}`}
+                  </td>
+                  <td className="py-2 pr-3 font-mono text-xs text-muted">
+                    {producto.sku ?? '—'}
+                  </td>
+                  <td className="py-2 text-right tabular-nums">{producto.unidades}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </DetailModal>
 
       <Panel
         title="Clientes por segmento"
@@ -423,6 +477,14 @@ export function SegmentosPage() {
                 <NumeroField label="Máx. reclamos (muy satisfecho)" valor={modelo.maxReclamosMuySatisfecho} onChange={(valor) => cambiar('maxReclamosMuySatisfecho', valor)} />
                 <NumeroField label="Máx. horas de resolución" valor={modelo.maxHorasResolucionSatisfecho} onChange={(valor) => cambiar('maxHorasResolucionSatisfecho', valor)} />
                 <NumeroField label="Máx. tasa de atraso" valor={modelo.maxTasaAtrasoSatisfecho} step="0.01" max={1} onChange={(valor) => cambiar('maxTasaAtrasoSatisfecho', valor)} />
+                <NumeroField
+                  label="Peso reseñas (w_R)"
+                  hint="Mezcla la calificación del cliente con las métricas operativas de satisfacción."
+                  valor={modelo.pesoCalificacionSatisfaccion}
+                  step="0.01"
+                  max={1}
+                  onChange={(valor) => cambiar('pesoCalificacionSatisfaccion', valor)}
+                />
               </div>
             </section>
 
@@ -450,10 +512,11 @@ export function SegmentosPage() {
                   cambiar('pesoSatisfaccion', 0.3)
                   cambiar('pesoFrecuencia', 0.2)
                   cambiar('pesoVolumen', 0.15)
+                  cambiar('pesoCalificacionSatisfaccion', 0.5)
                 }}
                 className={button.small}
               >
-                Restaurar 35/30/20/15
+                Restaurar valores por defecto
               </button>
               <button
                 type="button"
@@ -466,7 +529,7 @@ export function SegmentosPage() {
               <button
                 type="button"
                 onClick={() => void guardarModelo()}
-                disabled={!sumaOk || !preview || preview.cambios === 0 || guardar.pending}
+                disabled={!sumaOk || guardar.pending}
                 className={button.primary}
               >
                 {guardar.pending ? 'Guardando…' : 'Guardar y recalcular'}

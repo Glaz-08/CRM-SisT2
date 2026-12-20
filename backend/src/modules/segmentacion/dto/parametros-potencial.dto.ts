@@ -43,6 +43,14 @@ export class UpdateParametrosDto {
   @Max(1)
   pesoVolumen?: number;
 
+  /** Peso de las reseñas dentro de la satisfacción (independiente de los pesos). */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(1)
+  pesoCalificacionSatisfaccion?: number;
+
   @IsOptional()
   @Type(() => Number)
   @IsNumber()

@@ -35,6 +35,8 @@ const base: MetricasCliente = {
   primeraCompra: '2026-10-01',
   ultimaCompra: '2026-12-10',
   fechaRegistro: '2026-09-01',
+  resenas: 0,
+  calificacionPromedio: null,
 };
 
 /** Casos de ejemplo del documento (4.1): alto, medio y bajo potencial. */

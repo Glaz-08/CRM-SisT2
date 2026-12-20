@@ -19,6 +19,7 @@ export function FormulaPotencial({
     | 'pesoSatisfaccion'
     | 'pesoFrecuencia'
     | 'pesoVolumen'
+    | 'pesoCalificacionSatisfaccion'
     | 'vigenciaActivo'
     | 'vigenciaNuevo'
     | 'vigenciaInactivo'
@@ -51,7 +52,8 @@ export function FormulaPotencial({
           P · Poder adquisitivo
         </span>
         <span className="rounded bg-[#3f7f5f]/10 px-2 py-0.5 font-semibold text-[#3f7f5f]">
-          S · Satisfacción
+          S · Satisfacción (mezcla métricas operativas y reseñas con w_R ={' '}
+          {fmt(parametros.pesoCalificacionSatisfaccion)})
         </span>
         <span className="rounded bg-[#345b8c]/10 px-2 py-0.5 font-semibold text-[#345b8c]">
           F · Frecuencia

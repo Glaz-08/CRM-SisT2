@@ -202,6 +202,12 @@ Para la demo local se pueden sembrar `crm.interaccion_crm` y
 Nota: `encuesta_recepcion.id_pedido` es texto y `user_review.id_pedido` es entero;
 el id del pedido debe ser numérico para poder guardar la reseña.
 
+Las reseñas alimentan el modelo de potencial: la calificación promedio del
+cliente se mezcla con las métricas operativas de satisfacción mediante el peso
+editable `peso_calificacion_satisfaccion` (ver `crm.parametro`). Además
+`GET /segmentacion/clientes` y `GET /reportes/kpis` exponen
+`calificacionPromedio`, `totalResenas` y `resenasPositivas`.
+
 ## Catálogos
 
 `crm.categoria_interaccion`, `crm.tipo_interaccion`, `crm.canal`,
@@ -223,10 +229,11 @@ exponen completos en `GET /api/catalogos`.
 `crm.parametro` guarda el modelo editable (`clave`, `valor`, `descripcion`,
 `modo`). `modo` es `FIJO` o `PERCENTIL` (P33/P66 de los compradores) y aplica a
 los pares de ticket, volumen y frecuencia. El set completo son los pesos
-aditivos 35/30/20/15, los multiplicadores `W_vig`, las ventanas de vigencia, los
-umbrales por métrica, las reglas de satisfacción y los cortes de potencial
-(medio 55, alto 80, bloqueo de insatisfechos). La precedencia de vigencia es
-Sin compras → Nuevo → Activo → Inactivo.
+aditivos 35/30/20/15, el peso de las reseñas dentro de la satisfacción
+(`peso_calificacion_satisfaccion`, por defecto 0.5), los multiplicadores `W_vig`,
+las ventanas de vigencia, los umbrales por métrica, las reglas de satisfacción y
+los cortes de potencial (medio 55, alto 80, bloqueo de insatisfechos). La
+precedencia de vigencia es Sin compras → Nuevo → Activo → Inactivo.
 
 `crm.parametro_hist` audita cada cambio: `clave`, `valor_anterior`,
 `valor_nuevo`, `modo_anterior`, `modo_nuevo`, `fecha` y `responsable`. Se escribe

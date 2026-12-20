@@ -68,6 +68,44 @@ describe('ReportesService', () => {
     expect(kpis.ventasPorCategoria).toEqual([]);
   });
 
+  it('expone las métricas de reseñas en los KPIs', async () => {
+    const dataSource = {
+      query: jest.fn(async (sql: string) => {
+        if (sql.includes('crm.user_review')) {
+          return [{ total: 4, promedio: 3.75, positivas: 2 }];
+        }
+        return [];
+      }),
+    };
+    const service = new ReportesService(dataSource as unknown as DataSource);
+
+    const kpis = await service.kpis();
+
+    expect(kpis.calificacionPromedio).toBe(3.75);
+    expect(kpis.totalResenas).toBe(4);
+    expect(kpis.resenasPositivas).toEqual({
+      numerador: 2,
+      denominador: 4,
+      porcentaje: 50,
+    });
+  });
+
+  it('sin reseñas devuelve calificación nula y total cero', async () => {
+    const dataSource = {
+      query: jest.fn(async (sql: string) => {
+        if (sql.includes('crm.user_review')) return [];
+        return [];
+      }),
+    };
+    const service = new ReportesService(dataSource as unknown as DataSource);
+
+    const kpis = await service.kpis();
+
+    expect(kpis.calificacionPromedio).toBeNull();
+    expect(kpis.totalResenas).toBe(0);
+    expect(kpis.resenasPositivas.porcentaje).toBeNull();
+  });
+
   it('devuelve null cuando no hay seguimientos completados', async () => {
     const dataSource = {
       query: jest

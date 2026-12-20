@@ -1,9 +1,12 @@
 -- Borra SOLO los datos demo de los clientes 40.000.* (interacciones,
--- seguimientos, historial, encuestas, compras, carrito, reclamos y segmentos).
--- No toca clientes reales ni sus datos.
+-- seguimientos, historial, encuestas, compras, carrito, reclamos, reseñas y
+-- segmentos). No toca clientes reales ni sus datos.
 -- Orden importante: reclamo referencia ecom_venta; ecom_venta referencia
 -- ecom_pedido. Se borra de lo dependiente a lo principal.
 BEGIN;
+
+DELETE FROM crm.user_review
+ WHERE id_cliente IN (SELECT id_cliente FROM master.cliente WHERE rut LIKE '40.000.%');
 
 DELETE FROM crm.encuesta_recepcion
  WHERE id_interaccion IN (

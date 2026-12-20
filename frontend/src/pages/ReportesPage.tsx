@@ -180,6 +180,26 @@ export function ReportesPage() {
               <span className={stat.detail}>«Me llegó bien» sobre respuestas</span>
             </div>
             <div className={stat.card}>
+              <span className={stat.label}>Calificación promedio</span>
+              <span className={stat.value}>
+                {kpis.data.calificacionPromedio === null ? '—' : `★ ${kpis.data.calificacionPromedio.toFixed(1)}`}
+              </span>
+              <span className={stat.detail}>Reseñas de clientes (0–5)</span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>Total reseñas</span>
+              <span className={stat.value}>{kpis.data.totalResenas}</span>
+              <span className={stat.detail}>Registradas en el portal de clientes</span>
+            </div>
+            <div className={stat.card}>
+              <span className={stat.label}>Reseñas positivas</span>
+              <span className={stat.value}>{kpis.data.resenasPositivas.porcentaje ?? '—'}%</span>
+              <span className={stat.detail}>
+                {kpis.data.resenasPositivas.numerador} de{' '}
+                {kpis.data.resenasPositivas.denominador} con calificación ≥ 4
+              </span>
+            </div>
+            <div className={stat.card}>
               <span className={stat.label}>Reclamos cada 100 pedidos</span>
               <span className={stat.value}>{kpis.data.reclamosCada100Pedidos ?? '—'}</span>
               <span className={stat.detail}>Postventa sobre E-Commerce</span>

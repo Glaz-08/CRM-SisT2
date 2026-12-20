@@ -54,6 +54,9 @@ export interface ResumenComprasCliente {
 
 export interface ProductoMasComprado {
   idProducto: number;
+  /** Nombre del set en `inventario.inv_producto`; null si no hay catálogo. */
+  nombreProducto: string | null;
+  sku: string | null;
   unidades: number;
 }
 
@@ -194,16 +197,22 @@ export class EcommerceReadAdapter {
   /** Productos más comprados para el cliente promedio (tarea 2D.5). */
   async findProductosMasComprados(limite = 5): Promise<ProductoMasComprado[]> {
     const filas = await this.query<Record<string, unknown>>(
-      `SELECT id_producto, sum(cantidad)::int AS unidades
-         FROM ecommerce_ventas.ecom_detalle_pedido
-        GROUP BY id_producto
-        ORDER BY unidades DESC, id_producto ASC
+      `SELECT d.id_producto,
+              p.nombre_set AS nombre_producto,
+              p.sku,
+              sum(d.cantidad)::int AS unidades
+         FROM ecommerce_ventas.ecom_detalle_pedido d
+         LEFT JOIN inventario.inv_producto p ON p.id_producto = d.id_producto
+        GROUP BY d.id_producto, p.nombre_set, p.sku
+        ORDER BY unidades DESC, d.id_producto ASC
         LIMIT $1`,
       [limite],
     );
 
     return filas.map((fila) => ({
       idProducto: Number(fila.id_producto),
+      nombreProducto: fila.nombre_producto == null ? null : String(fila.nombre_producto),
+      sku: fila.sku == null ? null : String(fila.sku),
       unidades: Number(fila.unidades),
     }));
   }

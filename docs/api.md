@@ -319,7 +319,9 @@ Cada fila trae `origen` y `origenId`. Orden: fecha descendente y luego ID descen
 
 KPIs de la fase 3: seguimientos dentro de plazo, tiempo real de respuesta,
 tasa de respuesta, CSAT, reclamos cada 100 pedidos, clientes por segmento,
-clientes potenciales y reactivados. Ver `docs/powerbi-kpis.md`.
+clientes potenciales y reactivados. Además expone las métricas de reseñas:
+`calificacionPromedio` (0–5), `totalResenas` y `resenasPositivas` (porcentaje
+de reseñas con calificación ≥ 4). Ver `docs/powerbi-kpis.md`.
 
 ## Segmentación
 
@@ -335,7 +337,9 @@ clientes potenciales y reactivados. Ver `docs/powerbi-kpis.md`.
 Dimensiones por cliente: `satisfaccion` (`muy_satisfecho`, `satisfecho`,
 `insatisfecho`, `Sin datos`), `volumen`, `frecuencia`, `poder_adquisitivo` y
 `vigencia`; más `indice_potencial`, `tramo` (`alto|medio|bajo`) y
-`es_potencial`.
+`es_potencial`. La lista también expone `resenas` (cantidad de reseñas del
+cliente) y `calificacionPromedio` (0–5, `null` sin reseñas), derivadas de
+`crm.user_review` al leer.
 
 Fórmula del índice, con `P` poder adquisitivo, `S` satisfacción, `F`
 frecuencia y `V` volumen:
@@ -350,6 +354,17 @@ compras 0.0). La precedencia de vigencia es Sin compras → Nuevo → Activo →
 Inactivo. Los umbrales de ticket, volumen y frecuencia usan `PERCENTIL`
 (P33/P66 de los compradores) o `FIJO` como override. Todo vive en
 `crm.parametro` y cada cambio queda en `crm.parametro_hist`.
+
+La satisfacción mezcla las métricas operativas (reclamos, atrasos y horas de
+resolución) con la calificación del cliente cuando tiene reseñas:
+
+```text
+S = (1 − w_R) · S_operativo + w_R · (calificacionPromedio / 5 × 100)
+```
+
+`w_R` es el parámetro editable `peso_calificacion_satisfaccion` (por defecto
+0.5, independiente de los pesos aditivos). Sin reseñas, `S` queda solo con las
+métricas operativas.
 
 ## Reportes
 

@@ -4,7 +4,9 @@ import { EcommerceReadAdapter } from '../lectura/ecommerce-read.adapter';
 import { PostventaReadAdapter } from '../lectura/postventa-read.adapter';
 import { SegmentacionService } from './segmentacion.service';
 
-function makeService() {
+function makeService(
+  reviews: { id_cliente: number; total: number; promedio: number | null }[] = [],
+) {
   const query = jest.fn((sql: string) => {
     if (sql.includes('FROM crm.parametro_hist')) {
       return Promise.resolve([
@@ -39,6 +41,8 @@ function makeService() {
           tasa_reclamos: 0,
           entregas_fallidas: 1,
           dias_recompra: null,
+          resenas: 2,
+          calificacion_promedio: 4.25,
           satisfaccion: 'Alta',
           volumen: 'Media',
           frecuencia: 'Baja',
@@ -74,6 +78,9 @@ function makeService() {
     }
     if (sql.includes('SELECT tc.nombre')) {
       return Promise.resolve([{ nombre: 'Persona' }]);
+    }
+    if (sql.includes('FROM crm.user_review')) {
+      return Promise.resolve(reviews);
     }
     return Promise.resolve([]);
   });
@@ -114,9 +121,9 @@ function makeService() {
         ultimaCompra: '2026-12-01',
       },
     ]),
-    findProductosMasComprados: jest
-      .fn()
-      .mockResolvedValue([{ idProducto: 3, unidades: 10 }]),
+    findProductosMasComprados: jest.fn().mockResolvedValue([
+      { idProducto: 3, nombreProducto: 'Explorer Train', sku: '60470-1', unidades: 10 },
+    ]),
   };
   const postventa = {
     findMetricasPorCliente: jest.fn().mockResolvedValue([]),
@@ -150,6 +157,33 @@ describe('SegmentacionService', () => {
     expect(inserts[1][1][0]).toBe(2);
   });
 
+  it('las reseñas bajas bloquean el potencial al recalcular', async () => {
+    const { service, query } = makeService([
+      { id_cliente: 1, total: 2, promedio: 0 },
+    ]);
+
+    await service.recalcular();
+
+    const insert = query.mock.calls.find(([sql]) =>
+      String(sql).startsWith('INSERT INTO crm.cliente_segmento'),
+    );
+    // Cliente 1: score operativo 60, reseña 0 con w_R 0.5 → 30 → insatisfecho.
+    expect(insert?.[1][10]).toBe('insatisfecho');
+    expect(insert?.[1][17]).toBe(false);
+  });
+
+  it('expone reseñas y calificación en la lista de segmentos', async () => {
+    const { service } = makeService();
+
+    const segmentos = await service.findSegmentos();
+
+    expect(segmentos[0]).toMatchObject({ resenas: 2, calificacionPromedio: 4.25 });
+    expect(segmentos[1]).toMatchObject({
+      resenas: 0,
+      calificacionPromedio: null,
+    });
+  });
+
   it('calcula el cliente promedio con medianas', async () => {
     const { service } = makeService();
 
@@ -159,7 +193,9 @@ describe('SegmentacionService', () => {
       ticketPromedio: 60000,
       gastoTotal: 240000,
       tipoCliente: 'Persona',
-      productosMasComprados: [{ idProducto: 3, unidades: 10 }],
+      productosMasComprados: [
+        { idProducto: 3, nombreProducto: 'Explorer Train', sku: '60470-1', unidades: 10 },
+      ],
     });
   });
 

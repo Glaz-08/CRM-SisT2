@@ -15,6 +15,8 @@ export interface Parametros {
   pesoSatisfaccion: number;
   pesoFrecuencia: number;
   pesoVolumen: number;
+  /** Peso de las reseñas dentro de la satisfacción (0 a 1, independiente). */
+  pesoCalificacionSatisfaccion: number;
   /** Multiplicadores W_vig, independientes de la suma de pesos. */
   vigenciaActivo: number;
   vigenciaNuevo: number;
@@ -65,6 +67,9 @@ export interface MetricasCliente {
   primeraCompra: string | null;
   ultimaCompra: string | null;
   fechaRegistro: string | null;
+  /** Reseñas del cliente en `crm.user_review`. */
+  resenas: number;
+  calificacionPromedio: number | null;
 }
 
 export interface SegmentoCalculado {
@@ -98,6 +103,10 @@ export function parametrosDesde(
     pesoSatisfaccion: valor('peso_satisfaccion', 0.3),
     pesoFrecuencia: valor('peso_frecuencia', 0.2),
     pesoVolumen: valor('peso_volumen', 0.15),
+    pesoCalificacionSatisfaccion: valor(
+      'peso_calificacion_satisfaccion',
+      0.5,
+    ),
     vigenciaActivo: valor('vigencia_activo', 1),
     vigenciaNuevo: valor('vigencia_nuevo', 0.8),
     vigenciaInactivo: valor('vigencia_inactivo', 0.4),
@@ -205,11 +214,20 @@ export function clasificarSatisfaccion(
   const tasaAtraso =
     metricas.pedidos > 0 ? metricas.entregasFallidas / metricas.pedidos : 0;
   const horasResolucion = (metricas.diasResolucionPromedio ?? 0) * 24;
-  const score =
+  let score =
     100 -
     Math.min(50, tasaReclamos * 4) -
     Math.min(40, tasaAtraso * 400) -
     Math.min(20, horasResolucion / 24);
+
+  // Mezcla la calificación del cliente con las métricas operativas.
+  // Number.isFinite descarta tanto null como llamadores que no proveen el campo.
+  if (Number.isFinite(metricas.calificacionPromedio)) {
+    const scoreResena = (Number(metricas.calificacionPromedio) / 5) * 100;
+    score =
+      (1 - p.pesoCalificacionSatisfaccion) * score +
+      p.pesoCalificacionSatisfaccion * scoreResena;
+  }
 
   if (score < 50) return 'insatisfecho';
   const muySatisfecho =

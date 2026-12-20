@@ -78,15 +78,25 @@ SELECT c.id_cliente, v.pedidos, v.unidades, v.upp, v.ticket, v.gasto,
        v.indice, v.tramo, v.potencial
 FROM (VALUES
   (1, 4, 12, 3.00, 60000, 240000, 1, 25.00, 0,
-   'Media', 'Media', 'Baja', 'Alta', 'Activo', 68.00, 'medio', TRUE),
+   'satisfecho', 'Media', 'Baja', 'Alta', 'Activo', 68.00, 'medio', TRUE),
   (2, 1, 1, 1.00, 15000, 15000, 0, 0.00, 0,
    'Sin datos', 'Sin datos', 'Baja', 'Baja', 'Nuevo', 22.00, 'bajo', FALSE),
   (3, 3, 3, 1.00, 10000, 30000, 0, 0.00, 0,
-   'Sin datos', 'Baja', 'Media', 'Baja', 'Activo', 30.00, 'bajo', FALSE)
+   'muy_satisfecho', 'Baja', 'Media', 'Baja', 'Activo', 30.00, 'bajo', FALSE)
 ) AS v(cliente, pedidos, unidades, upp, ticket, gasto, reclamos, tasa, fallidas,
        satisfaccion, volumen, frecuencia, poder, vigencia, indice, tramo, potencial)
 JOIN master.cliente c ON c.id_cliente = v.cliente
 ON CONFLICT (id_cliente) DO NOTHING;
+
+-- Reseñas de los clientes demo (satisfacción declarada por pedido).
+INSERT INTO crm.user_review (id_pedido, id_cliente, comentario, calificacion)
+SELECT v.pedido, v.cliente, v.comentario, v.calificacion
+FROM (VALUES
+  (1602, 1, 'Llegó con una pieza faltante pero lo resolvieron rápido', 3.5),
+  (1603, 1, 'Buena calidad, volvería a comprar', 4.5),
+  (1802, 3, 'Todo en orden y llegó antes de lo esperado', 4.0)
+) AS v(pedido, cliente, comentario, calificacion)
+ON CONFLICT (id_pedido, id_cliente) DO NOTHING;
 
 -- Encuesta pendiente ligada a la interacción de entrega del demo base.
 INSERT INTO crm.encuesta_recepcion (id_interaccion, id_cliente, id_pedido)

@@ -45,6 +45,9 @@ export interface SegmentoCliente extends SegmentoCalculado {
   tasaReclamos: number;
   entregasFallidas: number;
   diasRecompra: number | null;
+  /** Reseñas del cliente en `crm.user_review` (derivadas, no persistidas). */
+  resenas: number;
+  calificacionPromedio: number | null;
   fechaCalculo: string;
 }
 
@@ -54,7 +57,12 @@ export interface ClientePromedio {
   ticketPromedio: number;
   gastoTotal: number;
   tipoCliente: string | null;
-  productosMasComprados: { idProducto: number; unidades: number }[];
+  productosMasComprados: {
+    idProducto: number;
+    nombreProducto: string | null;
+    sku: string | null;
+    unidades: number;
+  }[];
 }
 
 export interface ParametrosRespuesta {
@@ -123,6 +131,12 @@ const PARAMETRO_DEFS: ParametroDef[] = [
     clave: 'peso_volumen',
     campo: 'pesoVolumen',
     descripcion: 'Peso del volumen',
+    tipo: 'numero',
+  },
+  {
+    clave: 'peso_calificacion_satisfaccion',
+    campo: 'pesoCalificacionSatisfaccion',
+    descripcion: 'Peso de las reseñas dentro de la satisfacción',
     tipo: 'numero',
   },
   {
@@ -431,10 +445,11 @@ export class SegmentacionService
   }> {
     const hoy = todayInTimeZone();
     const clientes = await this.maestros.findAllClientes();
-    const [compras, postventa, entregas] = await Promise.all([
+    const [compras, postventa, entregas, resenas] = await Promise.all([
       this.ecommerce.findResumenComprasPorCliente(),
       this.postventa.findMetricasPorCliente(),
       this.entregasFallidasPorCliente(),
+      this.resenasPorCliente(),
     ]);
     const comprasPorCliente = new Map(
       compras.map((fila) => [fila.idCliente, fila]),
@@ -445,6 +460,7 @@ export class SegmentacionService
     const metricas = new Map<number, MetricasCliente>();
 
     for (const cliente of clientes) {
+      const resena = resenas.get(cliente.idCliente);
       metricas.set(
         cliente.idCliente,
         this.metricas(
@@ -452,6 +468,8 @@ export class SegmentacionService
           comprasPorCliente.get(cliente.idCliente),
           postventaPorCliente.get(cliente.idCliente),
           entregas.get(cliente.idCliente) ?? 0,
+          resena?.resenas ?? 0,
+          resena?.calificacionPromedio ?? null,
         ),
       );
     }
@@ -617,6 +635,13 @@ export class SegmentacionService
     );
     entre(p.maxTasaAtrasoSatisfecho, 0, 1, 'Máxima tasa de atraso');
 
+    entre(
+      numero(p.pesoCalificacionSatisfaccion),
+      0,
+      1,
+      'Peso de las reseñas en la satisfacción',
+    );
+
     entre(p.umbralPotencialMedio, 0, 100, 'Umbral potencial medio');
     entre(p.umbralPotencialAlto, 0, 100, 'Umbral potencial alto');
     if (p.umbralPotencialAlto <= p.umbralPotencialMedio) {
@@ -630,7 +655,16 @@ export class SegmentacionService
   async findSegmentos(): Promise<SegmentoCliente[]> {
     const [filas, clientes] = await Promise.all([
       this.dataSource.query<Record<string, unknown>[]>(
-        `SELECT * FROM crm.cliente_segmento ORDER BY indice_potencial DESC, id_cliente ASC`,
+        `SELECT s.*, r.resenas, r.calificacion_promedio
+           FROM crm.cliente_segmento s
+           LEFT JOIN (
+             SELECT id_cliente,
+                    count(*)::int AS resenas,
+                    round(avg(calificacion), 2)::float AS calificacion_promedio
+               FROM crm.user_review
+              GROUP BY id_cliente
+           ) r ON r.id_cliente = s.id_cliente
+          ORDER BY s.indice_potencial DESC, s.id_cliente ASC`,
       ),
       this.maestros.findAllClientes(),
     ]);
@@ -654,6 +688,11 @@ export class SegmentacionService
         entregasFallidas: Number(fila.entregas_fallidas),
         diasRecompra:
           fila.dias_recompra == null ? null : Number(fila.dias_recompra),
+        resenas: fila.resenas == null ? 0 : Number(fila.resenas),
+        calificacionPromedio:
+          fila.calificacion_promedio == null
+            ? null
+            : Number(fila.calificacion_promedio),
         satisfaccion: String(fila.satisfaccion) as SegmentoCalculado['satisfaccion'],
         volumen: String(fila.volumen) as SegmentoCalculado['volumen'],
         frecuencia: String(fila.frecuencia) as SegmentoCalculado['frecuencia'],
@@ -722,11 +761,34 @@ export class SegmentacionService
     );
   }
 
+  /** Reseñas agregadas por cliente desde `crm.user_review`. */
+  private async resenasPorCliente(): Promise<
+    Map<number, { resenas: number; calificacionPromedio: number | null }>
+  > {
+    const filas = await this.dataSource.query<
+      { id_cliente: number; total: number; promedio: number | null }[]
+    >(
+      `SELECT id_cliente,
+              count(*)::int AS total,
+              round(avg(calificacion), 2)::float AS promedio
+         FROM crm.user_review
+        GROUP BY id_cliente`,
+    );
+    return new Map(
+      filas.map((fila) => [
+        Number(fila.id_cliente),
+        { resenas: Number(fila.total), calificacionPromedio: fila.promedio },
+      ]),
+    );
+  }
+
   private metricas(
     fechaRegistro: string | null,
     compra: ResumenComprasCliente | undefined,
     postventa: MetricasPostventaCliente | undefined,
     entregasFallidas: number,
+    resenas = 0,
+    calificacionPromedio: number | null = null,
   ): MetricasCliente {
     const pedidos = compra?.pedidos ?? 0;
     const unidades = compra?.unidades ?? 0;
@@ -744,6 +806,8 @@ export class SegmentacionService
       primeraCompra: compra?.primeraCompra ?? null,
       ultimaCompra: compra?.ultimaCompra ?? null,
       fechaRegistro,
+      resenas,
+      calificacionPromedio,
     };
   }
 

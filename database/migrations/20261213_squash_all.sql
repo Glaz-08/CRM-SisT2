@@ -322,6 +322,7 @@ WHERE NOT EXISTS (
 INSERT INTO crm.parametro (clave, valor, descripcion, modo) VALUES
   ('peso_poder_adquisitivo', 0.35, 'Peso del poder adquisitivo', 'FIJO'),
   ('peso_satisfaccion', 0.30, 'Peso de la satisfacción', 'FIJO'),
+  ('peso_calificacion_satisfaccion', 0.50, 'Peso de las reseñas dentro de la satisfacción', 'FIJO'),
   ('peso_frecuencia', 0.20, 'Peso de la frecuencia', 'FIJO'),
   ('peso_volumen', 0.15, 'Peso del volumen', 'FIJO'),
   ('vigencia_activo', 1.00, 'Multiplicador W_vig para cliente activo', 'FIJO'),
