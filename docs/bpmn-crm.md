@@ -1,6 +1,8 @@
 # Proceso CRM (BPMN resumido)
 
-No existía un archivo BPMN del CRM en el repositorio. Este diagrama Mermaid
+> Los diagramas detallados de cada proceso viven en [`BPMN/`](BPMN/README.md).
+
+Este es el resumen original. Este diagrama Mermaid
 documenta el flujo implementado (interacción → caso → seguimiento → encuesta).
 
 ```mermaid
