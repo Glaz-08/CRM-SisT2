@@ -7,7 +7,7 @@ import {
   OnApplicationBootstrap,
   OnApplicationShutdown,
 } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 import { todayInTimeZone } from '../../common/validation/date-only.validator';
 import type { ClienteMaestro } from '../../common/ports/maestro.port';
 import { MaestrosService } from '../clientes/maestros.service';
@@ -296,12 +296,20 @@ export class SegmentacionService
     if (this.timer) clearInterval(this.timer);
   }
 
+  /** Una sola transacción evita dejar segmentos nuevos y viejos mezclados si falla un INSERT. */
   async recalcular(): Promise<{ clientes: number; fecha: string }> {
     const parametros = await this.parametros();
     const datos = await this.datosBase();
-    for (const fila of this.segmentar(datos, parametros)) {
-      await this.guardar(fila.cliente.idCliente, fila.metricas, fila.segmento);
-    }
+    await this.dataSource.transaction(async (manager) => {
+      for (const fila of this.segmentar(datos, parametros)) {
+        await this.guardar(
+          manager,
+          fila.cliente.idCliente,
+          fila.metricas,
+          fila.segmento,
+        );
+      }
+    });
     return { clientes: datos.clientes.length, fecha: datos.hoy };
   }
 
@@ -811,7 +819,9 @@ export class SegmentacionService
     };
   }
 
+  /** Escribe con el manager de `recalcular()` para participar de su transacción. */
   private async guardar(
+    manager: EntityManager,
     idCliente: number,
     metricas: MetricasCliente,
     segmento: SegmentoCalculado,
@@ -823,7 +833,7 @@ export class SegmentacionService
         ? (metricas.reclamos / metricas.pedidos) * 100
         : 0;
 
-    await this.dataSource.query(
+    await manager.query(
       `INSERT INTO crm.cliente_segmento
          (id_cliente, pedidos, unidades, unidades_por_pedido, ticket_promedio,
           gasto_total, reclamos, tasa_reclamos, entregas_fallidas, dias_recompra,
