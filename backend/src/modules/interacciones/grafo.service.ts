@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { fechaSolo } from '../../common/validation/date-only.validator';
 
 export type NodoTipo = 'interaccion' | 'seguimiento' | 'cambio_estado';
 
@@ -23,18 +24,6 @@ export interface GrafoCaso {
   nodos: GrafoNodo[];
   aristas: GrafoArista[];
 }
-
-/**
- * `pg` devuelve las columnas `date` como Date a medianoche local; se normaliza
- * a `YYYY-MM-DD` para que el cliente no reciba la representación del servidor.
- */
-const fechaSolo = (valor: unknown): string | null => {
-  if (!valor) return null;
-  const fecha = valor instanceof Date ? valor : new Date(String(valor));
-  return Number.isNaN(fecha.getTime())
-    ? String(valor)
-    : fecha.toISOString().slice(0, 10);
-};
 
 const fechaHora = (valor: unknown): string | null => {
   if (!valor) return null;

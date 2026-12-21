@@ -5,6 +5,18 @@ import {
 } from 'class-validator';
 
 /**
+ * Normaliza fechas de `pg` a YYYY-MM-DD: entrega las columnas `date` como Date
+ * a medianoche local y `String(date)` no es ISO, lo que rompe los cálculos de días.
+ */
+export function fechaSolo(valor: unknown): string | null {
+  if (!valor) return null;
+  const fecha = valor instanceof Date ? valor : new Date(String(valor));
+  return Number.isNaN(fecha.getTime())
+    ? String(valor)
+    : fecha.toISOString().slice(0, 10);
+}
+
+/**
  * Fecha de hoy en formato YYYY-MM-DD para la zona horaria indicada.
  * Evita el desfase de UTC cuando el servidor corre en otra zona.
  */

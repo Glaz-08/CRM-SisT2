@@ -5,7 +5,10 @@ import {
   OnApplicationShutdown,
 } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
-import { todayInTimeZone } from '../../common/validation/date-only.validator';
+import {
+  fechaSolo,
+  todayInTimeZone,
+} from '../../common/validation/date-only.validator';
 
 interface CompraCliente {
   pedidos: number;
@@ -17,15 +20,6 @@ interface ParametrosEstado {
   diasClienteNuevo: number;
   diasUmbralInactividad: number;
   diasRecuperado: number;
-}
-
-/** `pg` entrega las columnas `date` como Date a medianoche; se normaliza. */
-function fechaSolo(valor: unknown): string | null {
-  if (!valor) return null;
-  const fecha = valor instanceof Date ? valor : new Date(String(valor));
-  return Number.isNaN(fecha.getTime())
-    ? null
-    : fecha.toISOString().slice(0, 10);
 }
 
 /**

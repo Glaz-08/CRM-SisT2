@@ -1,18 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { MaestroNoDisponibleError } from '../../common/ports/maestro.port';
-
-/**
- * `pg` entrega las columnas `date` como Date a medianoche local; `String(date)`
- * no es ISO y rompe los cálculos de días. Se normaliza a `YYYY-MM-DD`.
- */
-const fechaSolo = (valor: unknown): string | null => {
-  if (!valor) return null;
-  const fecha = valor instanceof Date ? valor : new Date(String(valor));
-  return Number.isNaN(fecha.getTime())
-    ? null
-    : fecha.toISOString().slice(0, 10);
-};
+import { fechaSolo } from '../../common/validation/date-only.validator';
 
 export type EstadoPedidoEcom =
   | 'recibida'
