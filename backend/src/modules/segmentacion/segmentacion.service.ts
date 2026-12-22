@@ -296,20 +296,34 @@ export class SegmentacionService
     if (this.timer) clearInterval(this.timer);
   }
 
-  /** Una sola transacción evita dejar segmentos nuevos y viejos mezclados si falla un INSERT. */
+  /**
+   * Valida antes de segmentar para que pesos corruptos en BD fallen en vez de
+   * escalar todos los índices en silencio. Una sola transacción evita dejar
+   * segmentos nuevos y viejos mezclados si falla un INSERT.
+   */
   async recalcular(): Promise<{ clientes: number; fecha: string }> {
     const parametros = await this.parametros();
+    this.validar(parametros);
     const datos = await this.datosBase();
-    await this.dataSource.transaction(async (manager) => {
-      for (const fila of this.segmentar(datos, parametros)) {
-        await this.guardar(
-          manager,
-          fila.cliente.idCliente,
-          fila.metricas,
-          fila.segmento,
-        );
-      }
-    });
+    return this.dataSource.transaction((manager) =>
+      this.recalcularCon(manager, datos, parametros),
+    );
+  }
+
+  /** Recálculo reutilizable dentro de la transacción de `actualizarParametros`. */
+  private async recalcularCon(
+    manager: EntityManager,
+    datos: Awaited<ReturnType<SegmentacionService['datosBase']>>,
+    parametros: Parametros,
+  ): Promise<{ clientes: number; fecha: string }> {
+    for (const fila of this.segmentar(datos, parametros)) {
+      await this.guardar(
+        manager,
+        fila.cliente.idCliente,
+        fila.metricas,
+        fila.segmento,
+      );
+    }
     return { clientes: datos.clientes.length, fecha: datos.hoy };
   }
 
@@ -387,8 +401,9 @@ export class SegmentacionService
   }
 
   /**
-   * Actualiza los parámetros en una transacción (valor + auditoría) y
-   * recalcula los segmentos en el acto con el modelo nuevo.
+   * Actualiza los parámetros y recalcula en una sola transacción (valor,
+   * auditoría y segmentos). Si el recálculo falla no quedan parámetros nuevos
+   * conviviendo con segmentos viejos hasta el cron de 24 h.
    */
   async actualizarParametros(
     cambios: UpdateParametrosDto,
@@ -400,50 +415,80 @@ export class SegmentacionService
     const modificados = PARAMETRO_DEFS.filter((def) =>
       this.cambioEn(actual, propuesto, def),
     );
+    // Ambos umbrales de un grupo comparten modo; si solo se actualiza el *Alto,
+    // el upsert anterior lo pisaba con FIJO y dejaba la fila incoherente.
+    const modosUmbral = (p: Parametros): Record<string, string> => ({
+      umbral_ticket_bajo: String(p.modoUmbralTicket),
+      umbral_ticket_alto: String(p.modoUmbralTicket),
+      umbral_volumen_bajo: String(p.modoUmbralVolumen),
+      umbral_volumen_alto: String(p.modoUmbralVolumen),
+      umbral_frecuencia_baja: String(p.modoUmbralFrecuencia),
+      umbral_frecuencia_alta: String(p.modoUmbralFrecuencia),
+    });
+    const modosNuevos = modosUmbral(propuesto);
+    const modosAnteriores = modosUmbral(actual);
 
-    if (modificados.length > 0) {
-      await this.dataSource.transaction(async (manager) => {
-        for (const def of modificados) {
-          const valor = this.valorDef(propuesto, def);
-          const modo = def.modoCampo
-            ? String(propuesto[def.modoCampo])
-            : 'FIJO';
-          await manager.query(
-            `INSERT INTO crm.parametro (clave, valor, descripcion, modo)
-             VALUES ($1,$2,$3,$4)
-             ON CONFLICT (clave) DO UPDATE SET
-               valor = EXCLUDED.valor,
-               descripcion = EXCLUDED.descripcion,
-               modo = EXCLUDED.modo`,
-            [def.clave, valor, def.descripcion, modo],
-          );
-          await manager.query(
-            `INSERT INTO crm.parametro_hist
-               (clave, valor_anterior, valor_nuevo, modo_anterior, modo_nuevo, responsable)
-             VALUES ($1,$2,$3,$4,$5,$6)`,
-            [
-              def.clave,
-              this.valorDef(actual, def),
-              valor,
-              def.modoCampo ? String(actual[def.modoCampo]) : null,
-              def.modoCampo ? String(propuesto[def.modoCampo]) : null,
-              responsable,
-            ],
-          );
+    return this.dataSource.transaction(async (manager) => {
+      for (const def of modificados) {
+        const valor = this.valorDef(propuesto, def);
+        const modo = modosNuevos[def.clave] ?? 'FIJO';
+        await manager.query(
+          `INSERT INTO crm.parametro (clave, valor, descripcion, modo)
+           VALUES ($1,$2,$3,$4)
+           ON CONFLICT (clave) DO UPDATE SET
+             valor = EXCLUDED.valor,
+             descripcion = EXCLUDED.descripcion,
+             modo = EXCLUDED.modo`,
+          [def.clave, valor, def.descripcion, modo],
+        );
+        await manager.query(
+          `INSERT INTO crm.parametro_hist
+             (clave, valor_anterior, valor_nuevo, modo_anterior, modo_nuevo, responsable)
+           VALUES ($1,$2,$3,$4,$5,$6)`,
+          [
+            def.clave,
+            this.valorDef(actual, def),
+            valor,
+            modosAnteriores[def.clave] ?? null,
+            modosNuevos[def.clave] ?? null,
+            responsable,
+          ],
+        );
+      }
+
+      const datos = await this.datosBase();
+      const recalculo = await this.recalcularCon(manager, datos, propuesto);
+      const ultima =
+        modificados.length > 0
+          ? { fecha: new Date().toISOString(), responsable }
+          : await this.ultimaActualizacion(manager);
+      return {
+        parametros: propuesto,
+        ultimaActualizacion: ultima,
+        ...recalculo,
+        cambios: modificados.length,
+      };
+    });
+  }
+
+  /** Auditoría real cuando el PATCH no cambió nada (no fabrica fecha nueva). */
+  private async ultimaActualizacion(
+    manager: EntityManager,
+  ): Promise<{ fecha: string; responsable: string } | null> {
+    const filas = await manager.query<
+      { fecha: Date | string; responsable: string }[]
+    >(
+      `SELECT fecha, responsable
+         FROM crm.parametro_hist
+        ORDER BY fecha DESC, id_hist DESC
+        LIMIT 1`,
+    );
+    return filas[0]
+      ? {
+          fecha: new Date(filas[0].fecha).toISOString(),
+          responsable: String(filas[0].responsable),
         }
-      });
-    }
-
-    const recalculo = await this.recalcular();
-    return {
-      parametros: propuesto,
-      ultimaActualizacion: {
-        fecha: new Date().toISOString(),
-        responsable,
-      },
-      ...recalculo,
-      cambios: modificados.length,
-    };
+      : null;
   }
 
   private async datosBase(): Promise<{
@@ -724,6 +769,8 @@ export class SegmentacionService
       this.dataSource.query<{ nombre: string }[]>(
         `SELECT tc.nombre
            FROM master.cliente c
+           JOIN crm.cliente_segmento cs
+             ON cs.id_cliente = c.id_cliente AND cs.pedidos > 0
            JOIN crm.tipo_cliente tc
              ON tc.id_tipo_cliente = c.id_tipo_cliente
           GROUP BY tc.nombre

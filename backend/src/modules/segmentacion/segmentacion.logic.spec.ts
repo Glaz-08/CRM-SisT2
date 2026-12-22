@@ -9,6 +9,9 @@ import {
   indicePotencial,
   mediana,
   parametrosDesde,
+  percentil,
+  umbralesDesde,
+  tramoPotencial,
   type MetricasCliente,
   type Umbrales,
 } from './segmentacion.logic';
@@ -160,6 +163,7 @@ describe('clasificación por dimensiones (2D.3)', () => {
     expect(
       clasificarFrecuencia(
         metricas({ primeraCompra: '2026-11-01' }),
+        parametros,
         umbrales,
         '2026-12-13',
       ),
@@ -167,6 +171,7 @@ describe('clasificación por dimensiones (2D.3)', () => {
     expect(
       clasificarFrecuencia(
         metricas({ pedidos: 2, primeraCompra: '2026-01-01' }),
+        parametros,
         umbrales,
         '2026-12-13',
       ),
@@ -367,5 +372,81 @@ describe('mediana', () => {
     expect(mediana([1, 2, 3])).toBe(2);
     expect(mediana([1, 2, 3, 4])).toBe(2.5);
     expect(mediana([])).toBe(0);
+  });
+});
+
+describe('percentiles, compradores sin gasto y límites exactos', () => {
+  it('interpola P33/P66 y devuelve 0 para listas vacías', () => {
+    expect(percentil([], 0.33)).toBe(0);
+    expect(percentil([100, 200, 300, 400], 0.33)).toBeCloseTo(199, 2);
+    expect(percentil([100, 200, 300, 400], 0.66)).toBeCloseTo(298, 2);
+  });
+
+  it('usa umbrales fijos con menos de 3 compradores', () => {
+    const u = umbralesDesde(
+      { ...parametros, modoUmbralTicket: 'PERCENTIL' },
+      [metricas({ pedidos: 1, ticketPromedio: 90000 })],
+      '2026-12-13',
+    );
+    expect(u.ticketBajo).toBe(20000);
+    expect(u.ticketAlto).toBe(50000);
+  });
+
+  it('excluye compradores con gasto cero del percentil y no los clasifica como Alta', () => {
+    const compradores = [0, 100, 200, 300].map((ticketPromedio) =>
+      metricas({
+        pedidos: 2,
+        unidades: ticketPromedio > 0 ? 2 : 0,
+        gastoTotal: ticketPromedio * 2,
+        ticketPromedio,
+        primeraCompra: '2026-10-01',
+        ultimaCompra: '2026-12-10',
+      }),
+    );
+    const u = umbralesDesde(
+      { ...parametros, modoUmbralTicket: 'PERCENTIL' },
+      compradores,
+      '2026-12-13',
+    );
+    expect(u.ticketBajo).toBeCloseTo(166, 2);
+    expect(u.ticketAlto).toBeCloseTo(232, 2);
+    expect(
+      clasificarPoderAdquisitivo(compradores[0], parametros, u),
+    ).toBe('Baja');
+  });
+
+  it('un cliente sin compras siempre da índice 0 aunque W_vig sin compras sea 1', () => {
+    const p = { ...parametros, vigenciaSinCompras: 1 };
+    const segmento = calcularSegmento(
+      metricas({ pedidos: 0, unidades: 0, gastoTotal: 0, ticketPromedio: 0 }),
+      p,
+      umbrales,
+      '2026-12-13',
+    );
+    expect(segmento).toMatchObject({
+      vigencia: 'Sin compras',
+      satisfaccion: 'Sin datos',
+      volumen: 'Sin datos',
+      frecuencia: 'Sin datos',
+      poderAdquisitivo: 'Sin datos',
+      indicePotencial: 0,
+      tramo: 'bajo',
+      esPotencial: false,
+    });
+  });
+
+  it('respeta los cortes exactos de tramo y la frecuencia recurrente', () => {
+    expect(tramoPotencial(54.99, parametros)).toBe('bajo');
+    expect(tramoPotencial(55, parametros)).toBe('medio');
+    expect(tramoPotencial(79.99, parametros)).toBe('medio');
+    expect(tramoPotencial(80, parametros)).toBe('alto');
+    expect(
+      clasificarFrecuencia(
+        metricas({ pedidos: 1, primeraCompra: '2026-11-01' }),
+        parametros,
+        umbrales,
+        '2026-12-13',
+      ),
+    ).toBe('Sin datos');
   });
 });
