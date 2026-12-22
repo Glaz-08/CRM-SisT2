@@ -132,7 +132,11 @@ export class PostventaReadAdapter {
     }));
   }
 
-  /** Métricas agregadas por cliente para segmentación (tarea 2D.2). */
+  /**
+   * Métricas agregadas por cliente para segmentación (tarea 2D.2).
+   * El pedido se busca con LATERAL por `id_venta` del reclamo: unir por
+   * `id_cliente` multiplicaba `dias_resolucion` por cada pedido histórico.
+   */
   async findMetricasPorCliente(): Promise<MetricasPostventaCliente[]> {
     const filas = await this.query<Record<string, unknown>>(
       `SELECT r.id_cliente,
@@ -142,13 +146,17 @@ export class PostventaReadAdapter {
               avg(EXTRACT(EPOCH FROM (
                     k.fecha_termino::timestamptz - k.fecha_registro::timestamptz
                   )) / 86400)::float8 AS dias_resolucion,
-              min(p.fecha_pedido - k.fecha_registro::date)
-                FILTER (WHERE p.fecha_pedido > k.fecha_registro::date)::float8
+              min(rec.fecha_pedido - k.fecha_registro::date)
+                FILTER (WHERE rec.fecha_pedido > k.fecha_registro::date)::float8
                 AS dias_recompra
          FROM postventa.reclamo r
          LEFT JOIN postventa.postventa_datos_kpi k USING (id_reclamo)
-         LEFT JOIN ecommerce_ventas.ecom_pedido p
-           ON p.id_cliente = r.id_cliente
+         LEFT JOIN LATERAL (
+           SELECT p.fecha_pedido
+             FROM ecommerce_ventas.ecom_venta v
+             JOIN ecommerce_ventas.ecom_pedido p ON p.id_pedido = v.id_pedido
+            WHERE v.id_venta = r.id_venta
+         ) rec ON TRUE
         GROUP BY r.id_cliente`,
     );
 

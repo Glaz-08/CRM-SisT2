@@ -77,6 +77,22 @@ describe('EcommerceReadAdapter', () => {
     expect(query.mock.calls[0][1]).toEqual([16]);
   });
 
+  it('limita los resúmenes de compra y productos a pedidos completados de 365 días', async () => {
+    const { adapter, query } = make([]);
+
+    await adapter.findResumenComprasPorCliente();
+    await adapter.findProductosMasComprados(5);
+
+    expect(query.mock.calls[0][0]).toContain(
+      "lower(p.estado) IN ('pagada', 'enviada', 'entregada')",
+    );
+    expect(query.mock.calls[0][0]).toContain("AT TIME ZONE 'America/Santiago')::date - 365");
+    expect(query.mock.calls[1][0]).toContain(
+      "lower(ped.estado) IN ('pagada', 'enviada', 'entregada')",
+    );
+    expect(query.mock.calls[1][0]).toContain('JOIN ecommerce_ventas.ecom_pedido ped');
+  });
+
   it('agrupa los carritos del cliente con sus líneas y unidades', async () => {
     const { adapter } = make([
       {

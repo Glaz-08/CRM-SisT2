@@ -155,7 +155,11 @@ export class EcommerceReadAdapter {
     }));
   }
 
-  /** Totales por cliente para segmentación (tarea 2D.2). */
+  /**
+   * Totales por cliente para segmentación (tarea 2D.2), solo con pedidos
+   * completados de los últimos 365 días: cancelados/pendientes e historial
+   * antiguo distorsionan ticket, volumen, frecuencia y los percentiles.
+   */
   async findResumenComprasPorCliente(): Promise<ResumenComprasCliente[]> {
     const filas = await this.query<Record<string, unknown>>(
       `SELECT p.id_cliente,
@@ -170,6 +174,8 @@ export class EcommerceReadAdapter {
              FROM ecommerce_ventas.ecom_detalle_pedido
             GROUP BY id_pedido
          ) d ON d.id_pedido = p.id_pedido
+        WHERE lower(p.estado) IN ('pagada', 'enviada', 'entregada')
+          AND p.fecha_pedido >= (now() AT TIME ZONE 'America/Santiago')::date - 365
         GROUP BY p.id_cliente`,
     );
 
@@ -183,7 +189,7 @@ export class EcommerceReadAdapter {
     }));
   }
 
-  /** Productos más comprados para el cliente promedio (tarea 2D.5). */
+  /** Productos más comprados para el cliente promedio (2D.5), mismo criterio de completados/365 días. */
   async findProductosMasComprados(limite = 5): Promise<ProductoMasComprado[]> {
     const filas = await this.query<Record<string, unknown>>(
       `SELECT d.id_producto,
@@ -191,7 +197,10 @@ export class EcommerceReadAdapter {
               p.sku,
               sum(d.cantidad)::int AS unidades
          FROM ecommerce_ventas.ecom_detalle_pedido d
+         JOIN ecommerce_ventas.ecom_pedido ped ON ped.id_pedido = d.id_pedido
          LEFT JOIN inventario.inv_producto p ON p.id_producto = d.id_producto
+        WHERE lower(ped.estado) IN ('pagada', 'enviada', 'entregada')
+          AND ped.fecha_pedido >= (now() AT TIME ZONE 'America/Santiago')::date - 365
         GROUP BY d.id_producto, p.nombre_set, p.sku
         ORDER BY unidades DESC, d.id_producto ASC
         LIMIT $1`,

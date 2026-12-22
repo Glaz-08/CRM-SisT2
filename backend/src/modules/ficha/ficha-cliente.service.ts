@@ -143,8 +143,12 @@ export class FichaClienteService {
 
     const resumen: ResumenFicha = {
       totalPedidos: pedidos.length,
+      // Solo pedidos completados: cancelados y pendientes no son gasto real.
       totalGastado: pedidos.reduce(
-        (suma, pedido) => suma + pedido.montoTotal,
+        (suma, pedido) =>
+          ['pagada', 'enviada', 'entregada'].includes(pedido.estadoNormalizado)
+            ? suma + pedido.montoTotal
+            : suma,
         0,
       ),
       reclamosAbiertos: reclamos.filter(

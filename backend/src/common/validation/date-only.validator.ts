@@ -7,13 +7,18 @@ import {
 /**
  * Normaliza fechas de `pg` a YYYY-MM-DD: entrega las columnas `date` como Date
  * a medianoche local y `String(date)` no es ISO, lo que rompe los cálculos de días.
+ * Se usan componentes locales (no `toISOString`) para no retroceder un día en
+ * zonas horarias al este de UTC.
  */
 export function fechaSolo(valor: unknown): string | null {
   if (!valor) return null;
+  if (typeof valor === 'string') return valor.slice(0, 10);
   const fecha = valor instanceof Date ? valor : new Date(String(valor));
-  return Number.isNaN(fecha.getTime())
-    ? String(valor)
-    : fecha.toISOString().slice(0, 10);
+  if (Number.isNaN(fecha.getTime())) return String(valor);
+  const anio = fecha.getFullYear();
+  const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+  const dia = String(fecha.getDate()).padStart(2, '0');
+  return `${anio}-${mes}-${dia}`;
 }
 
 /**
