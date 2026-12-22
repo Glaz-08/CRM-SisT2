@@ -112,7 +112,7 @@ export function ReportesPage() {
           <span className={stat.detail}>Con medición de tiempo disponible</span>
         </div>
         <div className={stat.card}>
-          <span className={stat.label}>Tiempo promedio</span>
+          <span className={stat.label}>Tiempo promedio planificado</span>
           <span className={stat.value}>
             {data.tiempoRespuestaPromedioDias === null ? '—' : `${data.tiempoRespuestaPromedioDias} d`}
           </span>
@@ -121,7 +121,7 @@ export function ReportesPage() {
         <div className={stat.card}>
           <span className={stat.label}>Casos abiertos</span>
           <span className={stat.value}>{totalAbiertos}</span>
-          <span className={stat.detail}>Pendientes o en proceso</span>
+          <span className={stat.detail}>Pendientes, en proceso, vencidos o escalados</span>
         </div>
         <div className={stat.card}>
           <span className={stat.label}>Interacciones</span>
@@ -131,7 +131,7 @@ export function ReportesPage() {
         <div className={stat.card}>
           <span className={stat.label}>Responsables con casos</span>
           <span className={stat.value}>{data.casosAbiertosPorEmpleado.length}</span>
-          <span className={stat.detail}>Responsables con seguimientos abiertos</span>
+          <span className={stat.detail}>Empleados de la interacción de origen con seguimientos abiertos</span>
         </div>
       </div>
 
@@ -156,8 +156,8 @@ export function ReportesPage() {
                 {kpis.data.seguimientosDentroDePlazo.porcentaje ?? '—'}%
               </span>
               <span className={stat.detail}>
-                {kpis.data.seguimientosDentroDePlazo.numerador} de{' '}
-                {kpis.data.seguimientosDentroDePlazo.denominador}
+                Completados dentro de plazo: {kpis.data.seguimientosDentroDePlazo.numerador} de{' '}
+                {kpis.data.seguimientosDentroDePlazo.denominador} (vencimiento o fecha programada)
               </span>
             </div>
             <div className={stat.card}>
@@ -208,6 +208,7 @@ export function ReportesPage() {
               <span className={stat.label}>Clientes potenciales</span>
               <span className={stat.value}>{kpis.data.clientesPotenciales}</span>
               <span className={stat.detail}>
+                Cartera por tramo (incluye sin compras):{' '}
                 {kpis.data.clientesPorSegmento.map((row) => `${row.tramo}: ${row.total}`).join(', ')}
               </span>
             </div>
@@ -221,14 +222,14 @@ export function ReportesPage() {
               <span className={stat.value}>
                 {kpis.data.ltvPromedio === null ? '—' : `$${kpis.data.ltvPromedio.toLocaleString('es-CL')}`}
               </span>
-              <span className={stat.detail}>Gasto total acumulado por cliente</span>
+              <span className={stat.detail}>Gasto total acumulado por cliente con compras</span>
             </div>
             <div className={stat.card}>
               <span className={stat.label}>Ticket promedio global</span>
               <span className={stat.value}>
                 {kpis.data.ticketPromedioGlobal === null ? '—' : `$${kpis.data.ticketPromedioGlobal.toLocaleString('es-CL')}`}
               </span>
-              <span className={stat.detail}>Valor promedio de compra</span>
+              <span className={stat.detail}>AOV: gasto total / pedidos completados</span>
             </div>
             <div className={stat.card}>
               <span className={stat.label}>Tasa de recompra</span>
@@ -240,7 +241,7 @@ export function ReportesPage() {
             <div className={stat.card}>
               <span className={stat.label}>Churn (inactivos)</span>
               <span className={stat.value}>{kpis.data.tasaChurn.porcentaje ?? '—'}%</span>
-              <span className={stat.detail}>Clientes inactivos sobre la cartera</span>
+              <span className={stat.detail}>Inactivos con compras sobre clientes con compras</span>
             </div>
             <div className={stat.card}>
               <span className={stat.label}>Clientes recuperados</span>
@@ -258,7 +259,7 @@ export function ReportesPage() {
               <span className={stat.detail}>Postventa sobre E-Commerce</span>
             </div>
             <div className={stat.card}>
-              <span className={stat.label}>Ventas por categoría</span>
+              <span className={stat.label}>Ventas por categoría de potencial</span>
               <span className={stat.value}>
                 {kpis.data.ventasPorCategoria.length === 0 ? '—' : ''}
               </span>
