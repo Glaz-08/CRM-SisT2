@@ -81,7 +81,7 @@ export class AsignacionService {
               count(*)::int AS abiertos
          FROM crm.seguimiento_crm s
          JOIN crm.estado_seguimiento e ON e.id_estado = s.id_estado
-        WHERE e.codigo IN ('pendiente', 'en_proceso')
+        WHERE NOT e.es_terminal
           AND s.id_empleado_asignado = ANY($1)
         GROUP BY s.id_empleado_asignado`,
       [candidatos],
