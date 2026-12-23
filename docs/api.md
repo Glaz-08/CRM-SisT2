@@ -317,11 +317,11 @@ Cada fila trae `origen` y `origenId`. Orden: fecha descendente y luego ID descen
 
 ### `GET /reportes/kpis`
 
-KPIs de la fase 3: seguimientos dentro de plazo, tiempo real de respuesta,
-tasa de respuesta, CSAT, reclamos cada 100 pedidos, clientes por segmento,
-clientes potenciales y reactivados. Además expone las métricas de reseñas:
-`calificacionPromedio` (0–5), `totalResenas` y `resenasPositivas` (porcentaje
-de reseñas con calificación ≥ 4). Ver `docs/powerbi-kpis.md`.
+KPIs operativos, de experiencia y comerciales: plazos, tiempo real de
+respuesta, encuestas, CSAT, reseñas, reclamos, devoluciones y cambios cada 100
+pedidos, valor y comportamiento de compra (LTV, ticket promedio, recompra,
+churn, recuperados y reactivados), segmentación, categorías y ciclo de vida,
+y cotizaciones por estado. Ver `docs/powerbi-kpis.md`.
 
 ## Segmentación
 

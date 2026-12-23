@@ -98,4 +98,28 @@ describe('PostventaReadAdapter', () => {
     ]);
     expect(query.mock.calls[0][0]).toContain('postventa.reembolso');
   });
+
+  it('no multiplica dias_resolucion por los pedidos del cliente', async () => {
+    const { adapter, query } = make([
+      {
+        id_cliente: 1,
+        reclamos: 1,
+        resueltos: 1,
+        dias_resolucion: 5,
+        dias_recompra: null,
+      },
+    ]);
+
+    await expect(adapter.findMetricasPorCliente()).resolves.toEqual([
+      {
+        idCliente: 1,
+        reclamos: 1,
+        resueltos: 1,
+        diasResolucionPromedio: 5,
+        diasRecompra: null,
+      },
+    ]);
+    expect(query.mock.calls[0][0]).not.toContain('ON p.id_cliente = r.id_cliente');
+    expect(query.mock.calls[0][0]).toContain('LEFT JOIN LATERAL');
+  });
 });

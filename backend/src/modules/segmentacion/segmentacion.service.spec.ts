@@ -269,4 +269,63 @@ describe('SegmentacionService', () => {
       'Empleado #29',
     ]);
   });
+
+  it('calcula tipoCliente solo sobre clientes con compras', async () => {
+    const { service, query } = makeService();
+
+    await service.getClientePromedio();
+
+    const tipo = query.mock.calls.find(([sql]) =>
+      String(sql).includes('SELECT tc.nombre'),
+    );
+    expect(tipo![0]).toContain('cs.pedidos > 0');
+  });
+
+  it('conserva el modo PERCENTIL al editar un umbral alto', async () => {
+    const { service, query } = makeService();
+
+    await service.actualizarParametros(
+      { umbralTicketAlto: 60000 },
+      'Empleado #29',
+    );
+
+    expect(
+      query.mock.calls.some(
+        ([sql, args]) =>
+          String(sql).startsWith('INSERT INTO crm.parametro') &&
+          args?.[0] === 'umbral_ticket_alto' &&
+          args?.[3] === 'PERCENTIL',
+      ),
+    ).toBe(true);
+  });
+
+  it('devuelve la última auditoría real cuando el PATCH no cambia parámetros', async () => {
+    const { service } = makeService();
+
+    const resultado = await service.actualizarParametros({}, 'Empleado #29');
+
+    expect(resultado.cambios).toBe(0);
+    expect(resultado.ultimaActualizacion).toEqual({
+      fecha: '2026-12-13T12:00:00.000Z',
+      responsable: 'Empleado #29',
+    });
+  });
+
+  it('rechaza recalcular si los pesos en BD no suman 100%', async () => {
+    const { service, query } = makeService();
+    query.mockImplementation(async (sql: string) =>
+      sql === 'SELECT clave, valor, modo FROM crm.parametro'
+        ? [
+            { clave: 'peso_poder_adquisitivo', valor: '0.20', modo: 'FIJO' },
+            { clave: 'peso_satisfaccion', valor: '0.30', modo: 'FIJO' },
+            { clave: 'peso_frecuencia', valor: '0.20', modo: 'FIJO' },
+            { clave: 'peso_volumen', valor: '0.15', modo: 'FIJO' },
+          ]
+        : [],
+    );
+
+    await expect(service.recalcular()).rejects.toThrow(
+      'Los pesos deben sumar 100%',
+    );
+  });
 });

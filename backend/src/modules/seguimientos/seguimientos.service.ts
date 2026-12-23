@@ -206,13 +206,15 @@ export class SeguimientosService {
       }
 
       // Los estados terminales no admiten cambios posteriores.
-      const [estadoActual] = await manager.query<{ codigo: string }[]>(
-        `SELECT codigo FROM crm.estado_seguimiento WHERE id_estado = $1`,
+      const [estadoActual] = await manager.query<{
+        codigo: string;
+        es_terminal: boolean;
+      }[]>(
+        `SELECT codigo, es_terminal FROM crm.estado_seguimiento WHERE id_estado = $1`,
         [seguimiento.idEstado],
       );
       if (
-        estadoActual &&
-        ['completado', 'cancelado'].includes(estadoActual.codigo) &&
+        estadoActual?.es_terminal &&
         seguimiento.idEstado !== dto.idEstado
       ) {
         throw new BadRequestException(

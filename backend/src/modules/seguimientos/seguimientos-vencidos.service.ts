@@ -82,8 +82,8 @@ export class SeguimientosVencidosService
              ON i.id_interaccion = s.id_interaccion
            JOIN crm.estado_seguimiento e ON e.id_estado = s.id_estado
           WHERE e.codigo IN ('pendiente', 'en_proceso')
-            AND s.fecha_vencimiento IS NOT NULL
-            AND s.fecha_vencimiento < $1`,
+            -- Si no hay fecha_vencimiento, vence la fecha_programada (NOT NULL).
+            AND COALESCE(s.fecha_vencimiento, s.fecha_programada) < $1`,
         [hoy],
       );
 

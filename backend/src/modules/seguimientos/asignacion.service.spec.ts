@@ -107,4 +107,20 @@ describe('AsignacionService', () => {
 
     await expect(service.elegir(manager, 1, 'externo')).resolves.toBeNull();
   });
+
+  it('cuenta todos los seguimientos no terminales en la carga', async () => {
+    const manager = makeManager({
+      habitual: null,
+      perfiles: [{ id_empleado: 15, tipo: 'interno' }],
+      cargas: [],
+    });
+    const service = new AsignacionService(maestros([15]));
+
+    await service.elegir(manager, 1, 'interno');
+
+    expect(manager.query).toHaveBeenCalledWith(
+      expect.stringContaining('WHERE NOT e.es_terminal'),
+      [[15]],
+    );
+  });
 });

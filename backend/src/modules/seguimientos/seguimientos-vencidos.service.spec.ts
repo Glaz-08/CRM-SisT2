@@ -65,7 +65,7 @@ describe('SeguimientosVencidosService', () => {
     });
 
     expect(query).toHaveBeenCalledWith(
-      expect.stringContaining('AND s.fecha_vencimiento < $1'),
+      expect.stringContaining('AND COALESCE(s.fecha_vencimiento, s.fecha_programada) < $1'),
       ['2026-12-13'],
     );
     expect(histRepo.save).toHaveBeenCalledTimes(2);

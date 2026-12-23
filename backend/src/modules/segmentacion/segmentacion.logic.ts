@@ -166,13 +166,17 @@ export function percentil(valores: number[], fraccion: number): number {
 /**
  * Umbrales efectivos: P33/P66 de los compradores en modo PERCENTIL;
  * el valor de `crm.parametro` si el modo es FIJO o hay menos de 3 compradores.
+ * Excluye compradores con gasto o unidades en cero para que P33 no se hunda
+ * y nadie quede clasificado como «Alta» contra un umbral 0.
  */
 export function umbralesDesde(
   p: Parametros,
   metricas: MetricasCliente[],
   hoy: string,
 ): Umbrales {
-  const compradores = metricas.filter((m) => m.pedidos > 0);
+  const compradores = metricas.filter(
+    (m) => m.pedidos > 0 && m.gastoTotal > 0 && m.unidades > 0,
+  );
   const tickets = compradores.map((m) => m.ticketPromedio);
   const volumenes = compradores.map((m) => m.unidades / m.pedidos);
   const frecuencias = compradores.map((m) => pedidosPorMes(m, hoy));
@@ -257,17 +261,18 @@ export function clasificarVolumen(
 ): Dimension {
   if (metricas.pedidos < p.minOrdenesRecurrente) return 'Sin datos';
   const promedio = metricas.unidades / metricas.pedidos;
-  if (promedio >= u.volumenAlto) return 'Alta';
+  if (u.volumenAlto > 0 && promedio >= u.volumenAlto) return 'Alta';
   if (promedio >= u.volumenBajo) return 'Media';
   return 'Baja';
 }
 
 export function clasificarFrecuencia(
   metricas: MetricasCliente,
+  p: Parametros,
   u: Umbrales,
   hoy: string,
 ): Dimension {
-  if (metricas.pedidos === 0) return 'Sin datos';
+  if (metricas.pedidos < p.minOrdenesRecurrente) return 'Sin datos';
   const porMes = pedidosPorMes(metricas, hoy);
   if (porMes >= u.frecuenciaAlta) return 'Alta';
   if (porMes >= u.frecuenciaBaja) return 'Media';
@@ -280,7 +285,7 @@ export function clasificarPoderAdquisitivo(
   u: Umbrales,
 ): Dimension {
   if (metricas.pedidos < p.minOrdenesRecurrente) return 'Sin datos';
-  if (metricas.ticketPromedio >= u.ticketAlto) return 'Alta';
+  if (u.ticketAlto > 0 && metricas.ticketPromedio >= u.ticketAlto) return 'Alta';
   if (metricas.ticketPromedio >= u.ticketBajo) return 'Media';
   return 'Baja';
 }
@@ -300,9 +305,12 @@ export function clasificarVigencia(
   if (metricas.pedidos === 0 || !metricas.ultimaCompra) return 'Sin compras';
 
   const dias = (fecha: string): number =>
-    (new Date(`${hoy}T00:00:00.000Z`).getTime() -
-      new Date(`${fecha}T00:00:00.000Z`).getTime()) /
-    (1000 * 60 * 60 * 24);
+    Math.max(
+      0,
+      (new Date(`${hoy}T00:00:00.000Z`).getTime() -
+        new Date(`${fecha}T00:00:00.000Z`).getTime()) /
+        (1000 * 60 * 60 * 24),
+    );
 
   if (
     metricas.primeraCompra &&
@@ -395,7 +403,7 @@ export function calcularSegmento(
 ): SegmentoCalculado {
   const satisfaccion = clasificarSatisfaccion(metricas, p);
   const volumen = clasificarVolumen(metricas, p, u);
-  const frecuencia = clasificarFrecuencia(metricas, u, hoy);
+  const frecuencia = clasificarFrecuencia(metricas, p, u, hoy);
   const poderAdquisitivo = clasificarPoderAdquisitivo(metricas, p, u);
   const vigencia = clasificarVigencia(metricas, p, hoy);
   const indice = indicePotencial(

@@ -123,4 +123,59 @@ describe('ReportesService', () => {
     expect(result.tiempoRespuestaPromedioDias).toBeNull();
     expect(result.seguimientosCompletados).toBe(0);
   });
+
+  it('mantiene i.id_empleado y cuenta todos los estados no terminales en casos abiertos', async () => {
+    const sqls: string[] = [];
+    const dataSource = {
+      query: jest.fn(async (sql: string) => {
+        sqls.push(sql);
+        if (sql.includes('GROUP BY i.id_empleado')) {
+          return [{ idEmpleado: 1, abiertos: 4 }];
+        }
+        return [];
+      }),
+    };
+    const service = new ReportesService(dataSource as unknown as DataSource);
+
+    const result = await service.resumen();
+
+    const casos = sqls.find((sql) => sql.includes('GROUP BY i.id_empleado'))!;
+    expect(casos).toContain('WHERE NOT e.es_terminal');
+    expect(casos).not.toContain("e.codigo IN ('pendiente', 'en_proceso')");
+    expect(result.casosAbiertosPorEmpleado).toEqual([
+      { idEmpleado: 1, abiertos: 4 },
+    ]);
+  });
+
+  it('excluye cuentas sin compras de LTV, AOV y churn, y corrige SLA y zona horaria', async () => {
+    const sqls: string[] = [];
+    const dataSource = {
+      query: jest.fn(async (sql: string) => {
+        sqls.push(sql);
+        if (sql.includes('avg(gasto_total)')) return [{ promedio: 100000 }];
+        if (sql.includes('NULLIF(sum(pedidos), 0)')) return [{ promedio: 910 }];
+        return [];
+      }),
+    };
+    const service = new ReportesService(dataSource as unknown as DataSource);
+
+    const kpis = await service.kpis();
+
+    const ltv = sqls.find((sql) => sql.includes('avg(gasto_total)'))!;
+    const aov = sqls.find((sql) => sql.includes('NULLIF(sum(pedidos), 0)'))!;
+    const churn = sqls.find((sql) => sql.includes("ec.codigo = 'inactivo'"))!;
+    const plazo = sqls.find((sql) => sql.includes('AS en_plazo'))!;
+    const real = sqls.find((sql) => sql.includes('AS "promedioDias"'))!;
+
+    expect(ltv).toContain('WHERE pedidos > 0');
+    expect(aov).toContain('sum(gasto_total)::numeric');
+    expect(churn).toContain('cs.id_cliente = ce.id_cliente AND cs.pedidos > 0');
+    expect(plazo).toContain('COALESCE(s.fecha_vencimiento, s.fecha_programada)');
+    expect(plazo).not.toContain('t.venc IS NULL');
+    expect(plazo).toContain("AT TIME ZONE 'America/Santiago'");
+    expect(real).toContain('MIN((h.fecha AT TIME ZONE \'America/Santiago\')::date)');
+    expect(real).toContain('GROUP BY s.id_seguimiento_crm');
+    expect(kpis.ltvPromedio).toBe(100000);
+    expect(kpis.ticketPromedioGlobal).toBe(910);
+  });
 });

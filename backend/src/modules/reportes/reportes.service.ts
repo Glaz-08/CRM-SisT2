@@ -112,7 +112,8 @@ export class ReportesService {
           JOIN crm.interaccion_crm i
             ON i.id_interaccion = s.id_interaccion
           JOIN crm.estado_seguimiento e ON e.id_estado = s.id_estado
-          WHERE e.codigo IN ('pendiente', 'en_proceso')
+          -- No terminales incluye vencido/escalado; se atribuye a i.id_empleado (empleado inicial).
+          WHERE NOT e.es_terminal
           GROUP BY i.id_empleado
           ORDER BY "abiertos" DESC, i.id_empleado ASC
         `),
@@ -164,15 +165,16 @@ export class ReportesService {
     ] = await Promise.all([
         this.dataSource.query<{ en_plazo: number; total: number }[]>(`
           SELECT count(*) FILTER (
-                   WHERE t.venc IS NULL OR t.completado_en <= t.venc
+                   WHERE t.completado_en <= t.venc
                  )::int AS en_plazo,
                  count(*)::int AS total
             FROM (
               SELECT s.id_seguimiento_crm,
-                     s.fecha_vencimiento AS venc,
-                     MIN(h.fecha) FILTER (
-                       WHERE en.codigo = 'completado'
-                     )::date AS completado_en
+                     COALESCE(s.fecha_vencimiento, s.fecha_programada) AS venc,
+                     MIN((h.fecha AT TIME ZONE 'America/Santiago')::date)
+                       FILTER (
+                         WHERE en.codigo = 'completado'
+                       ) AS completado_en
                 FROM crm.seguimiento_crm s
                 JOIN crm.estado_seguimiento e ON e.id_estado = s.id_estado
                 LEFT JOIN crm.seguimiento_estado_hist h
@@ -180,18 +182,30 @@ export class ReportesService {
                 LEFT JOIN crm.estado_seguimiento en
                   ON en.id_estado = h.id_estado_nuevo
                WHERE e.codigo = 'completado'
-               GROUP BY s.id_seguimiento_crm, s.fecha_vencimiento
+               GROUP BY s.id_seguimiento_crm,
+                         COALESCE(s.fecha_vencimiento, s.fecha_programada)
             ) t
         `),
         this.dataSource.query<{ promedioDias: number | null }[]>(`
-          SELECT ROUND(AVG(h.fecha::date - i.fecha)::numeric, 2)::float
+          SELECT ROUND(AVG(t.completado_en - i.fecha)::numeric, 2)::float
                    AS "promedioDias"
-            FROM crm.seguimiento_crm s
+            FROM (
+              SELECT s.id_seguimiento_crm,
+                     MIN((h.fecha AT TIME ZONE 'America/Santiago')::date)
+                       AS completado_en
+                FROM crm.seguimiento_crm s
+                JOIN crm.estado_seguimiento e ON e.id_estado = s.id_estado
+                LEFT JOIN crm.seguimiento_estado_hist h
+                  ON h.id_seguimiento = s.id_seguimiento_crm
+                LEFT JOIN crm.estado_seguimiento en
+                  ON en.id_estado = h.id_estado_nuevo
+               WHERE e.codigo = 'completado'
+                 AND en.codigo = 'completado'
+               GROUP BY s.id_seguimiento_crm
+            ) t
+            JOIN crm.seguimiento_crm s
+              ON s.id_seguimiento_crm = t.id_seguimiento_crm
             JOIN crm.interaccion_crm i ON i.id_interaccion = s.id_interaccion
-            JOIN crm.seguimiento_estado_hist h
-              ON h.id_seguimiento = s.id_seguimiento_crm
-            JOIN crm.estado_seguimiento e ON e.id_estado = h.id_estado_nuevo
-           WHERE e.codigo = 'completado'
         `),
         this.dataSource.query<{ respondidas: number; total: number }[]>(`
           SELECT count(*) FILTER (WHERE estado = 'respondida')::int AS respondidas,
@@ -227,19 +241,24 @@ export class ReportesService {
                      PARTITION BY id_cliente ORDER BY fecha_pedido
                    ) AS previa
               FROM ecommerce_ventas.ecom_pedido
+             WHERE lower(estado) IN ('pagada', 'enviada', 'entregada')
           )
           SELECT count(DISTINCT id_cliente)::int AS total
             FROM p
-           WHERE fecha_pedido >= CURRENT_DATE - 30
-             AND previa IS NOT NULL
+           WHERE previa IS NOT NULL
              AND fecha_pedido - previa > 90
+             AND fecha_pedido >= (now() AT TIME ZONE 'America/Santiago')::date - 30
         `),
         this.safeQuery<{ promedio: number | null }[]>(`
+          -- LTV solo sobre compradores: las cuentas sin compras diluyen el promedio.
           SELECT round(avg(gasto_total)::numeric, 2)::float AS promedio
             FROM crm.cliente_segmento
+           WHERE pedidos > 0
         `),
         this.safeQuery<{ promedio: number | null }[]>(`
-          SELECT round(avg(ticket_promedio)::numeric, 2)::float AS promedio
+          -- AOV ponderado por pedidos (no promedio de tickets por cliente).
+          SELECT round((sum(gasto_total)::numeric
+                        / NULLIF(sum(pedidos), 0)), 2)::float AS promedio
             FROM crm.cliente_segmento
            WHERE pedidos > 0
         `),
@@ -253,6 +272,8 @@ export class ReportesService {
                  count(*)::int AS total
             FROM crm.cliente_estado ce
             JOIN crm.estado_cliente ec ON ec.id_estado = ce.id_estado
+            JOIN crm.cliente_segmento cs
+              ON cs.id_cliente = ce.id_cliente AND cs.pedidos > 0
         `),
         this.safeQuery<{ total: number }[]>(`
           SELECT count(*)::int AS total
@@ -283,12 +304,13 @@ export class ReportesService {
            ORDER BY 1
         `),
         this.safeQuery<{ tipo: string; total: number }[]>(`
-          SELECT tc.nombre AS tipo, round(sum(cs.gasto_total)::numeric, 2)::float AS total
+          SELECT COALESCE(tc.nombre, 'Sin tipo') AS tipo,
+                 round(sum(cs.gasto_total)::numeric, 2)::float AS total
             FROM crm.cliente_segmento cs
-            JOIN master.cliente c ON c.id_cliente = cs.id_cliente
-            JOIN crm.tipo_cliente tc ON tc.id_tipo_cliente = c.id_tipo_cliente
-           GROUP BY tc.nombre
-           ORDER BY tc.nombre
+            LEFT JOIN master.cliente c ON c.id_cliente = cs.id_cliente
+            LEFT JOIN crm.tipo_cliente tc ON tc.id_tipo_cliente = c.id_tipo_cliente
+           GROUP BY 1
+           ORDER BY 1
         `),
         this.safeQuery<{ estado: string; total: number }[]>(`
           SELECT ei.codigo AS estado, count(*)::int AS total

@@ -280,6 +280,7 @@ export function SegmentosPage() {
           <p className="text-sm text-brick-dark">Ver detalle →</p>
         </button>
       </div>
+      <p className="mt-2 text-xs text-muted">Cliente promedio calculado solo sobre clientes con compras completadas.</p>
 
       <DetailModal
         open={productosModalAbierto}

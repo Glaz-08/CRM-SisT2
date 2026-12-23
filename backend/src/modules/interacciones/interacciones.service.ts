@@ -241,7 +241,7 @@ export class InteraccionesService {
              FROM crm.seguimiento_crm s
              JOIN crm.estado_seguimiento e ON e.id_estado = s.id_estado
             WHERE s.id_interaccion = $1
-              AND e.codigo IN ('pendiente', 'en_proceso')
+              AND NOT e.es_terminal
             LIMIT 1`,
           [id],
         );
