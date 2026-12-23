@@ -13,6 +13,10 @@ mantiene las métricas operativas anteriores.
 | LTV promedio | `ltvPromedio` | `avg(gasto_total)` sobre `crm.cliente_segmento` con `pedidos > 0` |
 | Ticket promedio global | `ticketPromedioGlobal` | AOV = `sum(gasto_total) / NULLIF(sum(pedidos), 0)` sobre pedidos completados |
 | Churn (inactivos) | `tasaChurn` | Clientes `inactivo` con `pedidos > 0` / clientes con `pedidos > 0` |
+| Tasa de recompra | `tasaRecompra` | Clientes con `pedidos >= 2` / clientes con `pedidos >= 1` |
+| Clientes recuperados | `clientesRecuperados` | Clientes en estado `recuperado` del ciclo de vida |
+| Tasa de devolución | `tasaDevolucion` | Devoluciones de Postventa / pedidos de E-Commerce × 100 |
+| Tasa de cambio | `tasaCambio` | Cambios de Postventa / pedidos de E-Commerce × 100 |
 | Tasa de respuesta | `tasaRespuestaEncuestas` | Encuestas respondidas / encuestas creadas |
 | CSAT | `csat` | Respuestas `me_llego_bien` / encuestas respondidas |
 | Calificación promedio | `calificacionPromedio` | `avg(crm.user_review.calificacion)` (0–5), `null` sin reseñas |
@@ -22,6 +26,11 @@ mantiene las métricas operativas anteriores.
 | Clientes por segmento | `clientesPorSegmento` | `crm.cliente_segmento` agrupado por tramo |
 | Clientes potenciales | `clientesPotenciales` | Segmentos con `es_potencial` |
 | Clientes reactivados | `clientesReactivados` | Compra en 30 días con brecha previa > 90 días |
+| Ventas por categoría | `ventasPorCategoria` | `sum(gasto_total)` agrupado por categoría comercial (Premium/Gold/Básico) |
+| Clientes por categoría | `clientesPorCategoria` | Conteo de clientes por categoría comercial |
+| Ventas por tipo de cliente | `ventasPorTipoCliente` | `sum(gasto_total)` agrupado por tipo de cliente (Persona/Empresa) |
+| Cotizaciones por estado | `cotizacionesPorEstado` | Interacciones `solicitud_cotizacion` agrupadas por estado |
+| Clientes por estado del ciclo de vida | `clientesPorEstadoCicloVida` | Conteo de clientes por estado del ciclo de vida |
 
 ## Pasos en Power BI (manuales)
 
