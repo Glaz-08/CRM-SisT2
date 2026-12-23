@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type { ClienteMaestro, CreateClienteDto, SegmentoCliente } from '../api/types'
 import { endpoints } from '../api/endpoints'
@@ -29,21 +29,49 @@ const CATEGORIA_LABEL: Record<string, string> = {
   basico: 'Básico',
 }
 
-const columns = (onView: (cliente: ClienteMaestro) => void): Column<ClienteMaestro>[] => [
-  { key: 'id', header: 'ID', sortValue: (cliente) => cliente.idCliente, render: (cliente) => <span className="font-mono text-xs">{cliente.idCliente}</span> },
-  { key: 'rut', header: 'RUT', sortValue: (cliente) => cliente.rut, render: (cliente) => cliente.rut || '—' },
-  { key: 'nombre', header: 'Nombre', sortValue: (cliente) => cliente.nombre, render: (cliente) => cliente.nombre || '—' },
-  { key: 'email', header: 'Email', sortValue: (cliente) => cliente.email, render: (cliente) => cliente.email ?? '—' },
+type Filtros = {
+  categoria: string
+  tramo: string
+  potencialMin: string
+  soloPotenciales: boolean
+  soloConCompras: boolean
+  tipo: string
+}
+
+const filtrosIniciales: Filtros = {
+  categoria: '',
+  tramo: '',
+  potencialMin: '',
+  soloPotenciales: false,
+  soloConCompras: false,
+  tipo: '',
+}
+
+type FilaCliente = {
+  cliente: ClienteMaestro
+  segmento?: SegmentoCliente
+  tipoNombre: string | null
+  categoria: string | null
+}
+
+const columns = (onView: (cliente: ClienteMaestro) => void): Column<FilaCliente>[] => [
+  { key: 'id', header: 'ID', sortValue: (f) => f.cliente.idCliente, render: (f) => <span className="font-mono text-xs">{f.cliente.idCliente}</span> },
+  { key: 'rut', header: 'RUT', sortValue: (f) => f.cliente.rut, render: (f) => f.cliente.rut || '—' },
+  { key: 'nombre', header: 'Nombre', sortValue: (f) => f.cliente.nombre, render: (f) => f.cliente.nombre || '—' },
+  { key: 'email', header: 'Email', sortValue: (f) => f.cliente.email, render: (f) => f.cliente.email ?? '—' },
+  { key: 'categoria', header: 'Categoría', sortValue: (f) => f.categoria ?? '', render: (f) => (f.categoria ? CATEGORIA_LABEL[f.categoria] ?? f.categoria : '—') },
+  { key: 'potencial', header: 'Potencial', sortValue: (f) => f.segmento?.indicePotencial ?? null, render: (f) => (f.segmento ? f.segmento.indicePotencial.toFixed(1) : '—') },
+  { key: 'gasto', header: 'Gasto total', sortValue: (f) => f.segmento?.gastoTotal ?? null, render: (f) => (f.segmento ? `$${f.segmento.gastoTotal.toLocaleString('es-CL')}` : '—') },
   {
     key: 'actions',
     header: '',
-    render: (cliente) => (
+    render: (f) => (
       <div className="flex gap-2">
-        <button type="button" onClick={() => onView(cliente)} className={button.small}>
+        <button type="button" onClick={() => onView(f.cliente)} className={button.small}>
           Ver
         </button>
         <Link
-          to={`/clientes/${cliente.idCliente}/ficha`}
+          to={`/clientes/${f.cliente.idCliente}/ficha`}
           className={button.small}
         >
           Ficha 360°
@@ -125,8 +153,37 @@ export function ClientesPage() {
   const [nuevo, setNuevo] = useState(emptyNuevo)
   const [nuevoMensaje, setNuevoMensaje] = useState<string | null>(null)
   const [nuevoError, setNuevoError] = useState<string | null>(null)
+  const [filtros, setFiltros] = useState<Filtros>(filtrosIniciales)
 
   const tiposCliente = catalogos.data?.tiposCliente ?? []
+
+  // Une maestro, segmentos y catálogos para filtrar por potencial sin cambios en el backend.
+  const filas = useMemo<FilaCliente[]>(() => {
+    const porId = new Map((segmentos.data ?? []).map((s) => [s.idCliente, s]))
+    const tipos = new Map(tiposCliente.map((t) => [t.idTipoCliente, t.nombre]))
+    return (clientes.data ?? []).map((cliente) => {
+      const segmento = porId.get(cliente.idCliente)
+      return {
+        cliente,
+        segmento,
+        tipoNombre: cliente.idTipoCliente != null ? tipos.get(cliente.idTipoCliente) ?? null : null,
+        categoria: segmento?.categoriaComercial ?? null,
+      }
+    })
+  }, [clientes.data, segmentos.data, tiposCliente])
+
+  const filtradas = useMemo(() => {
+    const min = filtros.potencialMin === '' ? null : Number(filtros.potencialMin)
+    return filas.filter(({ segmento, tipoNombre, categoria }) => {
+      if (filtros.categoria && categoria !== filtros.categoria) return false
+      if (filtros.tramo && segmento?.tramo !== filtros.tramo) return false
+      if (min !== null && !Number.isNaN(min) && (segmento?.indicePotencial ?? 0) < min) return false
+      if (filtros.soloPotenciales && !segmento?.esPotencial) return false
+      if (filtros.soloConCompras && !(segmento && segmento.pedidos > 0)) return false
+      if (filtros.tipo && tipoNombre !== filtros.tipo) return false
+      return true
+    })
+  }, [filas, filtros])
 
   const submitNuevo = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -328,13 +385,95 @@ export function ClientesPage() {
       </Panel>
 
       <Panel title="Listado de clientes" id="clientes-listado" description="Clientes registrados en el ecommerce.">
+        <div className="mb-4 flex flex-wrap items-end gap-3 rounded-xl bg-panel p-3">
+          <Field label="Categoría" htmlFor="filtro-categoria" className={form.inlineField}>
+            <select
+              id="filtro-categoria"
+              value={filtros.categoria}
+              onChange={(event) => setFiltros({ ...filtros, categoria: event.target.value })}
+              className={form.input}
+            >
+              <option value="">Todas</option>
+              <option value="premium">Premium</option>
+              <option value="gold">Gold</option>
+              <option value="basico">Básico</option>
+            </select>
+          </Field>
+          <Field label="Tramo" htmlFor="filtro-tramo" className={form.inlineField}>
+            <select
+              id="filtro-tramo"
+              value={filtros.tramo}
+              onChange={(event) => setFiltros({ ...filtros, tramo: event.target.value })}
+              className={form.input}
+            >
+              <option value="">Todos</option>
+              <option value="alto">Alto</option>
+              <option value="medio">Medio</option>
+              <option value="bajo">Bajo</option>
+            </select>
+          </Field>
+          <Field label="Potencial mínimo" htmlFor="filtro-potencial" className={form.inlineField}>
+            <input
+              id="filtro-potencial"
+              type="number"
+              min={0}
+              max={100}
+              step={5}
+              value={filtros.potencialMin}
+              onChange={(event) => setFiltros({ ...filtros, potencialMin: event.target.value })}
+              className={form.input}
+              placeholder="Ej. 80"
+            />
+          </Field>
+          <Field label="Tipo de cliente" htmlFor="filtro-tipo" className={form.inlineField}>
+            <select
+              id="filtro-tipo"
+              value={filtros.tipo}
+              onChange={(event) => setFiltros({ ...filtros, tipo: event.target.value })}
+              className={form.input}
+            >
+              <option value="">Todos</option>
+              {[...new Set(tiposCliente.map((t) => t.nombre))].map((nombre) => (
+                <option key={nombre} value={nombre}>
+                  {nombre}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <label className="flex items-center gap-1 text-xs text-muted">
+            <input
+              type="checkbox"
+              checked={filtros.soloPotenciales}
+              onChange={(event) => setFiltros({ ...filtros, soloPotenciales: event.target.checked })}
+            />
+            Solo potenciales
+          </label>
+          <label className="flex items-center gap-1 text-xs text-muted">
+            <input
+              type="checkbox"
+              checked={filtros.soloConCompras}
+              onChange={(event) => setFiltros({ ...filtros, soloConCompras: event.target.checked })}
+            />
+            Solo con compras
+          </label>
+          <button
+            type="button"
+            onClick={() => setFiltros(filtrosIniciales)}
+            className={cx(button.secondary, 'flex-none')}
+          >
+            Limpiar filtros
+          </button>
+          <span className="text-xs text-muted">
+            {filtradas.length} de {filas.length} clientes
+          </span>
+        </div>
         <DataTable
           columns={columns((cliente) => {
             setDetailAbierto(true)
             void lookup.run('id', String(cliente.idCliente))
           })}
-          rows={clientes.data ?? []}
-          getRowKey={(cliente) => cliente.idCliente}
+          rows={filtradas}
+          getRowKey={(f) => f.cliente.idCliente}
           loading={clientes.loading}
           error={clientes.error}
           onRetry={clientes.reload}
